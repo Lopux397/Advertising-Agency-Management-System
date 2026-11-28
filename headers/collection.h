@@ -8,6 +8,7 @@
 #include <format>
 
 #include "../exceptions/entityNotFoundException.h"
+#include "../exceptions/outOfRangeException.h"
 
 template<typename T>
 class Collection
@@ -68,7 +69,29 @@ public:
         return true;
     }
 
+    void clear() { items.clear(); }
+
+    auto begin() { return items.begin(); }
+    auto end() { return items.end(); }
+
+    auto begin() const { return items.begin(); }
+    auto end() const { return items.end(); }
+
+    T& operator[](std::size_t index)
+    {
+        if (index >= items.size() || index < 0)
+            throw OutOfRangeException("Going beyond the bounds of a collection");
+        return	items[index];
+    }
+    const T& operator[](std::size_t index) const
+    {
+        if (index >= items.size() || index < 0)
+            throw OutOfRangeException("Going beyond the bounds of a collection");
+        return items[index];
+    }
+
     bool empty() const { return items.empty(); }
+
     std::size_t size() const { return items.size(); }
 
     template<typename Predicate>
@@ -86,8 +109,5 @@ public:
     }
 
     template<typename Compare>
-    void sort(Compare compare)
-    {
-        std::ranges::sort(items, compare);
-    }
+    void sort(Compare compare) { std::ranges::sort(items, compare); }
 };

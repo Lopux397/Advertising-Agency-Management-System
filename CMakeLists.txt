@@ -46,6 +46,9 @@ qt_add_executable(Advertising-Agency-Management-System
     exceptions/validationException.h
     exceptions/invalidComplexityException.h
     exceptions/fileOperationException.h
+    exceptions/outOfRangeException.h
+    headers/logger.h
+    sources/logger.cpp
 )
 
 target_link_libraries(Advertising-Agency-Management-System

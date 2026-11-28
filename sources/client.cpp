@@ -15,6 +15,15 @@ void Client::setContactPerson(std::string_view contactPersonTemp) { contactPerso
 void Client::setPhone(std::string_view phoneTemp) { phone = phoneTemp; }
 void Client::setEmail(std::string_view emailTemp) { email = emailTemp; }
 
+void Client::save(std::ostream& os) const
+{
+    os << id << "#";
+    os << name << "#";
+    os << contactPerson << "#";
+    os << phone << "#";
+    os << email;
+}
+
 bool Client::operator== (const Client& client) const
 {
     return id == client.id;

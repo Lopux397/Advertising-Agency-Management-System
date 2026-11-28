@@ -28,6 +28,8 @@ public:
     void setPhone(std::string_view phoneTemp);
     void setEmail(std::string_view emailTemp);
 
+    void save(std::ostream& os) const;
+
     bool operator== (const Client& client) const;
 
     friend std::ostream& operator<< (std::ostream& os, const Client& client)

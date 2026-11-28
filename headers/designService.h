@@ -16,7 +16,7 @@ private:
     int quantity;
     DifLevels complexity;
 
-    bool isValidComplexity(DifLevels complexity);
+    bool isValidComplexity(DifLevels level) const;
 public:
     DesignService(std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp, double pricePerUnitTemp, int quantityTemp, DifLevels complexityTemp);
 

@@ -4,7 +4,7 @@
 #include "../exceptions/invalidComplexityException.h"
 #include <cmath>
 
-bool DesignService::isValidComplexity(DifLevels complexity)
+bool DesignService::isValidComplexity(DifLevels level) const
 {
     using enum DifLevels;
 
