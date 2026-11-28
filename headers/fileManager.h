@@ -21,6 +21,13 @@ private:
     void saveSpecialists(const Collection<Specialist>& specialists) const;
     void saveCampaigns(const Collection<AdvertisingCampaign>& campaigns) const;
     void saveProjects(const Collection<Project>& projects) const;
+
+    void loadClients(Collection<Client>& clients) const;
+    void loadSpecialists(Collection<Specialist>& specialists) const;
+    void loadCampaigns(Collection<AdvertisingCampaign>& campaigns) const;
+    void loadProjects(Collection<Project>& projects) const;
+
+    int parseInt(const std::string& text, std::size_t lineNumber) const;
 public:
     explicit FileManager(std::string_view pathClientsTemp, std::string_view pathSpecialistsTemp, std::string_view pathCampaignsTemp, std::string_view pathProjectsTemp);
 

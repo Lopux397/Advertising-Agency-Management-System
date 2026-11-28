@@ -6,16 +6,17 @@
 #include <cmath>
 #include <utility>
 
-bool DesignService::isValidComplexity() const
+bool DesignService::isValidComplexity(DifLevels level) const
 {
     using enum DifLevels;
 
-    switch (complexity)
+    switch (level)
     {
     case Simple:
     case Medium:
     case Complex:
         return true;
+
     default:
         return false;
     }
@@ -52,7 +53,7 @@ void DesignService::setQuantity(int quantityTemp)
 }
 void DesignService::setComplexity(DifLevels complexityTemp)
 {
-    if (!isValidComplexity())
+    if (!isValidComplexity(complexityTemp))
         throw InvalidComplexityException("Unknown complexity level");
 
     complexity = complexityTemp;

@@ -1,8 +1,18 @@
 #include "../headers/client.h"
+#include "../exceptions/validationException.h"
 
 Client::Client() : id(nextId++) {}
 Client::Client(std::string_view nameTemp, std::string_view contactPersonTemp, std::string_view phoneTemp, std::string_view emailTemp)
     : id(nextId++), name(nameTemp), contactPerson(contactPersonTemp), phone(phoneTemp), email(emailTemp) {}
+Client::Client(int idTemp, std::string_view nameTemp, std::string_view contactPersonTemp, std::string_view phoneTemp, std::string_view emailTemp) :
+    id(idTemp), name(nameTemp), contactPerson(contactPersonTemp), phone(phoneTemp), email(emailTemp)
+{
+    if (idTemp <= 0)
+        throw ValidationException("Invalid client ID");
+
+    if (idTemp >= nextId)
+        nextId = idTemp + 1;
+}
 
 int Client::getId() const { return id; }
 std::string_view Client::getName() const { return name; }

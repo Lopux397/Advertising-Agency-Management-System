@@ -39,6 +39,9 @@ void Service::save(std::ostream& os) const
     os << id << "#";
     os << name << "#";
     os << description << "#";
+
+    os << specialistIds.size() << "#";
+
     for (int specialistId : specialistIds)
         os << specialistId << '#';
 }

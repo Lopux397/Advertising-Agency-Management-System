@@ -13,6 +13,8 @@ private:
     std::string contactPerson;
     std::string phone;
     std::string email;
+
+    Client(int idTemp, std::string_view nameTemp, std::string_view contactPersonTemp, std::string_view phoneTemp, std::string_view emailTemp);
 public:
     Client();
     Client(std::string_view nameTemp, std::string_view contactPersonTemp, std::string_view phoneTemp, std::string_view emailTemp);
@@ -47,5 +49,10 @@ public:
         std::getline(is, client.phone);
         std::getline(is, client.email);
         return is;
+    }
+
+    inline static Client restore(int idTemp, std::string_view nameTemp, std::string_view contactPersonTemp, std::string_view phoneTemp, std::string_view emailTemp)
+    {
+        return Client(idTemp, nameTemp, contactPersonTemp, phoneTemp, emailTemp);
     }
 };

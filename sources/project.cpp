@@ -9,10 +9,27 @@
 Project::Project(int campaignIdTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& plannedEndDateTemp, ProjectStatus statusTemp, ServiceList servicesTemp)
     : id(nextId++), campaignId(campaignIdTemp), name(nameTemp), description(descriptionTemp), startDate(startDateTemp), plannedEndDate(plannedEndDateTemp), status(statusTemp), services(std::move(servicesTemp))
 {
+    if (plannedEndDate < startDate)
+        throw ValidationException("Planned end date cannot be earlier than start date");
     if (std::ranges::any_of(services, [](const auto& service){ return !service; }))
         throw ValidationException("Service cannot be null");
     if (isCompleted())
         throw ValidationException("A project cannot be created in a completed state");
+}
+Project::Project(int idTemp, int campaignIdTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& plannedEndDateTemp, ProjectStatus statusTemp, ServiceList servicesTemp)
+    : id(idTemp), campaignId(campaignIdTemp), name(nameTemp), description(descriptionTemp), startDate(startDateTemp), plannedEndDate(plannedEndDateTemp), status(statusTemp), services(std::move(servicesTemp))
+{
+    if (plannedEndDate < startDate)
+        throw ValidationException("Planned end date cannot be earlier than start date");
+    if (std::ranges::any_of(services, [](const auto& service){ return !service; }))
+        throw ValidationException("Service cannot be null");
+    if (isCompleted())
+        throw ValidationException("A project cannot be created in a completed state");
+    if (idTemp <= 0)
+        throw ValidationException("Invalid client ID");
+
+    if (idTemp >= nextId)
+        nextId = idTemp + 1;
 }
 
 int Project::getId() const {return id;}

@@ -34,6 +34,8 @@ private:
     std::optional<Date> actualEndDate{std::nullopt};
     ProjectStatus status;
     ServiceList services;
+
+    Project(int idTemp, int campaignIdTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& plannedEndDateTemp, ProjectStatus statusTemp, ServiceList servicesTemp);
 public:
     Project(int campaignIdTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& plannedEndDateTemp, ProjectStatus statusTemp, ServiceList servicesTemp);
 
@@ -66,4 +68,9 @@ public:
     double calculateTotalCost() const;
 
     void save(std::ostream& os) const;
+
+    inline static Project restore(int idTemp, int campaignIdTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& plannedEndDateTemp, ProjectStatus statusTemp, ServiceList servicesTemp)
+    {
+        return Project(idTemp, campaignIdTemp, nameTemp, descriptionTemp, startDateTemp, plannedEndDateTemp, statusTemp, servicesTemp);
+    }
 };

@@ -20,6 +20,8 @@ private:
     SpecialistType specialization {SpecialistType::Unspecified};
     std::string phone;
     std::string email;
+
+    Specialist(int idTemp, std::string_view nameTemp, SpecialistType specializationTemp, std::string_view phoneTemp, std::string_view emailTemp);
 public:
     Specialist();
     Specialist(std::string_view nameTemp, SpecialistType specializationTemp, std::string_view phoneTemp, std::string_view emailTemp);
@@ -36,4 +38,9 @@ public:
     void setEmail(std::string_view emailTemp);
 
     void save(std::ostream& os) const;
+
+    inline static Specialist restore(int idTemp, std::string_view nameTemp, SpecialistType specializationTemp, std::string_view phoneTemp, std::string_view emailTemp)
+    {
+        return Specialist(idTemp, nameTemp, specializationTemp, phoneTemp, emailTemp);
+    }
 };

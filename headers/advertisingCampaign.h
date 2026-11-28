@@ -27,6 +27,7 @@ private:
     Date endDate;
     CampaignStatus status{CampaignStatus::Planned};
     //ДОБАВИТЬ friend AgencySystem
+    AdvertisingCampaign(int idTemp, int clientIdTemp,const Budget& budgetTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& endDateTemp, CampaignStatus statusTemp);
 public:
     AdvertisingCampaign(int clientIdTemp,const Budget& budgetTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& endDateTemp, CampaignStatus statusTemp);
 
@@ -48,4 +49,9 @@ public:
     void setPeriod(const Date& startDateTemp, const Date& endDateTemp);
 
     void save(std::ostream& os) const;
+
+    inline static AdvertisingCampaign restore(int idTemp, int clientIdTemp,const Budget& budgetTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& endDateTemp, CampaignStatus statusTemp)
+    {
+        return AdvertisingCampaign(idTemp, clientIdTemp, budgetTemp, nameTemp, descriptionTemp, startDateTemp, endDateTemp, statusTemp);
+    }
 };

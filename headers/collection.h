@@ -79,13 +79,13 @@ public:
 
     T& operator[](std::size_t index)
     {
-        if (index >= items.size() || index < 0)
+        if (index >= items.size())
             throw OutOfRangeException("Going beyond the bounds of a collection");
         return	items[index];
     }
     const T& operator[](std::size_t index) const
     {
-        if (index >= items.size() || index < 0)
+        if (index >= items.size())
             throw OutOfRangeException("Going beyond the bounds of a collection");
         return items[index];
     }
@@ -100,6 +100,19 @@ public:
         std::vector<T*> result;
 
         for (auto& item : items)
+        {
+            if (predicate(item))
+                result.push_back(&item);
+        }
+
+        return result;
+    }
+    template<typename Predicate>
+    std::vector<const T*> findIf(Predicate predicate) const
+    {
+        std::vector<const T*> result;
+
+        for (const auto& item : items)
         {
             if (predicate(item))
                 result.push_back(&item);

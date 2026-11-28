@@ -10,6 +10,18 @@ AdvertisingCampaign::AdvertisingCampaign(int clientIdTemp,const Budget& budgetTe
     if (endDate < startDate)
         throw ValidationException("End date cannot be earlier than start date");
 }
+AdvertisingCampaign::AdvertisingCampaign(int idTemp, int clientIdTemp,const Budget& budgetTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& endDateTemp, CampaignStatus statusTemp)
+    : id(idTemp), clientId(clientIdTemp), budget(budgetTemp), name(nameTemp), description(descriptionTemp), startDate(startDateTemp), endDate(endDateTemp), status(statusTemp)
+{
+    if (endDate < startDate)
+        throw ValidationException("End date cannot be earlier than start date");
+
+    if (idTemp <= 0)
+        throw ValidationException("Invalid client ID");
+
+    if (idTemp >= nextId)
+        nextId = idTemp + 1;
+}
 
 int AdvertisingCampaign::getId() const { return id; }
 int AdvertisingCampaign::getClientId() const { return clientId; }
@@ -42,8 +54,6 @@ void AdvertisingCampaign::setPeriod(const Date& startDateTemp, const Date& endDa
 {
     if (startDateTemp > endDateTemp)
         throw ValidationException("Start date cannot be later than end date");
-    if (endDateTemp < startDateTemp)
-        throw ValidationException("End date cannot be earlier than start date");
 
     startDate = startDateTemp;
     endDate = endDateTemp;
