@@ -8,6 +8,7 @@
 #include <string>
 #include <optional>
 #include <string_view>
+#include <iostream>
 
 using ServicePtr = std::unique_ptr<Service>;
 using ServiceList = std::vector<ServicePtr>;
@@ -63,4 +64,6 @@ public:
     bool isCompleted() const;
 
     double calculateTotalCost() const;
+
+    void save(std::ostream& os) const;
 };

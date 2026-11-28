@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <ranges>
+#include <iostream>
 
 Service::Service(std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp)
     : id(nextId++), name(nameTemp), description(descriptionTemp), specialistIds(specialistIdsTemp){}
@@ -31,4 +32,13 @@ bool Service::removeSpecialist(int specialistId)
 
     specialistIds.erase(it);
     return true;
+}
+
+void Service::save(std::ostream& os) const
+{
+    os << id << "#";
+    os << name << "#";
+    os << description << "#";
+    for (int specialistId : specialistIds)
+        os << specialistId << '#';
 }

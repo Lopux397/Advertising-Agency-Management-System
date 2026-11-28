@@ -2,6 +2,8 @@
 
 #include "../headers/service.h"
 
+#include <iostream>
+
 class PromotionService : public Service
 {
 private:
@@ -21,4 +23,6 @@ public:
 
     double calculateCost() const override;
     std::string_view getType() const override;
+
+    void save(std::ostream& os) const override;
 };

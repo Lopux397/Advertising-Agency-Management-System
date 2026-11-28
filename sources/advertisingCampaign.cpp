@@ -1,6 +1,8 @@
 #include "../headers/advertisingCampaign.h"
 #include "../exceptions/validationException.h"
 
+#include <iostream>
+
 AdvertisingCampaign::AdvertisingCampaign(int clientIdTemp,const Budget& budgetTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& endDateTemp, CampaignStatus statusTemp)
     : id(nextId++) , clientId(clientIdTemp), budget(budgetTemp), name(nameTemp), description(descriptionTemp), startDate(startDateTemp), endDate(endDateTemp), status(statusTemp)
 {
@@ -44,4 +46,16 @@ void AdvertisingCampaign::setPeriod(const Date& startDateTemp, const Date& endDa
 
     startDate = startDateTemp;
     endDate = endDateTemp;
+}
+
+void AdvertisingCampaign::save(std::ostream& os) const
+{
+    os << id << "#";
+    os << clientId << "#";
+    budget.save(os);
+    os << name << "#";
+    os << description << "#";
+    startDate.save(os);
+    endDate.save(os);
+    os << static_cast<int>(status);
 }

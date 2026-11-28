@@ -1,7 +1,8 @@
 #include "../headers/copywritingService.h"
-
 #include "../exceptions/validationException.h"
+
 #include <cmath>
+#include <format>
 
 CopywritingService::CopywritingService(std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp, double pricePerThousandWordsTemp, int wordCountTemp)
     : Service(nameTemp, descriptionTemp, specialistIdsTemp), pricePerThousandWords(pricePerThousandWordsTemp), wordCount(wordCountTemp)
@@ -35,3 +36,13 @@ double CopywritingService::calculateCost() const
     return (pricePerThousandWords * wordCount) / 1000;
 }
 std::string_view CopywritingService::getType() const { return "CopywritingService"; }
+
+void CopywritingService::save(std::ostream& os) const
+{
+    os << "COPYWRITING#";
+
+    Service::save(os);
+
+    os << std::format("{}", pricePerThousandWords) << "#";
+    os << wordCount << "#";
+}

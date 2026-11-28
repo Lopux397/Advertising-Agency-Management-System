@@ -23,6 +23,8 @@ public:
 
     bool isValidDate(int dayTemp, int monthTemp, int yearTemp) const;
 
+    void save(std::ostream& os) const;
+
     auto operator<=>(const Date& date) const = default;
 
     friend std::ostream& operator<< (std::ostream& os, const Date& date)

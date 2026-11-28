@@ -1,5 +1,7 @@
 #pragma once
 
+#include <iostream>
+
 class Budget
 {
 private:
@@ -21,4 +23,6 @@ public:
     void addExpense(double amount);
 
     bool isOverBudget() const;
+
+    void save(std::ostream& os) const;
 };

@@ -30,4 +30,6 @@ public:
 
     virtual double calculateCost() const = 0;
     virtual std::string_view getType() const = 0;
+
+    virtual void save(std::ostream& os) const;
 };

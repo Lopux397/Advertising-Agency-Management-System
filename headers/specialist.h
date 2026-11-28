@@ -34,4 +34,6 @@ public:
     void setSpecialization(SpecialistType specializationTemp);
     void setPhone(std::string_view phoneTemp);
     void setEmail(std::string_view emailTemp);
+
+    void save(std::ostream& os) const;
 };

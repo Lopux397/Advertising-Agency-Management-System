@@ -1,5 +1,7 @@
 #include "../headers/specialist.h"
 
+#include <iostream>
+
 Specialist::Specialist() : id(nextId++) {}
 Specialist::Specialist(std::string_view nameTemp, SpecialistType specializationTemp, std::string_view phoneTemp, std::string_view emailTemp)
     : id(nextId++), name(nameTemp), specialization(specializationTemp), phone(phoneTemp), email(emailTemp) {}
@@ -14,3 +16,12 @@ void Specialist::setName(std::string_view nameTemp) { name = nameTemp; }
 void Specialist::setSpecialization(SpecialistType specializationTemp) { specialization = specializationTemp; }
 void Specialist::setPhone(std::string_view phoneTemp) { phone = phoneTemp; }
 void Specialist::setEmail(std::string_view emailTemp) { email = emailTemp; }
+
+void Specialist::save(std::ostream& os) const
+{
+    os << id << "#";
+    os << name << "#";
+    os << static_cast<int>(specialization) << "#";
+    os << phone << "#";
+    os << email;
+}

@@ -1,10 +1,11 @@
 #include "../headers/designService.h"
-
 #include "../exceptions/validationException.h"
 #include "../exceptions/invalidComplexityException.h"
+
+#include <format>
 #include <cmath>
 
-bool DesignService::isValidComplexity(DifLevels level) const
+bool DesignService::isValidComplexity() const
 {
     using enum DifLevels;
 
@@ -26,7 +27,7 @@ DesignService::DesignService(std::string_view nameTemp, std::string_view descrip
         throw ValidationException("Price per unit of time cannot be negative or invalid");
     if (quantityTemp < 1)
         throw ValidationException("The quantity must be greater than zero");
-    if (!isValidComplexity(complexityTemp))
+    if (!isValidComplexity())
         throw InvalidComplexityException("Unknown complexity level");
 }
 
@@ -50,7 +51,7 @@ void DesignService::setQuantity(int quantityTemp)
 }
 void DesignService::setComplexity(DifLevels complexityTemp)
 {
-    if (!isValidComplexity(complexityTemp))
+    if (!isValidComplexity())
         throw InvalidComplexityException("Unknown complexity level");
 
     complexity = complexityTemp;
@@ -73,3 +74,14 @@ double DesignService::calculateCost() const
     }
 }
 std::string_view DesignService::getType() const { return "DesignService"; }
+
+void DesignService::save(std::ostream& os) const
+{
+    os << "DESIGN#";
+
+    Service::save(os);
+
+    os << std::format("{}", pricePerUnit) << "#";
+    os << quantity << "#";
+    os << static_cast<int>(complexity) << "#";
+}

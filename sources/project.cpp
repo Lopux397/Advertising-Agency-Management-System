@@ -118,3 +118,26 @@ double Project::calculateTotalCost() const
 
     return totalCost;
 }
+
+void Project::save(std::ostream& os) const
+{
+    os << id << "#";
+    os << campaignId << "#";
+    os << name << "#";
+    os << description << "#";
+    startDate.save(os);
+    plannedEndDate.save(os);
+
+    os << (actualEndDate.has_value() ? 1 : 0) << '#';
+    if (actualEndDate.has_value()) actualEndDate->save(os);
+
+    os << static_cast<int>(status) << "#";
+
+    os << services.size() << '#';
+    for (std::size_t i = 0; i < services.size(); ++i)
+    {
+        services[i]->save(os);
+
+        if (i + 1 < services.size()) os << '#';
+    }
+}

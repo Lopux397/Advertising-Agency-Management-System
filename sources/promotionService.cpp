@@ -1,7 +1,8 @@
 #include "../headers/promotionService.h"
-
 #include "../exceptions/validationException.h"
+
 #include <cmath>
+#include <format>
 
 PromotionService::PromotionService(std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp, double pricePerChannelTemp, int channelCountTemp, int durationMonthsTemp)
     : Service(nameTemp, descriptionTemp, specialistIdsTemp), pricePerChannel(pricePerChannelTemp), channelCount(channelCountTemp), durationMonths(durationMonthsTemp)
@@ -45,3 +46,14 @@ double PromotionService::calculateCost() const
     return pricePerChannel * channelCount *durationMonths;
 }
 std::string_view PromotionService::getType() const { return "PromotionService"; }
+
+void PromotionService::save(std::ostream& os) const
+{
+    os << "PROMOTION#";
+
+    Service::save(os);
+
+    os << std::format("{}", pricePerChannel) << "#";
+    os << channelCount << "#";
+    os << durationMonths << "#";
+}

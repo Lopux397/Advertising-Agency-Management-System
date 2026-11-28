@@ -1,8 +1,9 @@
 #include "../headers/budget.h"
+#include "../exceptions/validationException.h"
 
 #include <stdexcept>
-#include "../exceptions/validationException.h"
 #include <cmath>
+#include <format>
 
 Budget::Budget() = default;
 Budget::Budget(double allocatedAmountTemp, double spentAmountTemp)
@@ -51,4 +52,10 @@ void Budget::addExpense(double amount)
 bool Budget::isOverBudget() const
 {
     return spentAmount > allocatedAmount;
+}
+
+void Budget::save(std::ostream& os) const
+{
+    os << std::format("{}", allocatedAmount) << "#";
+    os << std::format("{}", spentAmount) << "#";
 }

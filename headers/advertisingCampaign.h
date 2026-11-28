@@ -47,4 +47,5 @@ public:
     void setStatus(CampaignStatus statusTemp);
     void setPeriod(const Date& startDateTemp, const Date& endDateTemp);
 
+    void save(std::ostream& os) const;
 };

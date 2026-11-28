@@ -57,3 +57,10 @@ bool Date::isValidDate(int dayTemp, int monthTemp, int yearTemp) const
 
     return dayTemp >= 1 && dayTemp <= maxDays;
 }
+
+void Date::save(std::ostream& os) const
+{
+    os << day << "#";
+    os << month << "#";
+    os << year << "#";
+}
