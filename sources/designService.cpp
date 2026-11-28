@@ -4,6 +4,7 @@
 
 #include <format>
 #include <cmath>
+#include <utility>
 
 bool DesignService::isValidComplexity() const
 {
@@ -83,5 +84,5 @@ void DesignService::save(std::ostream& os) const
 
     os << std::format("{}", pricePerUnit) << "#";
     os << quantity << "#";
-    os << static_cast<int>(complexity) << "#";
+    os << std::to_underlying(complexity)<< "#";
 }

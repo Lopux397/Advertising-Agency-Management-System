@@ -1,8 +1,8 @@
 #include "../headers/project.h"
-
-#include <utility>
 #include "../exceptions/validationException.h"
 #include "../exceptions/duplicateEntityException.h"
+
+#include <utility>
 #include <ranges>
 #include <algorithm>
 
@@ -131,7 +131,7 @@ void Project::save(std::ostream& os) const
     os << (actualEndDate.has_value() ? 1 : 0) << '#';
     if (actualEndDate.has_value()) actualEndDate->save(os);
 
-    os << static_cast<int>(status) << "#";
+    os << std::to_underlying(status)<< "#";
 
     os << services.size() << '#';
     for (std::size_t i = 0; i < services.size(); ++i)

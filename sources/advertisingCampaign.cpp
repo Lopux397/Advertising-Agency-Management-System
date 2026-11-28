@@ -2,6 +2,7 @@
 #include "../exceptions/validationException.h"
 
 #include <iostream>
+#include <utility>
 
 AdvertisingCampaign::AdvertisingCampaign(int clientIdTemp,const Budget& budgetTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& endDateTemp, CampaignStatus statusTemp)
     : id(nextId++) , clientId(clientIdTemp), budget(budgetTemp), name(nameTemp), description(descriptionTemp), startDate(startDateTemp), endDate(endDateTemp), status(statusTemp)
@@ -57,5 +58,5 @@ void AdvertisingCampaign::save(std::ostream& os) const
     os << description << "#";
     startDate.save(os);
     endDate.save(os);
-    os << static_cast<int>(status);
+    os << std::to_underlying(status);
 }
