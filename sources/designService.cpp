@@ -29,7 +29,7 @@ DesignService::DesignService(std::string_view nameTemp, std::string_view descrip
         throw ValidationException("Price per unit of time cannot be negative or invalid");
     if (quantityTemp < 1)
         throw ValidationException("The quantity must be greater than zero");
-    if (!isValidComplexity())
+    if (!isValidComplexity(complexityTemp))
         throw InvalidComplexityException("Unknown complexity level");
 }
 

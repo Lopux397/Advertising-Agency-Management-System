@@ -71,6 +71,6 @@ public:
 
     inline static Project restore(int idTemp, int campaignIdTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& plannedEndDateTemp, ProjectStatus statusTemp, ServiceList servicesTemp)
     {
-        return Project(idTemp, campaignIdTemp, nameTemp, descriptionTemp, startDateTemp, plannedEndDateTemp, statusTemp, servicesTemp);
+        return Project(idTemp, campaignIdTemp, nameTemp, descriptionTemp, startDateTemp, plannedEndDateTemp, statusTemp, std::move(servicesTemp));
     }
 };
