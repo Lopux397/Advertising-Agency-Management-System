@@ -4,20 +4,19 @@
 #include "../exceptions/invalidComplexityException.h"
 #include <cmath>
 
-namespace
+bool DesignService::isValidComplexity(DifLevels complexity)
 {
-bool isValidComplexity(DifLevels complexity)
-{
+    using enum DifLevels;
+
     switch (complexity)
     {
-    case DifLevels::Simple:
-    case DifLevels::Medium:
-    case DifLevels::Complex:
+    case Simple:
+    case Medium:
+    case Complex:
         return true;
     default:
         return false;
     }
-}
 }
 
 DesignService::DesignService(std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp, double pricePerUnitTemp, int quantityTemp, DifLevels complexityTemp)

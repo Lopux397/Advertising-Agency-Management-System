@@ -5,6 +5,7 @@
 #include <ranges>
 #include <algorithm>
 #include <string>
+#include <format>
 
 #include "../exceptions/entityNotFoundException.h"
 
@@ -38,9 +39,7 @@ public:
         if (T* item = findById(idTemp))
             return *item;
 
-        throw EntityNotFoundException(
-            "Entity with ID " + std::to_string(idTemp) + " was not found"
-        );
+        throw EntityNotFoundException(std::format("Entity with ID {} was not found", std::to_string(idTemp)));
     }
 
     const T& getById(int idTemp) const
@@ -48,9 +47,7 @@ public:
         if (const T* item = findById(idTemp))
             return *item;
 
-        throw EntityNotFoundException(
-            "Entity with ID " + std::to_string(idTemp) + " was not found"
-        );
+        throw EntityNotFoundException(std::format("Entity with ID {} was not found", std::to_string(idTemp)));
     }
 
     bool add(T item)
