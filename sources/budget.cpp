@@ -1,6 +1,7 @@
 #include "../headers/budget.h"
 
 #include <stdexcept>
+#include "../exceptions/validationException.h"
 #include <cmath>
 
 Budget::Budget() = default;
@@ -8,9 +9,9 @@ Budget::Budget(double allocatedAmountTemp, double spentAmountTemp)
     : allocatedAmount(allocatedAmountTemp), spentAmount(spentAmountTemp)
 {
     if (!std::isfinite(allocatedAmountTemp) || allocatedAmountTemp < 0)
-        throw std::invalid_argument("Allocated amount cannot be negative or invalid");
+        throw ValidationException("Allocated amount cannot be negative or invalid");
     if (!std::isfinite(spentAmountTemp) || spentAmountTemp < 0)
-        throw std::invalid_argument("Spent amount cannot be negative or invalid");
+        throw ValidationException("Spent amount cannot be negative or invalid");
 }
 
 double Budget::getAllocatedAmount() const { return allocatedAmount;}
@@ -19,7 +20,7 @@ double Budget::getSpentAmount() const { return spentAmount; }
 void Budget::setAllocatedAmount(double allocatedAmountTemp)
 {
     if (!std::isfinite(allocatedAmountTemp) || allocatedAmountTemp < 0)
-        throw std::invalid_argument("Allocated amount cannot be negative or invalid");
+        throw ValidationException("Allocated amount cannot be negative or invalid");
 
     allocatedAmount = allocatedAmountTemp;
 }
@@ -37,7 +38,7 @@ bool Budget::checkAvailability(double amount) const
 void Budget::addExpense(double amount)
 {
     if (!std::isfinite(amount) || amount <= 0)
-        throw std::invalid_argument("Expense must be positive and finite");
+        throw ValidationException("Expense must be positive and finite");
 
     double newSpentAmount = spentAmount + amount;
 

@@ -1,12 +1,12 @@
 #include "../headers/date.h"
 
-#include <stdexcept>
+#include "../exceptions/validationException.h"
 #include <array>
 
 Date::Date(int dayTemp, int monthTemp, int yearTemp) : year(yearTemp), month(monthTemp), day(dayTemp)
 {
     if (!isValidDate(day, month, year))
-        throw std::invalid_argument("Invalid date");
+        throw ValidationException("Invalid date");
 }
 
 int Date::getYear() const { return year; }
@@ -16,28 +16,28 @@ int Date::getDay() const{ return day; }
 void Date::setYear(int yearTemp)
 {
     if (!isValidDate(day, month, yearTemp))
-        throw std::invalid_argument("Invalid year for current date");
+        throw ValidationException("Invalid year for current date");
 
     year = yearTemp;
 }
 void Date::setMonth(int monthTemp)
 {
     if (!isValidDate(day, monthTemp, year))
-        throw std::invalid_argument("Invalid month for current date");
+        throw ValidationException("Invalid month for current date");
 
     month = monthTemp;
 }
 void Date::setDay(int dayTemp)
 {
     if (!isValidDate(dayTemp, month, year))
-        throw std::invalid_argument("Invalid day for current date");
+        throw ValidationException("Invalid day for current date");
 
     day = dayTemp;
 }
 void Date::setDate(int dayTemp, int monthTemp, int yearTemp)
 {
     if (!isValidDate(dayTemp, monthTemp, yearTemp))
-        throw std::invalid_argument("Invalid date");
+        throw ValidationException("Invalid date");
 
     day = dayTemp;
     month = monthTemp;

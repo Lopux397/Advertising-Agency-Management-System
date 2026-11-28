@@ -1,7 +1,8 @@
 #include "../headers/project.h"
 
 #include <utility>
-#include <stdexcept>
+#include "../exceptions/validationException.h"
+#include "../exceptions/duplicateEntityException.h"
 #include <ranges>
 #include <algorithm>
 
@@ -9,9 +10,9 @@ Project::Project(int campaignIdTemp, std::string_view nameTemp, std::string_view
     : id(nextId++), campaignId(campaignIdTemp), name(nameTemp), description(descriptionTemp), startDate(startDateTemp), plannedEndDate(plannedEndDateTemp), status(statusTemp), services(std::move(servicesTemp))
 {
     if (std::ranges::any_of(services, [](const auto& service){ return !service; }))
-        throw std::invalid_argument("Service cannot be null");
+        throw ValidationException("Service cannot be null");
     if (isCompleted())
-        throw std::invalid_argument("A project cannot be created in a completed state");
+        throw ValidationException("A project cannot be created in a completed state");
 }
 
 int Project::getId() const {return id;}
@@ -29,23 +30,23 @@ void Project::setDescription(std::string_view descriptionTemp) { description = d
 void Project::setStartDate(const Date& startDateTemp)
 {
     if (startDateTemp > plannedEndDate)
-        throw std::invalid_argument("Start date cannot be later than planned end date");
+        throw ValidationException("Start date cannot be later than planned end date");
     if (actualEndDate && *actualEndDate < startDateTemp)
-        throw std::invalid_argument("Start date cannot be later than actual end date");
+        throw ValidationException("Start date cannot be later than actual end date");
 
     startDate = startDateTemp;
 }
 void Project::setPlannedEndDate(const Date& plannedEndDateTemp)
 {
     if (plannedEndDateTemp < startDate)
-        throw std::invalid_argument("Planned end date cannot be earlier than start date");
+        throw ValidationException("Planned end date cannot be earlier than start date");
 
     plannedEndDate = plannedEndDateTemp;
 }
 void Project::setActualEndDate(std::optional<Date> actualEndDateTemp)
 {
     if (actualEndDateTemp && *actualEndDateTemp < startDate)
-        throw std::invalid_argument("Actual end date cannot be earlier than start date");
+        throw ValidationException("Actual end date cannot be earlier than start date");
 
     actualEndDate = std::move(actualEndDateTemp);
 }
@@ -54,14 +55,14 @@ void Project::setStatus(ProjectStatus statusTemp) { status = statusTemp; }
 void Project::addService(ServicePtr service)
 {
     if (!service)
-        throw std::invalid_argument("Service cannot be null");
+        throw ValidationException("Service cannot be null");
 
     int serviceId = service->getId();
 
     if (auto it = std::ranges::find_if(services, [serviceId](const auto& existingService)
     {  return existingService->getId() == serviceId; })
     ; it != services.end())
-        throw std::invalid_argument("Service already exists in project");
+        throw DuplicateEntityException("Service already exists in project");
 
     services.push_back(std::move(service));
 }

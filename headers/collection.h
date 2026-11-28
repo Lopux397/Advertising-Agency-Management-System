@@ -4,6 +4,9 @@
 #include <utility>
 #include <ranges>
 #include <algorithm>
+#include <string>
+
+#include "../exceptions/entityNotFoundException.h"
 
 template<typename T>
 class Collection
@@ -28,6 +31,26 @@ public:
         if (it == items.end()) return nullptr;
 
         return &(*it);
+    }
+
+    T& getById(int idTemp)
+    {
+        if (T* item = findById(idTemp))
+            return *item;
+
+        throw EntityNotFoundException(
+            "Entity with ID " + std::to_string(idTemp) + " was not found"
+        );
+    }
+
+    const T& getById(int idTemp) const
+    {
+        if (const T* item = findById(idTemp))
+            return *item;
+
+        throw EntityNotFoundException(
+            "Entity with ID " + std::to_string(idTemp) + " was not found"
+        );
     }
 
     bool add(T item)
