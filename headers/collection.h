@@ -4,7 +4,6 @@
 #include <utility>
 #include <ranges>
 #include <algorithm>
-#include <algorithm>
 
 template<typename T>
 class Collection
@@ -12,8 +11,6 @@ class Collection
 private:
     std::vector<T> items;
 public:
-
-
     const std::vector<T>& getAll() const { return items; }
 
     T* findById(int idTemp)

@@ -39,6 +39,13 @@ qt_add_executable(Advertising-Agency-Management-System
     headers/collectionUtils.h
     headers/projectReadinessChecker.h
     sources/projectReadinessChecker.cpp
+    headers/fileManager.h
+    sources/fileManager.cpp
+    exceptions/entityNotFoundException.h
+    exceptions/duplicateEntityException.h
+    exceptions/validationException.h
+    exceptions/invalidComplexityException.h
+    exceptions/fileOperationException.h
 )
 
 target_link_libraries(Advertising-Agency-Management-System
