@@ -1,4 +1,5 @@
 #include "../headers/client.h"
+#include "../headers/textFieldCodec.h"
 #include "../exceptions/validationException.h"
 
 Client::Client() : id(nextId++) {}
@@ -28,10 +29,10 @@ void Client::setEmail(std::string_view emailTemp) { email = emailTemp; }
 void Client::save(std::ostream& os) const
 {
     os << id << "#";
-    os << name << "#";
-    os << contactPerson << "#";
-    os << phone << "#";
-    os << email;
+    os << TextFieldCodec::encode(name) << "#";
+    os << TextFieldCodec::encode(contactPerson) << "#";
+    os << TextFieldCodec::encode(phone) << "#";
+    os << TextFieldCodec::encode(email);
 }
 
 bool Client::operator== (const Client& client) const

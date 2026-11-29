@@ -1,4 +1,5 @@
 #include "../headers/service.h"
+#include "../headers/textFieldCodec.h"
 #include "../exceptions/validationException.h"
 
 #include <algorithm>
@@ -47,8 +48,8 @@ bool Service::removeSpecialist(int specialistId)
 void Service::save(std::ostream& os) const
 {
     os << id << "#";
-    os << name << "#";
-    os << description << "#";
+    os << TextFieldCodec::encode(name) << "#";
+    os << TextFieldCodec::encode(description) << "#";
 
     os << specialistIds.size() << "#";
 

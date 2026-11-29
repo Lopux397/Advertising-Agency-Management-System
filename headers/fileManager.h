@@ -19,10 +19,10 @@ private:
     std::string pathCampaigns;
     std::string pathProjects;
 
-    void saveClients(const Collection<Client>& clients) const;
-    void saveSpecialists(const Collection<Specialist>& specialists) const;
-    void saveCampaigns(const Collection<AdvertisingCampaign>& campaigns) const;
-    void saveProjects(const Collection<Project>& projects) const;
+    void saveClients(const Collection<Client>& clients, const std::string& path) const;
+    void saveSpecialists(const Collection<Specialist>& specialists, const std::string& path) const;
+    void saveCampaigns(const Collection<AdvertisingCampaign>& campaigns, const std::string& path) const;
+    void saveProjects(const Collection<Project>& projects, const std::string& path) const;
 
     void loadClients(Collection<Client>& clients) const;
     void loadSpecialists(Collection<Specialist>& specialists) const;

@@ -1,4 +1,5 @@
 #include "../headers/project.h"
+#include "../headers/textFieldCodec.h"
 #include "../exceptions/validationException.h"
 #include "../exceptions/duplicateEntityException.h"
 
@@ -140,8 +141,8 @@ void Project::save(std::ostream& os) const
 {
     os << id << "#";
     os << campaignId << "#";
-    os << name << "#";
-    os << description << "#";
+    os << TextFieldCodec::encode(name) << "#";
+    os << TextFieldCodec::encode(description) << "#";
     startDate.save(os);
     plannedEndDate.save(os);
 

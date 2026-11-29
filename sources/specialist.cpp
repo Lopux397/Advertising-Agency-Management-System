@@ -1,4 +1,5 @@
 #include "../headers/specialist.h"
+#include "../headers/textFieldCodec.h"
 #include "../exceptions/validationException.h"
 
 #include <iostream>
@@ -31,8 +32,8 @@ void Specialist::setEmail(std::string_view emailTemp) { email = emailTemp; }
 void Specialist::save(std::ostream& os) const
 {
     os << id << "#";
-    os << name << "#";
+    os << TextFieldCodec::encode(name) << "#";
     os << std::to_underlying(specialization)<< "#";
-    os << phone << "#";
-    os << email;
+    os << TextFieldCodec::encode(phone) << "#";
+    os << TextFieldCodec::encode(email);
 }

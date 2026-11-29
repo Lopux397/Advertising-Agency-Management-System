@@ -5,23 +5,26 @@
 #include <format>
 #include <utility>
 
-void FileManager::saveSpecialists(const Collection<Specialist>& specialists) const
+void FileManager::saveSpecialists(const Collection<Specialist>& specialists, const std::string& path) const
 {
-    std::ofstream out(pathSpecialists, std::ios::out);
+    std::ofstream out(path, std::ios::out | std::ios::trunc);
 
     if (!out.is_open())
-        throw FileOperationException(std::format("The file at the path '{}' could not be opened", pathSpecialists));
+        throw FileOperationException(std::format("The file at the path '{}' could not be opened", path));
 
     for (const auto& specialist : specialists)
     {
         specialist.save(out);
-        out << std::endl;
+        out << '\n';
     }
 
     if (!out)
-        throw FileOperationException(std::format("The file at the path '{}' could not record", pathSpecialists));
+        throw FileOperationException(std::format("The file at the path '{}' could not record", path));
 
     out.close();
+
+    if (out.fail())
+        throw FileOperationException(std::format("The file at the path '{}' could not be closed", path));
 }
 
 void FileManager::loadSpecialists(Collection<Specialist>& specialists) const
@@ -44,28 +47,35 @@ void FileManager::loadSpecialists(Collection<Specialist>& specialists) const
         if (line.empty())
             continue;
 
-        std::vector<std::string> fields = splitFields(line);
+        try
+        {
+            std::vector<std::string> fields = splitFields(line);
 
-        if (fields.size() != 5)
-            throw FileOperationException(std::format("Invalid specialist record at line {}", lineNumber));
+            if (fields.size() != 5)
+                throw FileOperationException("Invalid number of fields");
 
-        int id = parseInt(fields[0], lineNumber);
-        int specializationValue = parseInt(fields[2], lineNumber);
+            int id = parseInt(fields[0], lineNumber);
+            int specializationValue = parseInt(fields[2], lineNumber);
 
-        if (specializationValue < std::to_underlying(SpecialistType::Unspecified) ||
-            specializationValue > std::to_underlying(SpecialistType::Copywriter))
-            throw FileOperationException(std::format("Invalid specialist type at line {}", lineNumber));
+            if (specializationValue < std::to_underlying(SpecialistType::Unspecified) ||
+                specializationValue > std::to_underlying(SpecialistType::Copywriter))
+                throw FileOperationException("Invalid specialist type");
 
-        Specialist specialist = Specialist::restore(
-            id,
-            fields[1],
-            static_cast<SpecialistType>(specializationValue),
-            fields[3],
-            fields[4]
-        );
+            Specialist specialist = Specialist::restore(
+                id,
+                fields[1],
+                static_cast<SpecialistType>(specializationValue),
+                fields[3],
+                fields[4]
+            );
 
-        if (!loadedSpecialists.add(std::move(specialist)))
-            throw FileOperationException(std::format("Duplicate specialist ID {} at line {}", id, lineNumber));
+            if (!loadedSpecialists.add(std::move(specialist)))
+                throw FileOperationException(std::format("Duplicate specialist ID {}", id));
+        }
+        catch (const std::exception& e)
+        {
+            throw FileOperationException(std::format("Invalid specialist record at line {} in '{}': {}", lineNumber, pathSpecialists, e.what()));
+        }
     }
 
     if (in.bad())

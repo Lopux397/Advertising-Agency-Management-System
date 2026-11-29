@@ -1,4 +1,5 @@
 #include "../headers/advertisingCampaign.h"
+#include "../headers/textFieldCodec.h"
 #include "../exceptions/validationException.h"
 
 #include <iostream>
@@ -64,8 +65,8 @@ void AdvertisingCampaign::save(std::ostream& os) const
     os << id << "#";
     os << clientId << "#";
     budget.save(os);
-    os << name << "#";
-    os << description << "#";
+    os << TextFieldCodec::encode(name) << "#";
+    os << TextFieldCodec::encode(description) << "#";
     startDate.save(os);
     endDate.save(os);
     os << std::to_underlying(status);

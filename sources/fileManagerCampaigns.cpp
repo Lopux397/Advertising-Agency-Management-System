@@ -5,23 +5,26 @@
 #include <format>
 #include <utility>
 
-void FileManager::saveCampaigns(const Collection<AdvertisingCampaign>& campaigns) const
+void FileManager::saveCampaigns(const Collection<AdvertisingCampaign>& campaigns, const std::string& path) const
 {
-    std::ofstream out(pathCampaigns, std::ios::out);
+    std::ofstream out(path, std::ios::out | std::ios::trunc);
 
     if (!out.is_open())
-        throw FileOperationException(std::format("The file at the path '{}' could not be opened", pathCampaigns));
+        throw FileOperationException(std::format("The file at the path '{}' could not be opened", path));
 
     for (const auto& campaign : campaigns)
     {
         campaign.save(out);
-        out << std::endl;
+        out << '\n';
     }
 
     if (!out)
-        throw FileOperationException(std::format("The file at the path '{}' could not record", pathCampaigns));
+        throw FileOperationException(std::format("The file at the path '{}' could not record", path));
 
     out.close();
+
+    if (out.fail())
+        throw FileOperationException(std::format("The file at the path '{}' could not be closed", path));
 }
 
 void FileManager::loadCampaigns(Collection<AdvertisingCampaign>& campaigns) const
@@ -44,48 +47,55 @@ void FileManager::loadCampaigns(Collection<AdvertisingCampaign>& campaigns) cons
         if (line.empty())
             continue;
 
-        std::vector<std::string> fields = splitFields(line);
+        try
+        {
+            std::vector<std::string> fields = splitFields(line);
 
-        if (fields.size() != 13)
-            throw FileOperationException(std::format("Invalid campaign record at line {}", lineNumber));
+            if (fields.size() != 13)
+                throw FileOperationException("Invalid number of fields");
 
-        int id = parseInt(fields[0], lineNumber);
-        int clientId = parseInt(fields[1], lineNumber);
-        double allocatedAmount = parseDouble(fields[2], lineNumber);
-        double spentAmount = parseDouble(fields[3], lineNumber);
-        int statusValue = parseInt(fields[12], lineNumber);
+            int id = parseInt(fields[0], lineNumber);
+            int clientId = parseInt(fields[1], lineNumber);
+            double allocatedAmount = parseDouble(fields[2], lineNumber);
+            double spentAmount = parseDouble(fields[3], lineNumber);
+            int statusValue = parseInt(fields[12], lineNumber);
 
-        if (clientId <= 0)
-            throw FileOperationException(std::format("Invalid client ID in campaign at line {}", lineNumber));
+            if (clientId <= 0)
+                throw FileOperationException("Invalid client ID in campaign");
 
-        if (statusValue < std::to_underlying(CampaignStatus::Planned) ||
-            statusValue > std::to_underlying(CampaignStatus::Suspended))
-            throw FileOperationException(std::format("Invalid campaign status at line {}", lineNumber));
+            if (statusValue < std::to_underlying(CampaignStatus::Planned) ||
+                statusValue > std::to_underlying(CampaignStatus::Suspended))
+                throw FileOperationException("Invalid campaign status");
 
-        Budget budget(allocatedAmount, spentAmount);
-        int startDay = parseInt(fields[6], lineNumber);
-        int startMonth = parseInt(fields[7], lineNumber);
-        int startYear = parseInt(fields[8], lineNumber);
-        Date startDate(startDay, startMonth, startYear);
+            Budget budget(allocatedAmount, spentAmount);
+            int startDay = parseInt(fields[6], lineNumber);
+            int startMonth = parseInt(fields[7], lineNumber);
+            int startYear = parseInt(fields[8], lineNumber);
+            Date startDate(startDay, startMonth, startYear);
 
-        int endDay = parseInt(fields[9], lineNumber);
-        int endMonth = parseInt(fields[10], lineNumber);
-        int endYear = parseInt(fields[11], lineNumber);
-        Date endDate(endDay, endMonth, endYear);
+            int endDay = parseInt(fields[9], lineNumber);
+            int endMonth = parseInt(fields[10], lineNumber);
+            int endYear = parseInt(fields[11], lineNumber);
+            Date endDate(endDay, endMonth, endYear);
 
-        AdvertisingCampaign campaign = AdvertisingCampaign::restore(
-            id,
-            clientId,
-            budget,
-            fields[4],
-            fields[5],
-            startDate,
-            endDate,
-            static_cast<CampaignStatus>(statusValue)
-        );
+            AdvertisingCampaign campaign = AdvertisingCampaign::restore(
+                id,
+                clientId,
+                budget,
+                fields[4],
+                fields[5],
+                startDate,
+                endDate,
+                static_cast<CampaignStatus>(statusValue)
+            );
 
-        if (!loadedCampaigns.add(std::move(campaign)))
-            throw FileOperationException(std::format("Duplicate campaign ID {} at line {}", id, lineNumber));
+            if (!loadedCampaigns.add(std::move(campaign)))
+                throw FileOperationException(std::format("Duplicate campaign ID {}", id));
+        }
+        catch (const std::exception& e)
+        {
+            throw FileOperationException(std::format("Invalid campaign record at line {} in '{}': {}", lineNumber, pathCampaigns, e.what()));
+        }
     }
 
     if (in.bad())
