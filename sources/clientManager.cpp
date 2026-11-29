@@ -65,7 +65,6 @@ std::vector<const Client*> ClientManager::findClientsByName(std::string_view nam
         return client.getName().contains(name);
     });
 }
-
 void ClientManager::sortClientsByName()
 {
     clients.sort([](const Client& first, const Client& second)
