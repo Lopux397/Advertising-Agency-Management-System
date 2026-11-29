@@ -54,6 +54,8 @@ qt_add_executable(Advertising-Agency-Management-System
     sources/fileManagerSpecialists.cpp
     sources/fileManagerCampaigns.cpp
     sources/fileManagerProjects.cpp
+    headers/agencySystem.h
+    sources/agencySystem.cpp
 )
 
 target_link_libraries(Advertising-Agency-Management-System
