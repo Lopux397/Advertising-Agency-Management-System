@@ -16,17 +16,17 @@ Project::Project(int campaignIdTemp, std::string_view nameTemp, std::string_view
     if (isCompleted())
         throw ValidationException("A project cannot be created in a completed state");
 }
-Project::Project(int idTemp, int campaignIdTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& plannedEndDateTemp, ProjectStatus statusTemp, ServiceList servicesTemp)
-    : id(idTemp), campaignId(campaignIdTemp), name(nameTemp), description(descriptionTemp), startDate(startDateTemp), plannedEndDate(plannedEndDateTemp), status(statusTemp), services(std::move(servicesTemp))
+Project::Project(int idTemp, int campaignIdTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& plannedEndDateTemp, std::optional<Date> actualEndDateTemp, ProjectStatus statusTemp, ServiceList servicesTemp)
+    : id(idTemp), campaignId(campaignIdTemp), name(nameTemp), description(descriptionTemp), startDate(startDateTemp), plannedEndDate(plannedEndDateTemp), actualEndDate(std::move(actualEndDateTemp)), status(statusTemp), services(std::move(servicesTemp))
 {
     if (plannedEndDate < startDate)
         throw ValidationException("Planned end date cannot be earlier than start date");
+    if (actualEndDate && *actualEndDate < startDate)
+        throw ValidationException("Actual end date cannot be earlier than start date");
     if (std::ranges::any_of(services, [](const auto& service){ return !service; }))
         throw ValidationException("Service cannot be null");
-    if (isCompleted())
-        throw ValidationException("A project cannot be created in a completed state");
     if (idTemp <= 0)
-        throw ValidationException("Invalid client ID");
+        throw ValidationException("Invalid project ID");
 
     if (idTemp >= nextId)
         nextId = idTemp + 1;
@@ -151,10 +151,6 @@ void Project::save(std::ostream& os) const
     os << std::to_underlying(status)<< "#";
 
     os << services.size() << '#';
-    for (std::size_t i = 0; i < services.size(); ++i)
-    {
-        services[i]->save(os);
-
-        if (i + 1 < services.size()) os << '#';
-    }
+    for (const auto& service : services)
+        service->save(os);
 }

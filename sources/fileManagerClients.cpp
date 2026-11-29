@@ -1,0 +1,64 @@
+#include "../headers/fileManager.h"
+#include "../exceptions/fileOperationException.h"
+
+#include <fstream>
+#include <format>
+#include <utility>
+
+void FileManager::saveClients(const Collection<Client>& clients) const
+{
+    std::ofstream out(pathClients, std::ios::out);
+
+    if (!out.is_open())
+        throw FileOperationException(std::format("The file at the path '{}' could not be opened", pathClients));
+
+    for (const auto& client : clients)
+    {
+        client.save(out);
+        out << std::endl;
+    }
+
+    if (!out)
+        throw FileOperationException(std::format("The file at the path '{}' could not record", pathClients));
+
+    out.close();
+}
+
+void FileManager::loadClients(Collection<Client>& clients) const
+{
+    std::ifstream in(pathClients, std::ios::in);
+
+    if (!in.is_open())
+        throw FileOperationException(std::format("The file at the path '{}' could not be opened", pathClients));
+
+    Collection<Client> loadedClients;
+
+    std::string line;
+    std::size_t lineNumber{};
+
+    while (std::getline(in, line))
+    {
+        ++lineNumber;
+        removeCarriageReturn(line);
+
+        if (line.empty())
+            continue;
+
+        std::vector<std::string> fields = splitFields(line);
+
+        if (fields.size() != 5)
+            throw FileOperationException(std::format("Invalid client record at line {}", lineNumber));
+
+        int id = parseInt(fields[0], lineNumber);
+
+        Client client = Client::restore(id, fields[1], fields[2], fields[3], fields[4]);
+
+        if (!loadedClients.add(std::move(client)))
+            throw FileOperationException(std::format("Duplicate client ID {} at line {}", id, lineNumber));
+    }
+
+    if (in.bad())
+        throw FileOperationException(std::format("Read error in file '{}'", pathClients));
+
+    clients = std::move(loadedClients);
+}

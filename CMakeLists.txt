@@ -49,6 +49,10 @@ qt_add_executable(Advertising-Agency-Management-System
     exceptions/outOfRangeException.h
     headers/logger.h
     sources/logger.cpp
+    sources/fileManagerClients.cpp
+    sources/fileManagerSpecialists.cpp
+    sources/fileManagerCampaigns.cpp
+    sources/fileManagerProjects.cpp
 )
 
 target_link_libraries(Advertising-Agency-Management-System

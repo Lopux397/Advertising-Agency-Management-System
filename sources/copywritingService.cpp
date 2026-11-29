@@ -12,6 +12,19 @@ CopywritingService::CopywritingService(std::string_view nameTemp, std::string_vi
     if (wordCountTemp < 1)
         throw ValidationException("Word count cannot be negative or equal to zero");
 }
+CopywritingService::CopywritingService(int idTemp, std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp, double pricePerThousandWordsTemp, int wordCountTemp)
+    : Service(idTemp, nameTemp, descriptionTemp, specialistIdsTemp), pricePerThousandWords(pricePerThousandWordsTemp), wordCount(wordCountTemp)
+{
+    if (!std::isfinite(pricePerThousandWordsTemp) || pricePerThousandWordsTemp < 0)
+        throw ValidationException("Price per thousand words cannot be negative or invalid");
+    if (wordCountTemp < 1)
+        throw ValidationException("Word count cannot be negative or equal to zero");
+}
+
+std::unique_ptr<Service> CopywritingService::restore(int idTemp, std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp, double pricePerThousandWordsTemp, int wordCountTemp)
+{
+    return std::unique_ptr<Service>(new CopywritingService(idTemp, nameTemp, descriptionTemp, specialistIdsTemp, pricePerThousandWordsTemp, wordCountTemp));
+}
 
 double CopywritingService::getPricePerThousandWords() const { return pricePerThousandWords; }
 int CopywritingService::getWordCount() const { return wordCount; }

@@ -2,6 +2,8 @@
 
 #include "../headers/service.h"
 
+#include <memory>
+
 #include <iostream>
 
 enum class DifLevels
@@ -19,6 +21,7 @@ private:
     DifLevels complexity;
 
     bool isValidComplexity(DifLevels level) const;
+    DesignService(int idTemp, std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp, double pricePerUnitTemp, int quantityTemp, DifLevels complexityTemp);
 public:
     DesignService(std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp, double pricePerUnitTemp, int quantityTemp, DifLevels complexityTemp);
 
@@ -32,6 +35,8 @@ public:
 
     double calculateCost() const override;
     std::string_view getType() const override;
+
+    static std::unique_ptr<Service> restore(int idTemp, std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp, double pricePerUnitTemp, int quantityTemp, DifLevels complexityTemp);
 
     void save(std::ostream& os) const override;
 };

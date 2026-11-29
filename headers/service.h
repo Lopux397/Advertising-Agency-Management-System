@@ -14,6 +14,7 @@ private:
     std::vector<int> specialistIds;
 protected:
     Service(std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp);
+    Service(int idTemp, std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp);
 public:
     virtual ~Service() = default;
 

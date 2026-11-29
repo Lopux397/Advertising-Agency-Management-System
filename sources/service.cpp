@@ -1,4 +1,5 @@
 #include "../headers/service.h"
+#include "../exceptions/validationException.h"
 
 #include <algorithm>
 #include <ranges>
@@ -6,6 +7,15 @@
 
 Service::Service(std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp)
     : id(nextId++), name(nameTemp), description(descriptionTemp), specialistIds(specialistIdsTemp){}
+Service::Service(int idTemp, std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp)
+    : id(idTemp), name(nameTemp), description(descriptionTemp), specialistIds(specialistIdsTemp)
+{
+    if (idTemp <= 0)
+        throw ValidationException("Invalid service ID");
+
+    if (idTemp >= nextId)
+        nextId = idTemp + 1;
+}
 
 int Service::getId() const { return id; }
 std::string_view Service::getName() const { return name; }

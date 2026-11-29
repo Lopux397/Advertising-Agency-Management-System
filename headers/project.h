@@ -35,7 +35,7 @@ private:
     ProjectStatus status;
     ServiceList services;
 
-    Project(int idTemp, int campaignIdTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& plannedEndDateTemp, ProjectStatus statusTemp, ServiceList servicesTemp);
+    Project(int idTemp, int campaignIdTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& plannedEndDateTemp, std::optional<Date> actualEndDateTemp, ProjectStatus statusTemp, ServiceList servicesTemp);
 public:
     Project(int campaignIdTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& plannedEndDateTemp, ProjectStatus statusTemp, ServiceList servicesTemp);
 
@@ -69,8 +69,8 @@ public:
 
     void save(std::ostream& os) const;
 
-    inline static Project restore(int idTemp, int campaignIdTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& plannedEndDateTemp, ProjectStatus statusTemp, ServiceList servicesTemp)
+    inline static Project restore(int idTemp, int campaignIdTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& plannedEndDateTemp, std::optional<Date> actualEndDateTemp, ProjectStatus statusTemp, ServiceList servicesTemp)
     {
-        return Project(idTemp, campaignIdTemp, nameTemp, descriptionTemp, startDateTemp, plannedEndDateTemp, statusTemp, std::move(servicesTemp));
+        return Project(idTemp, campaignIdTemp, nameTemp, descriptionTemp, startDateTemp, plannedEndDateTemp, std::move(actualEndDateTemp), statusTemp, std::move(servicesTemp));
     }
 };
