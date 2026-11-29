@@ -1,0 +1,77 @@
+#include "../headers/clientManager.h"
+#include "../exceptions/duplicateEntityException.h"
+#include "../exceptions/entityNotFoundException.h"
+#include "../exceptions/validationException.h"
+#include <algorithm>
+#include <format>
+#include <utility>
+
+int ClientManager::addClient(std::string_view name, std::string_view contactPerson, std::string_view phone, std::string_view email)
+{
+    Client client(name, contactPerson, phone, email);
+    int clientId = client.getId();
+
+    if (!clients.add(std::move(client)))
+        throw DuplicateEntityException("Client already exists");
+
+    logger.log(LogLevel::INFO, std::format("Client created: ID = {}", clientId));
+    return clientId;
+}
+
+void ClientManager::updateClient(int clientId, std::string_view name, std::string_view contactPerson, std::string_view phone, std::string_view email)
+{
+    Client* client = clients.findById(clientId);
+
+    if (client == nullptr)
+        throw EntityNotFoundException("Client not found");
+
+    client->setName(name);
+    client->setContactPerson(contactPerson);
+    client->setPhone(phone);
+    client->setEmail(email);
+
+    logger.log(LogLevel::INFO, std::format("Client updated: ID = {}", clientId));
+}
+
+void ClientManager::removeClient(int clientId)
+{
+    if (clients.findById(clientId) == nullptr)
+        throw EntityNotFoundException("Client not found");
+
+    for (const auto& campaign : campaigns)
+    {
+        if (campaign.getClientId() == clientId)
+            throw ValidationException("Cannot delete client with existing campaigns");
+    }
+
+    clients.removeById(clientId);
+    logger.log(LogLevel::INFO, std::format("Client removed: ID = {}", clientId));
+}
+
+const Client* ClientManager::findClientById(int clientId) const
+{
+    return clients.findById(clientId);
+}
+
+const Collection<Client>& ClientManager::getClients() const
+{
+    return clients;
+}
+
+std::vector<const Client*> ClientManager::findClientsByName(std::string_view name) const
+{
+    return std::as_const(clients).findIf([name](const Client& client)
+    {
+        return client.getName().contains(name);
+    });
+}
+
+void ClientManager::sortClientsByName()
+{
+    clients.sort([](const Client& first, const Client& second)
+    {
+        return first.getName() < second.getName();
+    });
+
+    logger.log(LogLevel::INFO, "Clients sorted by name");
+}

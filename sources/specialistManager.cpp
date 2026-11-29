@@ -1,0 +1,71 @@
+#include "../headers/specialistManager.h"
+#include "../exceptions/duplicateEntityException.h"
+#include "../exceptions/entityNotFoundException.h"
+#include "../exceptions/validationException.h"
+#include <algorithm>
+#include <format>
+#include <ranges>
+#include <utility>
+
+int SpecialistManager::addSpecialist(std::string_view name, SpecialistType specialization, std::string_view phone, std::string_view email)
+{
+    Specialist specialist(name, specialization, phone, email);
+    int specialistId = specialist.getId();
+
+    if (!specialists.add(std::move(specialist)))
+        throw DuplicateEntityException("Specialist already exists");
+
+    logger.log(LogLevel::INFO, std::format("Specialist created: ID = {}", specialistId));
+    return specialistId;
+}
+
+void SpecialistManager::updateSpecialist(int specialistId, std::string_view name, SpecialistType specialization, std::string_view phone, std::string_view email)
+{
+    Specialist* specialist = specialists.findById(specialistId);
+
+    if (specialist == nullptr)
+        throw EntityNotFoundException("Specialist not found");
+
+    specialist->setName(name);
+    specialist->setSpecialization(specialization);
+    specialist->setPhone(phone);
+    specialist->setEmail(email);
+
+    logger.log(LogLevel::INFO, std::format("Specialist updated: ID = {}", specialistId));
+}
+
+void SpecialistManager::removeSpecialist(int specialistId)
+{
+    if (specialists.findById(specialistId) == nullptr)
+        throw EntityNotFoundException("Specialist not found");
+
+    for (const auto& project : projects)
+    {
+        for (const auto& service : project.getServices())
+        {
+            if (std::ranges::contains(service->getSpecialistIds(), specialistId))
+                throw ValidationException("Cannot delete specialist assigned to a service");
+        }
+    }
+
+    specialists.removeById(specialistId);
+    logger.log(LogLevel::INFO, std::format("Specialist removed: ID = {}", specialistId));
+}
+
+const Specialist* SpecialistManager::findSpecialistById(int specialistId) const
+{
+    return specialists.findById(specialistId);
+}
+
+const Collection<Specialist>& SpecialistManager::getSpecialists() const
+{
+    return specialists;
+}
+
+std::vector<const Specialist*> SpecialistManager::findSpecialistsByType(SpecialistType specialization) const
+{
+    return std::as_const(specialists).findIf([specialization](const Specialist& specialist)
+    {
+        return specialist.getSpecialization() == specialization;
+    });
+}
