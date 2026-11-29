@@ -21,7 +21,7 @@ private:
     double pricePerThousandWords;
     int wordCount;
 public:
-    CopywritingService(RestoreData data);
+    explicit CopywritingService(const RestoreData& data);
 
     CopywritingService(std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp, double pricePerThousandWordsTemp, int wordCountTemp);
 

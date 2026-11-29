@@ -23,7 +23,7 @@ private:
     int channelCount;
     int durationMonths;
 public:
-    PromotionService(RestoreData data);
+    explicit PromotionService(const RestoreData& data);
 
     PromotionService(std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp, double pricePerChannelTemp, int channelCountTemp, int durationMonthsTemp);
 

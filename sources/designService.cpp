@@ -32,7 +32,7 @@ DesignService::DesignService(std::string_view nameTemp, std::string_view descrip
     if (!isValidComplexity(complexityTemp))
         throw InvalidComplexityException("Unknown complexity level");
 }
-DesignService::DesignService(RestoreData data)
+DesignService::DesignService(const RestoreData& data)
     : Service(data.id, data.name, data.description, data.specialistIds), pricePerUnit(data.pricePerUnit), quantity(data.quantity), complexity(data.complexity)
 {
     if (!std::isfinite(pricePerUnit) || pricePerUnit < 0)

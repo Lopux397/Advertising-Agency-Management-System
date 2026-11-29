@@ -32,7 +32,7 @@ private:
 
     bool isValidComplexity(DifLevels level) const;
 public:
-    DesignService(RestoreData data);
+    explicit DesignService(const RestoreData& data);
 
     DesignService(std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp, double pricePerUnitTemp, int quantityTemp, DifLevels complexityTemp);
 

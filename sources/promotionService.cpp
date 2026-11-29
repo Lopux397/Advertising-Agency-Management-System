@@ -14,7 +14,7 @@ PromotionService::PromotionService(std::string_view nameTemp, std::string_view d
     if (durationMonthsTemp < 1)
         throw ValidationException("Duration months cannot be negative or equal to zero");
 }
-PromotionService::PromotionService(RestoreData data)
+PromotionService::PromotionService(const RestoreData& data)
     : Service(data.id, data.name, data.description, data.specialistIds), pricePerChannel(data.pricePerChannel), channelCount(data.channelCount), durationMonths(data.durationMonths)
 {
     if (!std::isfinite(pricePerChannel) || pricePerChannel < 0)

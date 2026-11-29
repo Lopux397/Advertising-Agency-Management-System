@@ -12,7 +12,7 @@ CopywritingService::CopywritingService(std::string_view nameTemp, std::string_vi
     if (wordCountTemp < 1)
         throw ValidationException("Word count cannot be negative or equal to zero");
 }
-CopywritingService::CopywritingService(RestoreData data)
+CopywritingService::CopywritingService(const RestoreData& data)
     : Service(data.id, data.name, data.description, data.specialistIds), pricePerThousandWords(data.pricePerThousandWords), wordCount(data.wordCount)
 {
     if (!std::isfinite(pricePerThousandWords) || pricePerThousandWords < 0)
