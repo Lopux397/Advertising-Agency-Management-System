@@ -40,7 +40,7 @@ private:
     Date startDate;
     Date endDate;
     CampaignStatus status{CampaignStatus::Planned};
-    //ДОБАВИТЬ friend AgencySystem
+    friend class AgencySystem;
     explicit AdvertisingCampaign(RestoreData data);
 public:
     AdvertisingCampaign(int clientIdTemp,const Budget& budgetTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& endDateTemp, CampaignStatus statusTemp);
