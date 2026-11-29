@@ -2,6 +2,8 @@
 #include "../exceptions/duplicateEntityException.h"
 #include "../exceptions/validationException.h"
 
+#include <format>
+
 int AgencySystem::addClient(std::string_view name, std::string_view contactPerson, std::string_view phone, std::string_view email)
 {
     Client client(name, contactPerson, phone, email);
@@ -11,7 +13,7 @@ int AgencySystem::addClient(std::string_view name, std::string_view contactPerso
     if (!clients.add(std::move(client)))
         throw DuplicateEntityException("Client already exists");
 
-    logger.log(LogLevel::INFO, "Client created: ID=" + std::to_string(clientId));
+    logger.log(LogLevel::INFO, std::format("Client created: ID = {}", std::to_string(clientId)));
 
     return clientId;
 }
@@ -27,7 +29,7 @@ void AgencySystem::updateClient(int clientId, std::string_view name, std::string
     client->setPhone(phone);
     client->setEmail(email);
 
-    logger.log(LogLevel::INFO, "Client updated: ID=" + std::to_string(clientId));
+    logger.log(LogLevel::INFO, std::format("Client updated: ID = {}", std::to_string(clientId)));
 }
 void AgencySystem::removeClient(int clientId)
 {
@@ -42,7 +44,7 @@ void AgencySystem::removeClient(int clientId)
 
     clients.removeById(clientId);
 
-    logger.log(LogLevel::INFO, "Client removed: ID=" + std::to_string(clientId));
+    logger.log(LogLevel::INFO, std::format("Client removed: ID = {}", std::to_string(clientId)));
 }
 const Client* AgencySystem::findClientById(int clientId) const
 {
