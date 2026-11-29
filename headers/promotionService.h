@@ -9,11 +9,22 @@
 class PromotionService : public Service
 {
 private:
+    struct RestoreData
+    {
+        int id;
+        std::string name;
+        std::string description;
+        std::vector<int> specialistIds;
+        double pricePerChannel;
+        int channelCount;
+        int durationMonths;
+    };
     double pricePerChannel;
     int channelCount;
     int durationMonths;
-        PromotionService(int idTemp, std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp, double pricePerChannelTemp, int channelCountTemp, int durationMonthsTemp);
 public:
+    PromotionService(RestoreData data);
+
     PromotionService(std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp, double pricePerChannelTemp, int channelCountTemp, int durationMonthsTemp);
 
     double getPricePerChannel() const;

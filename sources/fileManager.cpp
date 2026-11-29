@@ -10,10 +10,10 @@
 #include <utility>
 #include <system_error>
 
-FileManager::FileManager(std::string_view pathClientsTemp, std::string_view pathSpecialistsTemp, std::string_view pathCampaignsTemp, std::string_view pathProjectsTemp)
+FileManager::FileManager(const std::filesystem::path& pathClientsTemp, const std::filesystem::path& pathSpecialistsTemp, const std::filesystem::path& pathCampaignsTemp, const std::filesystem::path& pathProjectsTemp)
     : pathClients(pathClientsTemp), pathSpecialists(pathSpecialistsTemp), pathCampaigns(pathCampaignsTemp), pathProjects(pathProjectsTemp)
 {
-    const std::array<std::string, 4> paths = { pathClients, pathSpecialists, pathCampaigns, pathProjects };
+    const std::array<std::filesystem::path, 4> paths = { pathClients, pathSpecialists, pathCampaigns, pathProjects };
 
     for (const auto& path : paths)
     {
@@ -36,11 +36,14 @@ FileManager::FileManager(std::string_view pathClientsTemp, std::string_view path
 
 void FileManager::saveAll(const Collection<Client>& clients, const Collection<Specialist>& specialists, const Collection<AdvertisingCampaign>& campaigns, const Collection<Project>& projects) const
 {
-    const std::array<std::string, 4> paths = { pathClients, pathSpecialists, pathCampaigns, pathProjects };
-    std::array<std::string, 4> tempPaths;
+    const std::array<std::filesystem::path, 4> paths = { pathClients, pathSpecialists, pathCampaigns, pathProjects };
+    std::array<std::filesystem::path, 4> tempPaths;
 
     for (std::size_t i = 0; i < paths.size(); ++i)
-        tempPaths[i] = paths[i] + ".tmp";
+    {
+        tempPaths[i] = paths[i];
+        tempPaths[i] += ".tmp";
+    }
 
     try
     {
@@ -60,8 +63,8 @@ void FileManager::saveAll(const Collection<Client>& clients, const Collection<Sp
         throw;
     }
 
-    std::vector<std::pair<std::string, std::string>> backups;
-    std::vector<std::string> installed;
+    std::vector<std::pair<std::filesystem::path, std::filesystem::path>> backups;
+    std::vector<std::filesystem::path> installed;
 
     try
     {
@@ -75,7 +78,8 @@ void FileManager::saveAll(const Collection<Client>& clients, const Collection<Sp
 
             if (exists)
             {
-                std::string backupPath = path + ".bak";
+                std::filesystem::path backupPath = path;
+                backupPath += ".bak";
                 std::filesystem::remove(backupPath, error);
 
                 if (error)
@@ -92,7 +96,7 @@ void FileManager::saveAll(const Collection<Client>& clients, const Collection<Sp
             installed.push_back(paths[i]);
         }
     }
-    catch (const std::exception& e)
+    catch (const std::filesystem::filesystem_error& e)
     {
         for (const auto& path : installed)
         {
@@ -117,16 +121,18 @@ void FileManager::saveAll(const Collection<Client>& clients, const Collection<Sp
         throw FileOperationException(std::format("Failed to replace saved data files: {}", e.what()));
     }
 
-    for (const auto& backup : backups)
+    for (const auto& [originalPath, backupPath] : backups)
     {
         std::error_code error;
-        std::filesystem::remove(backup.second, error);
+
+        if (std::filesystem::exists(originalPath, error) && !error)
+            std::filesystem::remove(backupPath, error);
     }
 }
 
 void FileManager::loadAll(Collection<Client>& clients, Collection<Specialist>& specialists, Collection<AdvertisingCampaign>& campaigns, Collection<Project>& projects) const
 {
-    const std::array<std::string, 4> paths = { pathClients, pathSpecialists, pathCampaigns, pathProjects };
+    const std::array<std::filesystem::path, 4> paths = { pathClients, pathSpecialists, pathCampaigns, pathProjects };
     std::size_t existingFiles{};
 
     for (const auto& path : paths)
@@ -135,7 +141,7 @@ void FileManager::loadAll(Collection<Client>& clients, Collection<Specialist>& s
         bool exists = std::filesystem::exists(path, error);
 
         if (error)
-            throw FileOperationException(std::format("Cannot check data file '{}': {}", path, error.message()));
+            throw FileOperationException(std::format("Cannot check data file '{}': {}", path.string(), error.message()));
 
         if (exists)
             ++existingFiles;
@@ -174,20 +180,25 @@ void FileManager::loadAll(Collection<Client>& clients, Collection<Specialist>& s
         if (loadedCampaigns.findById(project.getCampaignId()) == nullptr)
             throw FileOperationException(std::format("Campaign with ID {} for project {} was not found", project.getCampaignId(), project.getId()));
 
-        for (const auto& service : project.getServices())
-        {
-            for (int specialistId : service->getSpecialistIds())
-            {
-                if (loadedSpecialists.findById(specialistId) == nullptr)
-                    throw FileOperationException(std::format("Specialist with ID {} for service {} was not found", specialistId, service->getId()));
-            }
-        }
+        validateProjectSpecialists(project, loadedSpecialists);
     }
 
     clients = std::move(loadedClients);
     specialists = std::move(loadedSpecialists);
     campaigns = std::move(loadedCampaigns);
     projects = std::move(loadedProjects);
+}
+
+void FileManager::validateProjectSpecialists(const Project& project, const Collection<Specialist>& specialists) const
+{
+    for (const auto& service : project.getServices())
+    {
+        for (int specialistId : service->getSpecialistIds())
+        {
+            if (specialists.findById(specialistId) == nullptr)
+                throw FileOperationException(std::format("Specialist with ID {} for service {} was not found", specialistId, service->getId()));
+        }
+    }
 }
 
 int FileManager::parseInt(const std::string& text, std::size_t lineNumber) const
@@ -199,9 +210,13 @@ int FileManager::parseInt(const std::string& text, std::size_t lineNumber) const
     {
         value = std::stoi(text, &processed);
     }
-    catch (const std::exception&)
+    catch (const std::invalid_argument&)
     {
         throw FileOperationException(std::format("Invalid integer value at line {}", lineNumber));
+    }
+    catch (const std::out_of_range&)
+    {
+        throw FileOperationException(std::format("Integer value is out of range at line {}", lineNumber));
     }
 
     if (processed != text.size())
@@ -219,9 +234,13 @@ double FileManager::parseDouble(const std::string& text, std::size_t lineNumber)
     {
         value = std::stod(text, &processed);
     }
-    catch (const std::exception&)
+    catch (const std::invalid_argument&)
     {
         throw FileOperationException(std::format("Invalid numeric value at line {}", lineNumber));
+    }
+    catch (const std::out_of_range&)
+    {
+        throw FileOperationException(std::format("Numeric value is out of range at line {}", lineNumber));
     }
 
     if (processed != text.size() || !std::isfinite(value))

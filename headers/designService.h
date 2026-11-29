@@ -16,13 +16,24 @@ enum class DifLevels
 class DesignService : public Service
 {
 private:
+    struct RestoreData
+    {
+        int id;
+        std::string name;
+        std::string description;
+        std::vector<int> specialistIds;
+        double pricePerUnit;
+        int quantity;
+        DifLevels complexity;
+    };
     double pricePerUnit;
     int quantity;
     DifLevels complexity;
 
     bool isValidComplexity(DifLevels level) const;
-    DesignService(int idTemp, std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp, double pricePerUnitTemp, int quantityTemp, DifLevels complexityTemp);
 public:
+    DesignService(RestoreData data);
+
     DesignService(std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp, double pricePerUnitTemp, int quantityTemp, DifLevels complexityTemp);
 
     double getPricePerUnit() const;

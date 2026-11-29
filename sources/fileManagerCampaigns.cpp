@@ -1,16 +1,17 @@
 #include "../headers/fileManager.h"
 #include "../exceptions/fileOperationException.h"
+#include "../exceptions/validationException.h"
 
 #include <fstream>
 #include <format>
 #include <utility>
 
-void FileManager::saveCampaigns(const Collection<AdvertisingCampaign>& campaigns, const std::string& path) const
+void FileManager::saveCampaigns(const Collection<AdvertisingCampaign>& campaigns, const std::filesystem::path& path) const
 {
     std::ofstream out(path, std::ios::out | std::ios::trunc);
 
     if (!out.is_open())
-        throw FileOperationException(std::format("The file at the path '{}' could not be opened", path));
+        throw FileOperationException(std::format("The file at the path '{}' could not be opened", path.string()));
 
     for (const auto& campaign : campaigns)
     {
@@ -19,12 +20,12 @@ void FileManager::saveCampaigns(const Collection<AdvertisingCampaign>& campaigns
     }
 
     if (!out)
-        throw FileOperationException(std::format("The file at the path '{}' could not record", path));
+        throw FileOperationException(std::format("The file at the path '{}' could not record", path.string()));
 
     out.close();
 
     if (out.fail())
-        throw FileOperationException(std::format("The file at the path '{}' could not be closed", path));
+        throw FileOperationException(std::format("The file at the path '{}' could not be closed", path.string()));
 }
 
 void FileManager::loadCampaigns(Collection<AdvertisingCampaign>& campaigns) const
@@ -32,7 +33,7 @@ void FileManager::loadCampaigns(Collection<AdvertisingCampaign>& campaigns) cons
     std::ifstream in(pathCampaigns, std::ios::in);
 
     if (!in.is_open())
-        throw FileOperationException(std::format("The file at the path '{}' could not be opened", pathCampaigns));
+        throw FileOperationException(std::format("The file at the path '{}' could not be opened", pathCampaigns.string()));
 
     Collection<AdvertisingCampaign> loadedCampaigns;
 
@@ -78,28 +79,34 @@ void FileManager::loadCampaigns(Collection<AdvertisingCampaign>& campaigns) cons
             int endYear = parseInt(fields[11], lineNumber);
             Date endDate(endDay, endMonth, endYear);
 
-            AdvertisingCampaign campaign = AdvertisingCampaign::restore(
+            AdvertisingCampaign::RestoreData data{
                 id,
                 clientId,
-                budget,
+                std::move(budget),
                 fields[4],
                 fields[5],
                 startDate,
                 endDate,
                 static_cast<CampaignStatus>(statusValue)
-            );
+            };
+
+            AdvertisingCampaign campaign = AdvertisingCampaign::restore(std::move(data));
 
             if (!loadedCampaigns.add(std::move(campaign)))
                 throw FileOperationException(std::format("Duplicate campaign ID {}", id));
         }
-        catch (const std::exception& e)
+        catch (const FileOperationException& e)
         {
-            throw FileOperationException(std::format("Invalid campaign record at line {} in '{}': {}", lineNumber, pathCampaigns, e.what()));
+            throw FileOperationException(std::format("Invalid campaign record at line {} in '{}': {}", lineNumber, pathCampaigns.string(), e.what()));
+        }
+        catch (const ValidationException& e)
+        {
+            throw FileOperationException(std::format("Invalid campaign record at line {} in '{}': {}", lineNumber, pathCampaigns.string(), e.what()));
         }
     }
 
     if (in.bad())
-        throw FileOperationException(std::format("Read error in file '{}'", pathCampaigns));
+        throw FileOperationException(std::format("Read error in file '{}'", pathCampaigns.string()));
 
     campaigns = std::move(loadedCampaigns);
 }

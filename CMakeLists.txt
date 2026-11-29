@@ -40,6 +40,7 @@ qt_add_executable(Advertising-Agency-Management-System
     headers/projectReadinessChecker.h
     sources/projectReadinessChecker.cpp
     headers/fileManager.h
+    headers/textFieldCodec.h
     sources/fileManager.cpp
     exceptions/entityNotFoundException.h
     exceptions/duplicateEntityException.h
@@ -53,7 +54,6 @@ qt_add_executable(Advertising-Agency-Management-System
     sources/fileManagerSpecialists.cpp
     sources/fileManagerCampaigns.cpp
     sources/fileManagerProjects.cpp
-    headers/textFieldCodec.h
 )
 
 target_link_libraries(Advertising-Agency-Management-System

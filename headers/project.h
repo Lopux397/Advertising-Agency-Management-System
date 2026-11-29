@@ -9,6 +9,7 @@
 #include <optional>
 #include <string_view>
 #include <iostream>
+#include <utility>
 
 using ServicePtr = std::unique_ptr<Service>;
 using ServiceList = std::vector<ServicePtr>;
@@ -23,6 +24,20 @@ enum class ProjectStatus
 
 class Project
 {
+public:
+    struct RestoreData
+    {
+        int id;
+        int campaignId;
+        std::string name;
+        std::string description;
+        Date startDate;
+        Date plannedEndDate;
+        std::optional<Date> actualEndDate;
+        ProjectStatus status;
+        ServiceList services;
+    };
+
 private:
     int id{};
     inline static int nextId{1};
@@ -35,7 +50,7 @@ private:
     ProjectStatus status;
     ServiceList services;
 
-    Project(int idTemp, int campaignIdTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& plannedEndDateTemp, std::optional<Date> actualEndDateTemp, ProjectStatus statusTemp, ServiceList servicesTemp);
+    explicit Project(RestoreData data);
 public:
     Project(int campaignIdTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& plannedEndDateTemp, ProjectStatus statusTemp, ServiceList servicesTemp);
 
@@ -69,8 +84,8 @@ public:
 
     void save(std::ostream& os) const;
 
-    inline static Project restore(int idTemp, int campaignIdTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& plannedEndDateTemp, std::optional<Date> actualEndDateTemp, ProjectStatus statusTemp, ServiceList servicesTemp)
+    inline static Project restore(RestoreData data)
     {
-        return Project(idTemp, campaignIdTemp, nameTemp, descriptionTemp, startDateTemp, plannedEndDateTemp, std::move(actualEndDateTemp), statusTemp, std::move(servicesTemp));
+        return Project(std::move(data));
     }
 };

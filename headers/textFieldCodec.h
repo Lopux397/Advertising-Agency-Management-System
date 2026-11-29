@@ -8,7 +8,7 @@
 class TextFieldCodec
 {
 public:
-    inline static std::string encode(std::string_view value)
+    static std::string encode(std::string_view value)
     {
         std::string result;
         result.reserve(value.size());
@@ -18,7 +18,7 @@ public:
             switch (ch)
             {
                 case '\\':
-                    result += "\\\\";
+                    result += R"(\\)";
                     break;
                 case '#':
                     result += "\\#";
@@ -38,7 +38,7 @@ public:
         return result;
     }
 
-    inline static std::vector<std::string> split(const std::string& line)
+    static std::vector<std::string> split(const std::string& line)
     {
         std::vector<std::string> fields;
         std::string field;

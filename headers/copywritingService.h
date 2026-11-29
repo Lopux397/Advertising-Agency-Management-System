@@ -9,10 +9,20 @@
 class CopywritingService : public Service
 {
 private:
+    struct RestoreData
+    {
+        int id;
+        std::string name;
+        std::string description;
+        std::vector<int> specialistIds;
+        double pricePerThousandWords;
+        int wordCount;
+    };
     double pricePerThousandWords;
     int wordCount;
-        CopywritingService(int idTemp, std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp, double pricePerThousandWordsTemp, int wordCountTemp);
 public:
+    CopywritingService(RestoreData data);
+
     CopywritingService(std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp, double pricePerThousandWordsTemp, int wordCountTemp);
 
     double getPricePerThousandWords() const;

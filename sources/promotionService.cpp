@@ -14,20 +14,28 @@ PromotionService::PromotionService(std::string_view nameTemp, std::string_view d
     if (durationMonthsTemp < 1)
         throw ValidationException("Duration months cannot be negative or equal to zero");
 }
-PromotionService::PromotionService(int idTemp, std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp, double pricePerChannelTemp, int channelCountTemp, int durationMonthsTemp)
-    : Service(idTemp, nameTemp, descriptionTemp, specialistIdsTemp), pricePerChannel(pricePerChannelTemp), channelCount(channelCountTemp), durationMonths(durationMonthsTemp)
+PromotionService::PromotionService(RestoreData data)
+    : Service(data.id, data.name, data.description, data.specialistIds), pricePerChannel(data.pricePerChannel), channelCount(data.channelCount), durationMonths(data.durationMonths)
 {
-    if (!std::isfinite(pricePerChannelTemp) || pricePerChannelTemp < 0)
+    if (!std::isfinite(pricePerChannel) || pricePerChannel < 0)
         throw ValidationException("Price per channel cannot be negative or invalid");
-    if (channelCountTemp < 1)
+    if (channelCount < 1)
         throw ValidationException("Channel count cannot be negative or equal to zero");
-    if (durationMonthsTemp < 1)
+    if (durationMonths < 1)
         throw ValidationException("Duration months cannot be negative or equal to zero");
 }
 
 std::unique_ptr<Service> PromotionService::restore(int idTemp, std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp, double pricePerChannelTemp, int channelCountTemp, int durationMonthsTemp)
 {
-    return std::unique_ptr<Service>(new PromotionService(idTemp, nameTemp, descriptionTemp, specialistIdsTemp, pricePerChannelTemp, channelCountTemp, durationMonthsTemp));
+    return std::make_unique<PromotionService>(RestoreData{
+        idTemp,
+        std::string(nameTemp),
+        std::string(descriptionTemp),
+        specialistIdsTemp,
+        pricePerChannelTemp,
+        channelCountTemp,
+        durationMonthsTemp
+    });
 }
 
 double PromotionService::getPricePerChannel() const { return pricePerChannel; }

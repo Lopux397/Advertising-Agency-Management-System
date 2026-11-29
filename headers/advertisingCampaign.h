@@ -5,6 +5,7 @@
 
 #include <string>
 #include <string_view>
+#include <utility>
 
 enum class CampaignStatus
 {
@@ -16,6 +17,19 @@ enum class CampaignStatus
 
 class AdvertisingCampaign
 {
+public:
+    struct RestoreData
+    {
+        int id;
+        int clientId;
+        Budget budget;
+        std::string name;
+        std::string description;
+        Date startDate;
+        Date endDate;
+        CampaignStatus status;
+    };
+
 private:
     int id{};
     inline static int nextId{1};
@@ -27,7 +41,7 @@ private:
     Date endDate;
     CampaignStatus status{CampaignStatus::Planned};
     //ДОБАВИТЬ friend AgencySystem
-    AdvertisingCampaign(int idTemp, int clientIdTemp,const Budget& budgetTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& endDateTemp, CampaignStatus statusTemp);
+    explicit AdvertisingCampaign(RestoreData data);
 public:
     AdvertisingCampaign(int clientIdTemp,const Budget& budgetTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& endDateTemp, CampaignStatus statusTemp);
 
@@ -50,8 +64,8 @@ public:
 
     void save(std::ostream& os) const;
 
-    inline static AdvertisingCampaign restore(int idTemp, int clientIdTemp,const Budget& budgetTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& endDateTemp, CampaignStatus statusTemp)
+    inline static AdvertisingCampaign restore(RestoreData data)
     {
-        return AdvertisingCampaign(idTemp, clientIdTemp, budgetTemp, nameTemp, descriptionTemp, startDateTemp, endDateTemp, statusTemp);
+        return AdvertisingCampaign(std::move(data));
     }
 };

@@ -7,6 +7,8 @@
 #include "../headers/project.h"
 
 #include <string>
+#include <filesystem>
+#include <unordered_set>
 #include <string_view>
 #include <cstddef>
 #include <vector>
@@ -14,15 +16,15 @@
 class FileManager
 {
 private:
-    std::string pathClients;
-    std::string pathSpecialists;
-    std::string pathCampaigns;
-    std::string pathProjects;
+    std::filesystem::path pathClients;
+    std::filesystem::path pathSpecialists;
+    std::filesystem::path pathCampaigns;
+    std::filesystem::path pathProjects;
 
-    void saveClients(const Collection<Client>& clients, const std::string& path) const;
-    void saveSpecialists(const Collection<Specialist>& specialists, const std::string& path) const;
-    void saveCampaigns(const Collection<AdvertisingCampaign>& campaigns, const std::string& path) const;
-    void saveProjects(const Collection<Project>& projects, const std::string& path) const;
+    void saveClients(const Collection<Client>& clients, const std::filesystem::path& path) const;
+    void saveSpecialists(const Collection<Specialist>& specialists, const std::filesystem::path& path) const;
+    void saveCampaigns(const Collection<AdvertisingCampaign>& campaigns, const std::filesystem::path& path) const;
+    void saveProjects(const Collection<Project>& projects, const std::filesystem::path& path) const;
 
     void loadClients(Collection<Client>& clients) const;
     void loadSpecialists(Collection<Specialist>& specialists) const;
@@ -33,8 +35,11 @@ private:
     static void removeCarriageReturn(std::string& line);
     int parseInt(const std::string& text, std::size_t lineNumber) const;
     double parseDouble(const std::string& text, std::size_t lineNumber) const;
+    ServicePtr loadService(const std::vector<std::string>& fields, std::size_t& position, std::size_t lineNumber, std::unordered_set<int>& serviceIds) const;
+    Project loadProjectRecord(const std::string& line, std::size_t lineNumber, std::unordered_set<int>& serviceIds) const;
+    void validateProjectSpecialists(const Project& project, const Collection<Specialist>& specialists) const;
 public:
-    explicit FileManager(std::string_view pathClientsTemp, std::string_view pathSpecialistsTemp, std::string_view pathCampaignsTemp, std::string_view pathProjectsTemp);
+    explicit FileManager(const std::filesystem::path& pathClientsTemp, const std::filesystem::path& pathSpecialistsTemp, const std::filesystem::path& pathCampaignsTemp, const std::filesystem::path& pathProjectsTemp);
 
     void saveAll(const Collection<Client>& clients, const Collection<Specialist>& specialists, const Collection<AdvertisingCampaign>& campaigns, const Collection<Project>& projects) const;
     void loadAll(Collection<Client>& clients, Collection<Specialist>& specialists, Collection<AdvertisingCampaign>& campaigns, Collection<Project>& projects) const;

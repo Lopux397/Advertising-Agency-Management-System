@@ -32,20 +32,28 @@ DesignService::DesignService(std::string_view nameTemp, std::string_view descrip
     if (!isValidComplexity(complexityTemp))
         throw InvalidComplexityException("Unknown complexity level");
 }
-DesignService::DesignService(int idTemp, std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp, double pricePerUnitTemp, int quantityTemp, DifLevels complexityTemp)
-    : Service(idTemp, nameTemp, descriptionTemp, specialistIdsTemp), pricePerUnit(pricePerUnitTemp), quantity(quantityTemp), complexity(complexityTemp)
+DesignService::DesignService(RestoreData data)
+    : Service(data.id, data.name, data.description, data.specialistIds), pricePerUnit(data.pricePerUnit), quantity(data.quantity), complexity(data.complexity)
 {
-    if (!std::isfinite(pricePerUnitTemp) || pricePerUnitTemp < 0)
+    if (!std::isfinite(pricePerUnit) || pricePerUnit < 0)
         throw ValidationException("Price per unit of time cannot be negative or invalid");
-    if (quantityTemp < 1)
+    if (quantity < 1)
         throw ValidationException("The quantity must be greater than zero");
-    if (!isValidComplexity(complexityTemp))
+    if (!isValidComplexity(complexity))
         throw InvalidComplexityException("Unknown complexity level");
 }
 
 std::unique_ptr<Service> DesignService::restore(int idTemp, std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp, double pricePerUnitTemp, int quantityTemp, DifLevels complexityTemp)
 {
-    return std::unique_ptr<Service>(new DesignService(idTemp, nameTemp, descriptionTemp, specialistIdsTemp, pricePerUnitTemp, quantityTemp, complexityTemp));
+    return std::make_unique<DesignService>(RestoreData{
+        idTemp,
+        std::string(nameTemp),
+        std::string(descriptionTemp),
+        specialistIdsTemp,
+        pricePerUnitTemp,
+        quantityTemp,
+        complexityTemp
+    });
 }
 
 double DesignService::getPricePerUnit() const { return pricePerUnit; }
