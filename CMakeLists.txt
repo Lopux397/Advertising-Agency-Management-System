@@ -64,6 +64,7 @@ qt_add_executable(Advertising-Agency-Management-System
     sources/specialistManager.cpp
     sources/campaignManager.cpp
     sources/projectManager.cpp
+    forms/addClientDialog.ui
 )
 
 target_link_libraries(Advertising-Agency-Management-System

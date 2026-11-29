@@ -1,0 +1,314 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>AddClientDialog</class>
+ <widget class="QDialog" name="AddClientDialog">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>460</width>
+    <height>400</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Новый клиент</string>
+  </property>
+  <property name="styleSheet">
+   <string notr="true">/* Основное окно */
+QDialog#AddClientDialog {
+    background-color: #363b74;
+    color: #FFFFFF;
+    font-family: &quot;Segoe UI&quot;;
+}
+
+/* Все надписи */
+QDialog#AddClientDialog QLabel {
+    background-color: transparent;
+    color: #FFFFFF;
+    border: none;
+    font-size: 10pt;
+}
+
+/* Заголовок */
+QDialog#AddClientDialog QLabel#dialogTitleLabel {
+    background-color: transparent;
+    color: #FFFFFF;
+    border: none;
+    font-size: 18pt;
+    font-weight: bold;
+    padding: 2px 0px;
+}
+
+/* Подписи полей */
+QLabel#labelName,
+QLabel#labelContactPerson,
+QLabel#labelPhone,
+QLabel#labelEmail {
+    color: #FFFFFF;
+    font-size: 10pt;
+    font-weight: bold;
+}
+
+/* Поля ввода */
+QLineEdit#clientNameEdit,
+QLineEdit#contactPersonEdit,
+QLineEdit#phoneEdit,
+QLineEdit#emailEdit {
+    background-color: #41467e;
+    color: #FFFFFF;
+    border: 1px solid #8050A0;
+    border-radius: 7px;
+    padding: 7px 10px;
+    min-height: 22px;
+    font-size: 10pt;
+}
+
+/* Поля при наведении */
+QLineEdit#clientNameEdit:hover,
+QLineEdit#contactPersonEdit:hover,
+QLineEdit#phoneEdit:hover,
+QLineEdit#emailEdit:hover {
+    border: 1px solid #a477bd;
+}
+
+/* Поля в фокусе */
+QLineEdit#clientNameEdit:focus,
+QLineEdit#contactPersonEdit:focus,
+QLineEdit#phoneEdit:focus,
+QLineEdit#emailEdit:focus {
+    border: 1px solid #ef4f91;
+}
+
+/* Кнопка добавления */
+QPushButton#addButton {
+    background-color: #ef4f91;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 12px;
+    min-width: 70px;
+    min-height: 27px;
+    font-size: 9pt;
+    font-weight: bold;
+}
+
+QPushButton#addButton:hover {
+    background-color: #d83f80;
+}
+
+QPushButton#addButton:pressed {
+    background-color: #b8326b;
+}
+
+/* Кнопка отмены */
+QPushButton#cancelButton {
+    background-color: #673888;
+    color: #FFFFFF;
+    border: 1px solid #8050A0;
+    border-radius: 7px;
+    padding: 5px 12px;
+    min-width: 70px;
+    min-height: 27px;
+    font-size: 9pt;
+}
+
+QPushButton#cancelButton:hover {
+    background-color: #8050A0;
+    border: 1px solid #a477bd;
+}
+
+QPushButton#cancelButton:pressed {
+    background-color: #4d1b7b;
+}
+
+/* Разделительная линия */
+QFrame#titleSeparator {
+    border: none;
+    border-top: 1px solid #8050A0;
+}
+</string>
+  </property>
+  <layout class="QVBoxLayout" name="verticalLayout">
+   <property name="spacing">
+    <number>6</number>
+   </property>
+   <property name="leftMargin">
+    <number>12</number>
+   </property>
+   <property name="topMargin">
+    <number>12</number>
+   </property>
+   <property name="rightMargin">
+    <number>12</number>
+   </property>
+   <property name="bottomMargin">
+    <number>12</number>
+   </property>
+   <item>
+    <widget class="QLabel" name="dialogTitleLabel">
+     <property name="sizePolicy">
+      <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+       <horstretch>0</horstretch>
+       <verstretch>0</verstretch>
+      </sizepolicy>
+     </property>
+     <property name="font">
+      <font>
+       <pointsize>18</pointsize>
+       <bold>true</bold>
+      </font>
+     </property>
+     <property name="text">
+      <string>Новый клиент</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="Line" name="titleSeparator">
+     <property name="frameShadow">
+      <enum>QFrame::Shadow::Plain</enum>
+     </property>
+     <property name="orientation">
+      <enum>Qt::Orientation::Horizontal</enum>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="labelName">
+     <property name="font">
+      <font>
+       <pointsize>10</pointsize>
+       <bold>true</bold>
+      </font>
+     </property>
+     <property name="text">
+      <string>Название организации</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLineEdit" name="clientNameEdit">
+     <property name="placeholderText">
+      <string>Введите название организации</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="labelContactPerson">
+     <property name="font">
+      <font>
+       <pointsize>10</pointsize>
+       <bold>true</bold>
+      </font>
+     </property>
+     <property name="text">
+      <string>Контактное лицо</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLineEdit" name="contactPersonEdit">
+     <property name="placeholderText">
+      <string>Введите ФИО</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="labelPhone">
+     <property name="font">
+      <font>
+       <pointsize>10</pointsize>
+       <bold>true</bold>
+      </font>
+     </property>
+     <property name="text">
+      <string>Телефон</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLineEdit" name="phoneEdit">
+     <property name="placeholderText">
+      <string>+375 ...</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="labelEmail">
+     <property name="font">
+      <font>
+       <pointsize>10</pointsize>
+       <bold>true</bold>
+      </font>
+     </property>
+     <property name="text">
+      <string>Email</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLineEdit" name="emailEdit">
+     <property name="placeholderText">
+      <string>example@mail.com</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QWidget" name="buttonsPanel" native="true">
+     <property name="sizePolicy">
+      <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+       <horstretch>0</horstretch>
+       <verstretch>0</verstretch>
+      </sizepolicy>
+     </property>
+     <layout class="QHBoxLayout" name="horizontalLayout">
+      <property name="spacing">
+       <number>8</number>
+      </property>
+      <property name="leftMargin">
+       <number>0</number>
+      </property>
+      <property name="topMargin">
+       <number>0</number>
+      </property>
+      <property name="rightMargin">
+       <number>0</number>
+      </property>
+      <property name="bottomMargin">
+       <number>0</number>
+      </property>
+      <item>
+       <spacer name="horizontalSpacer">
+        <property name="orientation">
+         <enum>Qt::Orientation::Horizontal</enum>
+        </property>
+        <property name="sizeHint" stdset="0">
+         <size>
+          <width>227</width>
+          <height>20</height>
+         </size>
+        </property>
+       </spacer>
+      </item>
+      <item>
+       <widget class="QPushButton" name="cancelButton">
+        <property name="text">
+         <string>Отмена</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QPushButton" name="addButton">
+        <property name="text">
+         <string>Добавить</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

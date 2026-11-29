@@ -10,10 +10,1646 @@
     <height>600</height>
    </rect>
   </property>
-  <property name="windowTitle">
-   <string>MainWindow</string>
+  <property name="sizePolicy">
+   <sizepolicy hsizetype="Preferred" vsizetype="Expanding">
+    <horstretch>0</horstretch>
+    <verstretch>0</verstretch>
+   </sizepolicy>
   </property>
-  <widget class="QWidget" name="centralwidget"/>
+  <property name="minimumSize">
+   <size>
+    <width>0</width>
+    <height>220</height>
+   </size>
+  </property>
+  <property name="windowTitle">
+   <string>Advertising-Agency-Management-System</string>
+  </property>
+  <property name="autoFillBackground">
+   <bool>false</bool>
+  </property>
+  <property name="styleSheet">
+   <string notr="true">QWidget#centralwidget {
+    background-color: #363b74;
+}
+
+QWidget#left {
+    background-color: #4d1b7b;
+    border: 1px solid #673888;
+    border-radius: 14px;
+}
+
+QWidget#left QLabel#agencyTitleLabel {
+    background-color: transparent;
+    color: #FFFFFF;
+    border: none;
+}
+
+QWidget#left QPushButton {
+    background-color: #673888;
+    color: #FFFFFF;
+    border: 1px solid #8050A0;
+    border-radius: 6px;
+    padding: 6px 8px;
+    min-height: 34px;
+    max-height: 38px;
+    font-size: 10pt;
+    font-weight: normal;
+}
+
+QWidget#left QPushButton:hover {
+    background-color: #8050A0;
+    border: 1px solid #c79dd7;
+}
+
+QWidget#left QPushButton:pressed {
+    background-color: #ef4f91;
+    border: 1px solid #ef4f91;
+}
+
+QWidget#topBar {
+    background-color: #673888;
+    border: 1px solid #8050A0;
+    border-radius: 10px;
+}
+
+QStackedWidget#contentStack {
+    background-color: #363b74;
+    border: none;
+}
+
+QTableWidget#recentProjectsTable {
+    background-color: #363b74;
+    alternate-background-color: #41467e;
+    color: #FFFFFF;
+    gridline-color: #673888;
+    border: 1px solid #8050A0;
+    border-radius: 8px;
+    selection-background-color: #ef4f91;
+    selection-color: #FFFFFF;
+}
+
+QTableWidget#recentProjectsTable::item {
+    padding: 8px;
+    border-bottom: 1px solid #4d1b7b;
+}
+
+QTableWidget#recentProjectsTable::item:hover {
+    background-color: #4d1b7b;
+}
+
+QTableWidget#recentProjectsTable QHeaderView::section {
+    background-color: #4d1b7b;
+    color: #FFFFFF;
+    padding: 10px 8px;
+    border: none;
+    border-right: 1px solid #8050A0;
+    border-bottom: 1px solid #8050A0;
+    font-size: 10pt;
+    font-weight: bold;
+}
+
+QWidget#recentProjectsPanel {
+    background-color: #4d1b7b;
+    border: 1px solid #673888;
+    border-radius: 12px;
+}
+
+QLabel#recentProjectsTitleLabel {
+    background-color: transparent;
+    color: #FFFFFF;
+    border: none;
+    font-size: 13pt;
+    font-weight: bold;
+    padding: 4px 0px 8px 2px;
+}
+
+QTableWidget#recentProjectsTable {
+    background-color: #363b74;
+    alternate-background-color: #41467e;
+    color: #FFFFFF;
+    gridline-color: #673888;
+    border: 1px solid #8050A0;
+    border-radius: 8px;
+    selection-background-color: #ef4f91;
+    selection-color: #FFFFFF;
+}
+
+QTableWidget#recentProjectsTable::item {
+    padding: 8px;
+    border-bottom: 1px solid #673888;
+}
+
+QTableWidget#recentProjectsTable QHeaderView::section {
+    background-color: #673888;
+    color: #FFFFFF;
+    padding: 10px;
+    border: none;
+    border-right: 1px solid #8050A0;
+    font-size: 10pt;
+    font-weight: bold;
+}
+
+QWidget#dashboardCards {
+    background-color: #4d1b7b;
+    border: 1px solid #673888;
+    border-radius: 12px;
+}
+
+QLabel#clientsPageTitleLabel {
+    background-color: transparent;
+    color: #FFFFFF;
+    border: none;
+    font-size: 13pt;
+    font-weight: bold;
+    padding: 4px 0px;
+}
+
+QLineEdit#clientsSearchEdit {
+    background-color: #41467e;
+    color: #FFFFFF;
+    border: 1px solid #8050A0;
+    border-radius: 7px;
+    padding: 8px 12px;
+    font-size: 10pt;
+    min-height: 22px;
+}
+
+QLineEdit#clientsSearchEdit:focus {
+    border: 1px solid #ef4f91;
+}
+
+QPushButton#addClientButton {
+    background-color: #ef4f91;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 7px;
+    padding: 8px 16px;
+    min-height: 32px;
+    font-size: 10pt;
+    font-weight: bold;
+}
+
+QPushButton#addClientButton:hover {
+    background-color: #d83f80;
+}
+
+QPushButton#addClientButton:pressed {
+    background-color: #b8326b;
+}
+
+QTableWidget#clientsTable {
+    background-color: #363b74;
+    alternate-background-color: #41467e;
+    color: #FFFFFF;
+    gridline-color: #673888;
+    border: 1px solid #8050A0;
+    border-radius: 8px;
+    selection-background-color: #ef4f91;
+    selection-color: #FFFFFF;
+}
+
+QTableWidget#clientsTable::item {
+    padding: 8px;
+    border-bottom: 1px solid #673888;
+}
+
+QTableWidget#clientsTable QHeaderView::section {
+    background-color: #4d1b7b;
+    color: #FFFFFF;
+    padding: 10px 8px;
+    border: none;
+    border-right: 1px solid #8050A0;
+    border-bottom: 1px solid #8050A0;
+    font-size: 10pt;
+    font-weight: bold;
+}
+
+QWidget#clientsPage {
+    background-color: #4d1b7b;
+    border: 1px solid #673888;
+    border-radius: 12px;
+}
+
+/* ========================================= */
+/*          СТРАНИЦА СПЕЦИАЛИСТОВ            */
+/* ========================================= */
+
+/* Основная панель */
+QWidget#specialistsPage {
+    background-color: #4d1b7b;
+    border: 1px solid #673888;
+    border-radius: 12px;
+}
+
+/* Верхняя панель */
+QWidget#specialistsToolbar {
+    background-color: transparent;
+    border: none;
+}
+
+/* Заголовок */
+QLabel#specialistsPageTitleLabel {
+    background-color: transparent;
+    color: #FFFFFF;
+    border: none;
+    font-size: 13pt;
+    font-weight: bold;
+    padding: 4px 0px;
+}
+
+/* ========================================= */
+/*                ПОИСК                      */
+/* ========================================= */
+
+QLineEdit#specialistsSearchEdit {
+    background-color: #41467e;
+    color: #FFFFFF;
+    border: 1px solid #8050A0;
+    border-radius: 7px;
+    padding: 8px 12px;
+    min-height: 22px;
+    font-size: 10pt;
+}
+
+QLineEdit#specialistsSearchEdit:hover {
+    border: 1px solid #a477bd;
+}
+
+QLineEdit#specialistsSearchEdit:focus {
+    border: 1px solid #ef4f91;
+}
+
+/* ========================================= */
+/*          КНОПКА ДОБАВЛЕНИЯ                */
+/* ========================================= */
+
+QPushButton#addSpecialistsButton {
+    background-color: #ef4f91;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 7px;
+    padding: 8px 16px;
+    min-height: 32px;
+    font-size: 10pt;
+    font-weight: bold;
+}
+
+QPushButton#addSpecialistsButton:hover {
+    background-color: #d83f80;
+}
+
+QPushButton#addSpecialistsButton:pressed {
+    background-color: #b8326b;
+}
+
+/* ========================================= */
+/*                 ТАБЛИЦА                   */
+/* ========================================= */
+
+QTableWidget#specialistsTable {
+    background-color: #363b74;
+    alternate-background-color: #41467e;
+    color: #FFFFFF;
+    gridline-color: #673888;
+    border: 1px solid #8050A0;
+    border-radius: 8px;
+    selection-background-color: #ef4f91;
+    selection-color: #FFFFFF;
+}
+
+/* Содержимое ячеек */
+QTableWidget#specialistsTable::item {
+    padding: 8px;
+    border-bottom: 1px solid #673888;
+}
+
+/* Выделенная строка */
+QTableWidget#specialistsTable::item:selected {
+    background-color: #ef4f91;
+    color: #FFFFFF;
+}
+
+/* Заголовки столбцов */
+QTableWidget#specialistsTable QHeaderView::section {
+    background-color: #4d1b7b;
+    color: #FFFFFF;
+    padding: 10px 8px;
+    border: none;
+    border-right: 1px solid #8050A0;
+    border-bottom: 1px solid #8050A0;
+    font-size: 10pt;
+    font-weight: bold;
+}
+
+/* Заголовки строк */
+QTableWidget#specialistsTable QHeaderView {
+    background-color: #4d1b7b;
+    border: none;
+}
+
+/* ========================================= */
+/*             СТРАНИЦА КАМПАНИЙ             */
+/* ========================================= */
+
+/* Основная панель */
+QWidget#campaignsPage {
+    background-color: #4d1b7b;
+    border: 1px solid #673888;
+    border-radius: 12px;
+}
+
+/* Верхняя панель */
+QWidget#campaignsToolbar {
+    background-color: transparent;
+    border: none;
+}
+
+/* Заголовок */
+QLabel#campaignsPageTitleLabel {
+    background-color: transparent;
+    color: #FFFFFF;
+    border: none;
+    font-size: 13pt;
+    font-weight: bold;
+    padding: 4px 0px;
+}
+
+/* ========================================= */
+/*                  ПОИСК                    */
+/* ========================================= */
+
+QLineEdit#campaignsSearchEdit {
+    background-color: #41467e;
+    color: #FFFFFF;
+    border: 1px solid #8050A0;
+    border-radius: 7px;
+    padding: 8px 12px;
+    min-height: 22px;
+    font-size: 10pt;
+}
+
+QLineEdit#campaignsSearchEdit:hover {
+    border: 1px solid #a477bd;
+}
+
+QLineEdit#campaignsSearchEdit:focus {
+    border: 1px solid #ef4f91;
+}
+
+/* ========================================= */
+/*              КНОПКА ДОБАВЛЕНИЯ            */
+/* ========================================= */
+
+QPushButton#addCampaignsButton {
+    background-color: #ef4f91;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 7px;
+    padding: 8px 16px;
+    min-height: 32px;
+    font-size: 10pt;
+    font-weight: bold;
+}
+
+QPushButton#addCampaignsButton:hover {
+    background-color: #d83f80;
+}
+
+QPushButton#addCampaignsButton:pressed {
+    background-color: #b8326b;
+}
+
+/* ========================================= */
+/*                  ТАБЛИЦА                  */
+/* ========================================= */
+
+QTableWidget#campaignsTable {
+    background-color: #363b74;
+    alternate-background-color: #41467e;
+    color: #FFFFFF;
+    gridline-color: #673888;
+    border: 1px solid #8050A0;
+    border-radius: 8px;
+    selection-background-color: #ef4f91;
+    selection-color: #FFFFFF;
+}
+
+/* Содержимое ячеек */
+QTableWidget#campaignsTable::item {
+    padding: 8px;
+    border-bottom: 1px solid #673888;
+}
+
+/* Выделенная строка */
+QTableWidget#campaignsTable::item:selected {
+    background-color: #ef4f91;
+    color: #FFFFFF;
+}
+
+/* Заголовки столбцов */
+QTableWidget#campaignsTable QHeaderView::section {
+    background-color: #4d1b7b;
+    color: #FFFFFF;
+    padding: 10px 8px;
+    border: none;
+    border-right: 1px solid #8050A0;
+    border-bottom: 1px solid #8050A0;
+    font-size: 10pt;
+    font-weight: bold;
+}
+
+/* Заголовок таблицы */
+QTableWidget#campaignsTable QHeaderView {
+    background-color: #4d1b7b;
+    border: none;
+}
+
+/* ========================================= */
+/*              СТРАНИЦА ПРОЕКТОВ            */
+/* ========================================= */
+
+/* Основная панель */
+QWidget#projectsPage {
+    background-color: #4d1b7b;
+    border: 1px solid #673888;
+    border-radius: 12px;
+}
+
+/* Верхняя панель */
+QWidget#projectsToolbar {
+    background-color: transparent;
+    border: none;
+}
+
+/* Заголовок */
+QLabel#projectsPageTitleLabel {
+    background-color: transparent;
+    color: #FFFFFF;
+    border: none;
+    font-size: 13pt;
+    font-weight: bold;
+    padding: 4px 0px;
+}
+
+/* ========================================= */
+/*                  ПОИСК                    */
+/* ========================================= */
+
+QLineEdit#projectsSearchEdit {
+    background-color: #41467e;
+    color: #FFFFFF;
+    border: 1px solid #8050A0;
+    border-radius: 7px;
+    padding: 8px 12px;
+    min-height: 22px;
+    font-size: 10pt;
+}
+
+QLineEdit#projectsSearchEdit:hover {
+    border: 1px solid #a477bd;
+}
+
+QLineEdit#projectsSearchEdit:focus {
+    border: 1px solid #ef4f91;
+}
+
+/* ========================================= */
+/*              КНОПКА ДОБАВЛЕНИЯ            */
+/* ========================================= */
+
+QPushButton#addProjectButton {
+    background-color: #ef4f91;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 7px;
+    padding: 8px 16px;
+    min-height: 32px;
+    font-size: 10pt;
+    font-weight: bold;
+}
+
+QPushButton#addProjectButton:hover {
+    background-color: #d83f80;
+}
+
+QPushButton#addProjectButton:pressed {
+    background-color: #b8326b;
+}
+
+/* ========================================= */
+/*                  ТАБЛИЦА                  */
+/* ========================================= */
+
+QTableWidget#projectsTable {
+    background-color: #363b74;
+    alternate-background-color: #41467e;
+    color: #FFFFFF;
+    gridline-color: #673888;
+    border: 1px solid #8050A0;
+    border-radius: 8px;
+    selection-background-color: #ef4f91;
+    selection-color: #FFFFFF;
+}
+
+/* Содержимое ячеек */
+QTableWidget#projectsTable::item {
+    padding: 8px;
+    border-bottom: 1px solid #673888;
+}
+
+/* Выделенная строка */
+QTableWidget#projectsTable::item:selected {
+    background-color: #ef4f91;
+    color: #FFFFFF;
+}
+
+/* Заголовки столбцов */
+QTableWidget#projectsTable QHeaderView::section {
+    background-color: #4d1b7b;
+    color: #FFFFFF;
+    padding: 10px 8px;
+    border: none;
+    border-right: 1px solid #8050A0;
+    border-bottom: 1px solid #8050A0;
+    font-size: 10pt;
+    font-weight: bold;
+}
+
+/* Заголовок таблицы */
+QTableWidget#projectsTable QHeaderView {
+    background-color: #4d1b7b;
+    border: none;
+}</string>
+  </property>
+  <widget class="QWidget" name="centralwidget">
+   <property name="sizePolicy">
+    <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
+     <horstretch>0</horstretch>
+     <verstretch>0</verstretch>
+    </sizepolicy>
+   </property>
+   <layout class="QHBoxLayout" name="horizontalLayout">
+    <item>
+     <widget class="QWidget" name="left" native="true">
+      <property name="sizePolicy">
+       <sizepolicy hsizetype="Preferred" vsizetype="Expanding">
+        <horstretch>0</horstretch>
+        <verstretch>0</verstretch>
+       </sizepolicy>
+      </property>
+      <property name="minimumSize">
+       <size>
+        <width>200</width>
+        <height>0</height>
+       </size>
+      </property>
+      <property name="maximumSize">
+       <size>
+        <width>230</width>
+        <height>16777215</height>
+       </size>
+      </property>
+      <property name="styleSheet">
+       <string notr="true"/>
+      </property>
+      <layout class="QVBoxLayout" name="verticalLayout">
+       <property name="spacing">
+        <number>8</number>
+       </property>
+       <property name="leftMargin">
+        <number>12</number>
+       </property>
+       <property name="topMargin">
+        <number>12</number>
+       </property>
+       <property name="rightMargin">
+        <number>12</number>
+       </property>
+       <property name="bottomMargin">
+        <number>12</number>
+       </property>
+       <item>
+        <widget class="QLabel" name="agencyTitleLabel">
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="font">
+          <font>
+           <pointsize>16</pointsize>
+           <bold>true</bold>
+          </font>
+         </property>
+         <property name="styleSheet">
+          <string notr="true"/>
+         </property>
+         <property name="text">
+          <string>&lt;p align=&quot;center&quot; style=&quot;margin: 0px; line-height: 85%;&quot;&gt;
+    &lt;span style=&quot;color: #ffffff; font-weight: bold;&quot;&gt;
+        ADVERTISING&lt;br/&gt;AGENCY
+    &lt;/span&gt;
+&lt;/p&gt;</string>
+         </property>
+         <property name="alignment">
+          <set>Qt::AlignmentFlag::AlignCenter</set>
+         </property>
+         <property name="wordWrap">
+          <bool>false</bool>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="dashboardButton">
+         <property name="text">
+          <string>Главная</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="clientsButton">
+         <property name="text">
+          <string>Клиенты</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="specialistsButton">
+         <property name="text">
+          <string>Специалисты</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="campaignsButton">
+         <property name="text">
+          <string>Кампании</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="projectsButton">
+         <property name="text">
+          <string>Проекты</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <spacer name="verticalSpacer">
+         <property name="orientation">
+          <enum>Qt::Orientation::Vertical</enum>
+         </property>
+         <property name="sizeHint" stdset="0">
+          <size>
+           <width>20</width>
+           <height>40</height>
+          </size>
+         </property>
+        </spacer>
+       </item>
+      </layout>
+     </widget>
+    </item>
+    <item>
+     <widget class="QWidget" name="central" native="true">
+      <property name="sizePolicy">
+       <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
+        <horstretch>0</horstretch>
+        <verstretch>0</verstretch>
+       </sizepolicy>
+      </property>
+      <property name="styleSheet">
+       <string notr="true"/>
+      </property>
+      <layout class="QVBoxLayout" name="verticalLayout_2">
+       <property name="topMargin">
+        <number>1</number>
+       </property>
+       <item>
+        <widget class="QWidget" name="topBar" native="true">
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>65</height>
+          </size>
+         </property>
+         <property name="maximumSize">
+          <size>
+           <width>16777215</width>
+           <height>65</height>
+          </size>
+         </property>
+         <property name="styleSheet">
+          <string notr="true"/>
+         </property>
+         <layout class="QHBoxLayout" name="horizontalLayout_2">
+          <item alignment="Qt::AlignmentFlag::AlignVCenter">
+           <widget class="QLabel" name="pageTitleLabel">
+            <property name="font">
+             <font>
+              <pointsize>18</pointsize>
+              <bold>true</bold>
+             </font>
+            </property>
+            <property name="styleSheet">
+             <string notr="true">QLabel {
+    padding-bottom: 4px;
+}</string>
+            </property>
+            <property name="text">
+             <string>Главная</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <spacer name="horizontalSpacer">
+            <property name="orientation">
+             <enum>Qt::Orientation::Horizontal</enum>
+            </property>
+            <property name="sizeHint" stdset="0">
+             <size>
+              <width>252</width>
+              <height>20</height>
+             </size>
+            </property>
+           </spacer>
+          </item>
+          <item>
+           <widget class="QPushButton" name="pushButton">
+            <property name="styleSheet">
+             <string notr="true">QPushButton {
+    background-color: #ef4f91;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 18px;
+    font-size: 10pt;
+    font-weight: bold;
+}
+
+QPushButton:hover {
+    background-color: #d83f80;
+}
+
+QPushButton:pressed {
+    background-color: #b8326b;
+}</string>
+            </property>
+            <property name="text">
+             <string>Сохранить</string>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </widget>
+       </item>
+       <item>
+        <widget class="QStackedWidget" name="contentStack">
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="currentIndex">
+          <number>4</number>
+         </property>
+         <widget class="QWidget" name="dashboardPage">
+          <layout class="QVBoxLayout" name="verticalLayout_3">
+           <item>
+            <widget class="QWidget" name="dashboardCards" native="true">
+             <property name="styleSheet">
+              <string notr="true">QFrame#clientsCard,
+QFrame#specialistsCard,
+QFrame#campaignsCard,
+QFrame#projectsCard {
+    background-color: #673888;
+    border: 1px solid #8050A0;
+    border-radius: 12px;
+}
+
+QFrame#clientsCard QLabel,
+QFrame#specialistsCard QLabel,
+QFrame#campaignsCard QLabel,
+QFrame#projectsCard QLabel {
+    background-color: transparent;
+    border: none;
+}
+
+QLabel#clientsCountLabel,
+QLabel#specialistsCountLabel,
+QLabel#campaignsCountLabel,
+QLabel#projectsCountLabel {
+    color: #FFFFFF;
+    font-size: 22pt;
+    font-weight: bold;
+}
+
+QLabel#clientsTitleLabel,
+QLabel#specialistsTitleLabel,
+QLabel#campaignsTitleLabel,
+QLabel#projectsTitleLabel {
+    color: #c79dd7;
+    font-size: 10pt;
+}</string>
+             </property>
+             <layout class="QGridLayout" name="gridLayout">
+              <item row="0" column="0">
+               <widget class="QFrame" name="clientsCard">
+                <property name="frameShape">
+                 <enum>QFrame::Shape::StyledPanel</enum>
+                </property>
+                <property name="frameShadow">
+                 <enum>QFrame::Shadow::Raised</enum>
+                </property>
+                <layout class="QVBoxLayout" name="verticalLayout_6">
+                 <property name="spacing">
+                  <number>3</number>
+                 </property>
+                 <property name="leftMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="topMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="rightMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="bottomMargin">
+                  <number>14</number>
+                 </property>
+                 <item>
+                  <widget class="QLabel" name="clientsCountLabel">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="font">
+                    <font>
+                     <pointsize>22</pointsize>
+                     <bold>true</bold>
+                    </font>
+                   </property>
+                   <property name="styleSheet">
+                    <string notr="true">color: rgb(255, 255, 255);</string>
+                   </property>
+                   <property name="text">
+                    <string>12</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QLabel" name="clientsTitleLabel">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="font">
+                    <font>
+                     <pointsize>10</pointsize>
+                    </font>
+                   </property>
+                   <property name="styleSheet">
+                    <string notr="true">color: #c79dd7;
+background-color: transparent;</string>
+                   </property>
+                   <property name="text">
+                    <string>Клиенты</string>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+              <item row="0" column="1">
+               <widget class="QFrame" name="projectsCard">
+                <property name="frameShape">
+                 <enum>QFrame::Shape::StyledPanel</enum>
+                </property>
+                <property name="frameShadow">
+                 <enum>QFrame::Shadow::Raised</enum>
+                </property>
+                <layout class="QVBoxLayout" name="verticalLayout_5">
+                 <property name="spacing">
+                  <number>3</number>
+                 </property>
+                 <property name="leftMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="topMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="rightMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="bottomMargin">
+                  <number>14</number>
+                 </property>
+                 <item>
+                  <widget class="QLabel" name="projectsCountLabel">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="font">
+                    <font>
+                     <pointsize>22</pointsize>
+                     <bold>true</bold>
+                    </font>
+                   </property>
+                   <property name="styleSheet">
+                    <string notr="true">color: rgb(255, 255, 255);</string>
+                   </property>
+                   <property name="text">
+                    <string>15</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QLabel" name="projectsTitleLabel">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="font">
+                    <font>
+                     <pointsize>10</pointsize>
+                    </font>
+                   </property>
+                   <property name="styleSheet">
+                    <string notr="true">color: #c79dd7;
+background-color: transparent;</string>
+                   </property>
+                   <property name="text">
+                    <string>Проекты</string>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+              <item row="1" column="0">
+               <widget class="QFrame" name="specialistsCard">
+                <property name="frameShape">
+                 <enum>QFrame::Shape::StyledPanel</enum>
+                </property>
+                <property name="frameShadow">
+                 <enum>QFrame::Shadow::Raised</enum>
+                </property>
+                <layout class="QVBoxLayout" name="verticalLayout_4">
+                 <property name="spacing">
+                  <number>3</number>
+                 </property>
+                 <property name="leftMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="topMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="rightMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="bottomMargin">
+                  <number>14</number>
+                 </property>
+                 <item>
+                  <widget class="QLabel" name="specialistsCountLabel">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="font">
+                    <font>
+                     <pointsize>22</pointsize>
+                     <bold>true</bold>
+                    </font>
+                   </property>
+                   <property name="styleSheet">
+                    <string notr="true">color: rgb(255, 255, 255);</string>
+                   </property>
+                   <property name="text">
+                    <string>8</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QLabel" name="specialistsTitleLabel">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="font">
+                    <font>
+                     <pointsize>10</pointsize>
+                    </font>
+                   </property>
+                   <property name="styleSheet">
+                    <string notr="true">color: #c79dd7;
+background-color: transparent;</string>
+                   </property>
+                   <property name="text">
+                    <string>Специалисты</string>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+              <item row="1" column="1">
+               <widget class="QFrame" name="campaignsCard">
+                <property name="frameShape">
+                 <enum>QFrame::Shape::StyledPanel</enum>
+                </property>
+                <property name="frameShadow">
+                 <enum>QFrame::Shadow::Raised</enum>
+                </property>
+                <layout class="QVBoxLayout" name="verticalLayout_7">
+                 <property name="spacing">
+                  <number>3</number>
+                 </property>
+                 <property name="leftMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="topMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="rightMargin">
+                  <number>14</number>
+                 </property>
+                 <property name="bottomMargin">
+                  <number>14</number>
+                 </property>
+                 <item>
+                  <widget class="QLabel" name="campaignsCountLabel">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="font">
+                    <font>
+                     <pointsize>22</pointsize>
+                     <bold>true</bold>
+                    </font>
+                   </property>
+                   <property name="styleSheet">
+                    <string notr="true">color: rgb(255, 255, 255);</string>
+                   </property>
+                   <property name="text">
+                    <string>6</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QLabel" name="campaignsTitleLabel">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="font">
+                    <font>
+                     <pointsize>10</pointsize>
+                    </font>
+                   </property>
+                   <property name="styleSheet">
+                    <string notr="true">color: #c79dd7;
+background-color: transparent;</string>
+                   </property>
+                   <property name="text">
+                    <string>Кампании</string>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <widget class="QWidget" name="recentProjectsPanel" native="true">
+             <property name="sizePolicy">
+              <sizepolicy hsizetype="Preferred" vsizetype="Expanding">
+               <horstretch>0</horstretch>
+               <verstretch>0</verstretch>
+              </sizepolicy>
+             </property>
+             <property name="minimumSize">
+              <size>
+               <width>0</width>
+               <height>220</height>
+              </size>
+             </property>
+             <layout class="QVBoxLayout" name="verticalLayout_8">
+              <item>
+               <widget class="QLabel" name="recentProjectsTitleLabel">
+                <property name="text">
+                 <string>Последние проекты</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QTableWidget" name="recentProjectsTable">
+                <property name="editTriggers">
+                 <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
+                </property>
+                <property name="alternatingRowColors">
+                 <bool>true</bool>
+                </property>
+                <property name="selectionMode">
+                 <enum>QAbstractItemView::SelectionMode::SingleSelection</enum>
+                </property>
+                <property name="selectionBehavior">
+                 <enum>QAbstractItemView::SelectionBehavior::SelectRows</enum>
+                </property>
+                <property name="showGrid">
+                 <bool>false</bool>
+                </property>
+                <property name="columnCount">
+                 <number>4</number>
+                </property>
+                <attribute name="verticalHeaderVisible">
+                 <bool>false</bool>
+                </attribute>
+                <column>
+                 <property name="text">
+                  <string>Проект</string>
+                 </property>
+                </column>
+                <column>
+                 <property name="text">
+                  <string>Клиент</string>
+                 </property>
+                </column>
+                <column>
+                 <property name="text">
+                  <string>Статус</string>
+                 </property>
+                </column>
+                <column>
+                 <property name="text">
+                  <string>Срок завершения</string>
+                 </property>
+                 <property name="font">
+                  <font>
+                   <pointsize>9</pointsize>
+                  </font>
+                 </property>
+                </column>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+          </layout>
+         </widget>
+         <widget class="QWidget" name="clientsPage">
+          <layout class="QVBoxLayout" name="verticalLayout_9">
+           <item>
+            <widget class="QWidget" name="clientsToolbar" native="true">
+             <layout class="QGridLayout" name="gridLayout_2">
+              <item row="0" column="0">
+               <widget class="QLabel" name="clientsPageTitleLabel">
+                <property name="text">
+                 <string>Клиенты</string>
+                </property>
+               </widget>
+              </item>
+              <item row="0" column="2">
+               <widget class="QPushButton" name="addClientButton">
+                <property name="text">
+                 <string>+ Добавить клиента</string>
+                </property>
+               </widget>
+              </item>
+              <item row="0" column="1">
+               <spacer name="horizontalSpacer_2">
+                <property name="orientation">
+                 <enum>Qt::Orientation::Horizontal</enum>
+                </property>
+                <property name="sizeHint" stdset="0">
+                 <size>
+                  <width>40</width>
+                  <height>20</height>
+                 </size>
+                </property>
+               </spacer>
+              </item>
+              <item row="2" column="0" colspan="3">
+               <widget class="QLineEdit" name="clientsSearchEdit">
+                <property name="text">
+                 <string/>
+                </property>
+                <property name="placeholderText">
+                 <string>Поиск клиентов...</string>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <widget class="QTableWidget" name="clientsTable">
+             <property name="editTriggers">
+              <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
+             </property>
+             <property name="alternatingRowColors">
+              <bool>true</bool>
+             </property>
+             <property name="selectionMode">
+              <enum>QAbstractItemView::SelectionMode::SingleSelection</enum>
+             </property>
+             <property name="selectionBehavior">
+              <enum>QAbstractItemView::SelectionBehavior::SelectRows</enum>
+             </property>
+             <property name="showGrid">
+              <bool>false</bool>
+             </property>
+             <attribute name="verticalHeaderVisible">
+              <bool>false</bool>
+             </attribute>
+             <column>
+              <property name="text">
+               <string>ID</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Название клиента</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Контактное лицо</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Телефон</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Email</string>
+              </property>
+             </column>
+            </widget>
+           </item>
+          </layout>
+         </widget>
+         <widget class="QWidget" name="specialistsPage">
+          <layout class="QVBoxLayout" name="verticalLayout_10">
+           <item>
+            <widget class="QWidget" name="specialistsToolbar" native="true">
+             <layout class="QGridLayout" name="gridLayout_3">
+              <property name="leftMargin">
+               <number>11</number>
+              </property>
+              <property name="topMargin">
+               <number>11</number>
+              </property>
+              <property name="rightMargin">
+               <number>11</number>
+              </property>
+              <property name="bottomMargin">
+               <number>11</number>
+              </property>
+              <item row="0" column="0">
+               <widget class="QLabel" name="specialistsPageTitleLabel">
+                <property name="font">
+                 <font>
+                  <pointsize>13</pointsize>
+                  <bold>true</bold>
+                 </font>
+                </property>
+                <property name="text">
+                 <string>Специалисты</string>
+                </property>
+               </widget>
+              </item>
+              <item row="0" column="1">
+               <spacer name="horizontalSpacer_3">
+                <property name="orientation">
+                 <enum>Qt::Orientation::Horizontal</enum>
+                </property>
+                <property name="sizeHint" stdset="0">
+                 <size>
+                  <width>92</width>
+                  <height>20</height>
+                 </size>
+                </property>
+               </spacer>
+              </item>
+              <item row="0" column="2">
+               <widget class="QPushButton" name="addSpecialistsButton">
+                <property name="text">
+                 <string>+ Добавить специалиста</string>
+                </property>
+               </widget>
+              </item>
+              <item row="1" column="0" colspan="3">
+               <widget class="QLineEdit" name="specialistsSearchEdit">
+                <property name="placeholderText">
+                 <string>Поиск специалистов...</string>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <widget class="QTableWidget" name="specialistsTable">
+             <property name="editTriggers">
+              <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
+             </property>
+             <property name="alternatingRowColors">
+              <bool>true</bool>
+             </property>
+             <property name="selectionMode">
+              <enum>QAbstractItemView::SelectionMode::SingleSelection</enum>
+             </property>
+             <property name="selectionBehavior">
+              <enum>QAbstractItemView::SelectionBehavior::SelectRows</enum>
+             </property>
+             <property name="showGrid">
+              <bool>false</bool>
+             </property>
+             <attribute name="verticalHeaderVisible">
+              <bool>false</bool>
+             </attribute>
+             <column>
+              <property name="text">
+               <string>ID</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Имя</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Специализация</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Телефон</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Email</string>
+              </property>
+             </column>
+            </widget>
+           </item>
+          </layout>
+         </widget>
+         <widget class="QWidget" name="campaignsPage">
+          <layout class="QVBoxLayout" name="verticalLayout_11">
+           <item>
+            <widget class="QWidget" name="campaignsToolbar" native="true">
+             <layout class="QGridLayout" name="gridLayout_4">
+              <item row="0" column="0">
+               <widget class="QLabel" name="campaignsPageTitleLabel">
+                <property name="font">
+                 <font>
+                  <pointsize>13</pointsize>
+                  <bold>true</bold>
+                 </font>
+                </property>
+                <property name="text">
+                 <string>Кампании</string>
+                </property>
+               </widget>
+              </item>
+              <item row="0" column="1">
+               <spacer name="horizontalSpacer_4">
+                <property name="orientation">
+                 <enum>Qt::Orientation::Horizontal</enum>
+                </property>
+                <property name="sizeHint" stdset="0">
+                 <size>
+                  <width>145</width>
+                  <height>20</height>
+                 </size>
+                </property>
+               </spacer>
+              </item>
+              <item row="0" column="2">
+               <widget class="QPushButton" name="addCampaignsButton">
+                <property name="text">
+                 <string>+ Добавить кампанию</string>
+                </property>
+               </widget>
+              </item>
+              <item row="1" column="0" colspan="3">
+               <widget class="QLineEdit" name="campaignsSearchEdit">
+                <property name="placeholderText">
+                 <string>Поиск кампаний...</string>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <widget class="QTableWidget" name="campaignsTable">
+             <property name="editTriggers">
+              <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
+             </property>
+             <property name="alternatingRowColors">
+              <bool>true</bool>
+             </property>
+             <property name="selectionMode">
+              <enum>QAbstractItemView::SelectionMode::SingleSelection</enum>
+             </property>
+             <property name="selectionBehavior">
+              <enum>QAbstractItemView::SelectionBehavior::SelectRows</enum>
+             </property>
+             <property name="showGrid">
+              <bool>false</bool>
+             </property>
+             <attribute name="verticalHeaderVisible">
+              <bool>false</bool>
+             </attribute>
+             <column>
+              <property name="text">
+               <string>ID</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Название</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Клиент</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Начало</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Завершение</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Статус</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Бюджет</string>
+              </property>
+             </column>
+            </widget>
+           </item>
+          </layout>
+         </widget>
+         <widget class="QWidget" name="projectsPage">
+          <layout class="QVBoxLayout" name="verticalLayout_12">
+           <item>
+            <widget class="QWidget" name="projectsToolbar" native="true">
+             <layout class="QGridLayout" name="gridLayout_5">
+              <item row="0" column="0">
+               <widget class="QLabel" name="projectsPageTitleLabel">
+                <property name="font">
+                 <font>
+                  <pointsize>13</pointsize>
+                  <bold>true</bold>
+                 </font>
+                </property>
+                <property name="text">
+                 <string>Проекты</string>
+                </property>
+               </widget>
+              </item>
+              <item row="0" column="1">
+               <spacer name="horizontalSpacer_5">
+                <property name="orientation">
+                 <enum>Qt::Orientation::Horizontal</enum>
+                </property>
+                <property name="sizeHint" stdset="0">
+                 <size>
+                  <width>187</width>
+                  <height>20</height>
+                 </size>
+                </property>
+               </spacer>
+              </item>
+              <item row="0" column="2">
+               <widget class="QPushButton" name="addProjectButton">
+                <property name="text">
+                 <string>+ Добавить проект</string>
+                </property>
+               </widget>
+              </item>
+              <item row="1" column="0" colspan="3">
+               <widget class="QLineEdit" name="projectsSearchEdit">
+                <property name="placeholderText">
+                 <string>Поиск проектов...</string>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <widget class="QTableWidget" name="projectsTable">
+             <property name="editTriggers">
+              <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
+             </property>
+             <property name="alternatingRowColors">
+              <bool>true</bool>
+             </property>
+             <property name="selectionMode">
+              <enum>QAbstractItemView::SelectionMode::SingleSelection</enum>
+             </property>
+             <property name="selectionBehavior">
+              <enum>QAbstractItemView::SelectionBehavior::SelectRows</enum>
+             </property>
+             <property name="showGrid">
+              <bool>false</bool>
+             </property>
+             <attribute name="verticalHeaderVisible">
+              <bool>false</bool>
+             </attribute>
+             <column>
+              <property name="text">
+               <string>ID</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Название проекта</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Кампания</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Начало</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Срок завершения</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Статус</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Стоимость</string>
+              </property>
+             </column>
+            </widget>
+           </item>
+          </layout>
+         </widget>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+    </item>
+   </layout>
+  </widget>
   <widget class="QMenuBar" name="menubar">
    <property name="geometry">
     <rect>
