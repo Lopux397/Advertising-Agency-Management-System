@@ -1,7 +1,7 @@
 #include "../headers/logger.h"
+#include "../headers/localTime.h"
 #include "../exceptions/fileOperationException.h"
 
-#include <chrono>
 #include <fstream>
 #include <format>
 #include <iostream>
@@ -10,16 +10,6 @@
 #include <string>
 #include <system_error>
 #include <utility>
-
-#if defined(_WIN32)
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
-#endif
 
 namespace
 {
@@ -31,33 +21,28 @@ std::mutex& logMutex()
 
 std::string safeTimestamp() noexcept
 {
-#if defined(_WIN32)
-    SYSTEMTIME localTime{};
-    ::GetLocalTime(&localTime);
-    return std::format("{:04}-{:02}-{:02} {:02}:{:02}:{:02}",
-                       localTime.wYear, localTime.wMonth, localTime.wDay,
-                       localTime.wHour, localTime.wMinute, localTime.wSecond);
-#else
     try
     {
-        using namespace std::chrono;
-        return std::format("{:%Y-%m-%d %H:%M:%S}",
-            zoned_time{ current_zone(), floor<seconds>(system_clock::now()) });
+        const std::tm localTime = LocalTime::current();
+        return std::format("{:04}-{:02}-{:02} {:02}:{:02}:{:02}",
+                           localTime.tm_year + 1900, localTime.tm_mon + 1,
+                           localTime.tm_mday, localTime.tm_hour,
+                           localTime.tm_min, localTime.tm_sec);
     }
-    catch (...) // NOSONAR -- provide a deterministic timestamp fallback if the time-zone database is unavailable.
+    catch (...) // NOSONAR -- the logger timestamp is a noexcept boundary and has a fixed fallback.
     {
         return "time-unavailable";
     }
-#endif
 }
 
 std::string_view levelName(LogLevel level) noexcept
 {
+    using enum LogLevel;
     switch (level)
     {
-    case LogLevel::Info: return "INFO";
-    case LogLevel::Warning: return "WARNING";
-    case LogLevel::Error: return "ERROR";
+    case Info: return "INFO";
+    case Warning: return "WARNING";
+    case Error: return "ERROR";
     }
     return "UNKNOWN";
 }

@@ -1,4 +1,5 @@
 #include "../headers/project.h"
+#include "../headers/localTime.h"
 #include "../headers/textFieldCodec.h"
 #include "../headers/validationUtils.h"
 #include "../exceptions/validationException.h"
@@ -8,18 +9,7 @@
 #include <utility>
 #include <ranges>
 #include <algorithm>
-#include <chrono>
 #include <string>
-
-#if defined(_WIN32)
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
-#endif
 
 namespace
 {
@@ -39,39 +29,15 @@ bool isValidProjectStatus(ProjectStatus status)
 
 Date currentLocalDate()
 {
-#if defined(_WIN32)
-    // Windows already exposes the current local calendar date without requiring
-    // a separately installed C++ time-zone database (which MinGW may not ship).
-    SYSTEMTIME localTime{};
-    ::GetLocalTime(&localTime);
-    return Date(static_cast<int>(localTime.wDay),
-                static_cast<int>(localTime.wMonth),
-                static_cast<int>(localTime.wYear));
-#else
     try
     {
-        const auto localNow = std::chrono::zoned_time{
-            std::chrono::current_zone(), std::chrono::system_clock::now()
-        }.get_local_time();
-        const std::chrono::year_month_day localDate{
-            std::chrono::floor<std::chrono::days>(localNow)
-        };
-        if (!localDate.ok())
-            throw DateTimeException("The system clock returned an invalid local date");
-
-        return Date(static_cast<int>(unsigned{localDate.day()}),
-                    static_cast<int>(unsigned{localDate.month()}),
-                    static_cast<int>(localDate.year()));
+        const std::tm localTime = LocalTime::current();
+        return Date(localTime.tm_mday, localTime.tm_mon + 1, localTime.tm_year + 1900);
     }
-    catch (const DateTimeException&)
-    {
-        throw;
-    }
-    catch (const std::exception& error) // NOSONAR -- convert time-zone/library failures to the project domain exception.
+    catch (const std::exception& error)
     {
         throw DateTimeException(std::string("Could not determine the current local date: ") + error.what());
     }
-#endif
 }
 
 void validateProjectIdentity(int campaignId, std::string_view name, ProjectStatus status)

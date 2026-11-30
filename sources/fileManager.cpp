@@ -10,6 +10,33 @@
 #include <utility>
 #include <system_error>
 
+namespace
+{
+class TemporaryFilesCleanup
+{
+private:
+    const std::array<std::filesystem::path, 4>& paths;
+
+public:
+    explicit TemporaryFilesCleanup(const std::array<std::filesystem::path, 4>& pathsTemp) noexcept
+        : paths(pathsTemp)
+    {
+    }
+
+    TemporaryFilesCleanup(const TemporaryFilesCleanup&) = delete;
+    TemporaryFilesCleanup& operator=(const TemporaryFilesCleanup&) = delete;
+
+    ~TemporaryFilesCleanup() noexcept
+    {
+        for (const auto& path : paths)
+        {
+            std::error_code error;
+            std::filesystem::remove(path, error);
+        }
+    }
+};
+} // namespace
+
 FileManager::FileManager(const std::filesystem::path& pathClientsTemp, const std::filesystem::path& pathSpecialistsTemp, const std::filesystem::path& pathCampaignsTemp, const std::filesystem::path& pathProjectsTemp)
     : pathClients(pathClientsTemp), pathSpecialists(pathSpecialistsTemp), pathCampaigns(pathCampaignsTemp), pathProjects(pathProjectsTemp)
 {
@@ -45,23 +72,13 @@ void FileManager::saveAll(const Collection<Client>& clients, const Collection<Sp
         tempPaths[i] += ".tmp";
     }
 
-    try
-    {
-        saveClients(clients, tempPaths[0]);
-        saveSpecialists(specialists, tempPaths[1]);
-        saveCampaigns(campaigns, tempPaths[2]);
-        saveProjects(projects, tempPaths[3]);
-    }
-    catch (...)
-    {
-        for (const auto& path : tempPaths)
-        {
-            std::error_code error;
-            std::filesystem::remove(path, error);
-        }
+    // Temporary files are cleaned on every exit path, including unexpected exceptions.
+    const TemporaryFilesCleanup cleanupTemporaryFiles(tempPaths);
 
-        throw;
-    }
+    saveClients(clients, tempPaths[0]);
+    saveSpecialists(specialists, tempPaths[1]);
+    saveCampaigns(campaigns, tempPaths[2]);
+    saveProjects(projects, tempPaths[3]);
 
     std::vector<std::pair<std::filesystem::path, std::filesystem::path>> backups;
     std::vector<std::filesystem::path> installed;

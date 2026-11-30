@@ -196,9 +196,13 @@ void showReadinessWarnings(QWidget* parent,
 
     const QString title = editing ? QStringLiteral("Проект изменён, есть замечания")
                                   : QStringLiteral("Проект создан, есть замечания");
-    const QString state = saved ? QStringLiteral("сохранён")
-                                : (editing ? QStringLiteral("изменён в памяти, но не сохранён на диск")
-                                           : QStringLiteral("создан в памяти, но не сохранён на диск"));
+    QString state;
+    if (saved)
+        state = QStringLiteral("сохранён");
+    else if (editing)
+        state = QStringLiteral("изменён в памяти, но не сохранён на диск");
+    else
+        state = QStringLiteral("создан в памяти, но не сохранён на диск");
     QMessageBox::information(parent, title,
                              QStringLiteral("Проект %1, но пока не готов:\n\n%2").arg(state, details));
 }
@@ -259,7 +263,7 @@ void MainWindow::addOrEditProject(bool edit)
         const ProjectFormData data = readProjectForm(form);
         const auto projectId = applyProjectForm(this, agency, edit, id, data,
                                                 std::move(workingServices), oldActualDate);
-        if (!projectId)
+        if (!projectId.has_value())
             return;
 
         const auto issues = agency.getProjectManager().checkProjectReadiness(*projectId);
