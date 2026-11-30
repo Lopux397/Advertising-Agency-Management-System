@@ -1,0 +1,51 @@
+#include "../headers/mainwindow.h"
+#include "../headers/mainwindowUtils.h"
+#include "ui_mainwindow.h"
+#include <QMessageBox>
+#include <QTableWidget>
+
+using namespace MainWindowUtils;
+void MainWindow::refreshProjects(const QString& filter)
+{
+    auto* table = ui->projectsTable;
+    table->setRowCount(0);
+    const QString needle = filter.trimmed();
+    for (const auto& project : agency.getProjectManager().getProjects())
+    {
+        const auto* campaign = agency.getCampaignManager().findCampaignById(project.getCampaignId());
+        const QString name = fromUtf8(project.getName());
+        const QString description = fromUtf8(project.getDescription());
+        const QString campaignName = campaign ? fromUtf8(campaign->getName()) : QStringLiteral("—");
+        if (!needle.isEmpty() && !name.contains(needle, Qt::CaseInsensitive) && !description.contains(needle, Qt::CaseInsensitive) &&
+            !campaignName.contains(needle, Qt::CaseInsensitive))
+            continue;
+
+        const int row = table->rowCount();
+        table->insertRow(row);
+        setCell(table, row, 0, QString::number(project.getId()), project.getId());
+        setCell(table, row, 1, name);
+        setCell(table, row, 2, campaignName);
+        setCell(table, row, 3, toQDate(project.getStartDate()).toString(QStringLiteral("dd.MM.yyyy")));
+        setCell(table, row, 4, toQDate(project.getPlannedEndDate()).toString(QStringLiteral("dd.MM.yyyy")));
+        setCell(table, row, 5, projectStatusText(project.getStatus()));
+        setCell(table, row, 6, money(project.calculateTotalCost()));
+    }
+}
+
+
+void MainWindow::removeSelectedProject()
+{
+    const int id = selectedId(ui->projectsTable);
+    if (id < 0) return;
+    if (QMessageBox::question(this, QStringLiteral("Удаление проекта"), QStringLiteral("Удалить выбранный проект вместе со всеми его услугами?"), QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
+        return;
+    try
+    {
+        agency.getProjectManager().removeProject(id);
+        saveData();
+        refreshAll();
+    }
+    catch (const std::exception& error) { reportException(this, QStringLiteral("Удаление проекта"), error); }
+    catch (...) { reportUnknownException(this, QStringLiteral("Удаление проекта")); }
+}
+

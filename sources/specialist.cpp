@@ -1,18 +1,48 @@
 #include "../headers/specialist.h"
 #include "../headers/textFieldCodec.h"
+#include "../headers/validationUtils.h"
 #include "../exceptions/validationException.h"
 
 #include <iostream>
 #include <utility>
 
+namespace
+{
+bool isValidSpecialistType(SpecialistType type)
+{
+    switch (type)
+    {
+    case SpecialistType::Designer:
+    case SpecialistType::Marketer:
+    case SpecialistType::Copywriter:
+        return true;
+    case SpecialistType::Unspecified:
+        return false;
+    }
+    return false;
+}
+
+void validateSpecialist(std::string_view name, SpecialistType specialization)
+{
+    if (ValidationUtils::isBlank(name))
+        throw ValidationException("Specialist name cannot be empty");
+    if (!isValidSpecialistType(specialization))
+        throw ValidationException("A valid specialist type must be selected");
+}
+} // namespace
+
 Specialist::Specialist() : id(nextId++) {}
 Specialist::Specialist(std::string_view nameTemp, SpecialistType specializationTemp, std::string_view phoneTemp, std::string_view emailTemp)
-    : id(nextId++), name(nameTemp), specialization(specializationTemp), phone(phoneTemp), email(emailTemp) {}
+    : id(nextId++), name(nameTemp), specialization(specializationTemp), phone(phoneTemp), email(emailTemp)
+{
+    validateSpecialist(nameTemp, specializationTemp);
+}
 Specialist::Specialist(int idTemp, std::string_view nameTemp, SpecialistType specializationTemp, std::string_view phoneTemp, std::string_view emailTemp)
     : id(idTemp), name(nameTemp), specialization(specializationTemp), phone(phoneTemp), email(emailTemp)
 {
     if (idTemp <= 0)
-        throw ValidationException("Invalid client ID");
+        throw ValidationException("Invalid specialist ID");
+    validateSpecialist(nameTemp, specializationTemp);
 
     if (idTemp >= nextId)
         nextId = idTemp + 1;
@@ -24,8 +54,18 @@ SpecialistType Specialist::getSpecialization() const { return specialization; }
 std::string_view Specialist::getPhone() const { return phone; }
 std::string_view Specialist::getEmail() const { return email; }
 
-void Specialist::setName(std::string_view nameTemp) { name = nameTemp; }
-void Specialist::setSpecialization(SpecialistType specializationTemp) { specialization = specializationTemp; }
+void Specialist::setName(std::string_view nameTemp)
+{
+    if (ValidationUtils::isBlank(nameTemp))
+        throw ValidationException("Specialist name cannot be empty");
+    name = nameTemp;
+}
+void Specialist::setSpecialization(SpecialistType specializationTemp)
+{
+    if (!isValidSpecialistType(specializationTemp))
+        throw ValidationException("A valid specialist type must be selected");
+    specialization = specializationTemp;
+}
 void Specialist::setPhone(std::string_view phoneTemp) { phone = phoneTemp; }
 void Specialist::setEmail(std::string_view emailTemp) { email = emailTemp; }
 

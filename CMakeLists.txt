@@ -12,8 +12,22 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 qt_add_executable(Advertising-Agency-Management-System
     WIN32 MACOSX_BUNDLE
     sources/main.cpp
+
+    # Qt main window and page controllers
     sources/mainwindow.cpp
+    sources/mainwindowConnections.cpp
+    sources/mainwindowDashboard.cpp
+    sources/mainwindowClients.cpp
+    sources/mainwindowSpecialists.cpp
+    sources/mainwindowCampaigns.cpp
+    sources/mainwindowProjects.cpp
+    sources/mainwindowProjectDialog.cpp
+    sources/projectDialogHelpers.cpp
+    headers/mainwindowUtils.h
+    headers/projectDialogHelpers.h
     headers/mainwindow.h
+
+    # Domain models and business logic
     forms/mainwindow.ui
     headers/client.h
     sources/client.cpp
@@ -41,6 +55,7 @@ qt_add_executable(Advertising-Agency-Management-System
     sources/projectReadinessChecker.cpp
     headers/fileManager.h
     headers/textFieldCodec.h
+    headers/validationUtils.h
     sources/fileManager.cpp
     exceptions/entityNotFoundException.h
     exceptions/duplicateEntityException.h
@@ -53,6 +68,7 @@ qt_add_executable(Advertising-Agency-Management-System
     sources/fileManagerClients.cpp
     sources/fileManagerSpecialists.cpp
     sources/fileManagerCampaigns.cpp
+    # Persistence
     sources/fileManagerProjects.cpp
     headers/agencySystem.h
     sources/agencySystem.cpp
@@ -64,12 +80,17 @@ qt_add_executable(Advertising-Agency-Management-System
     sources/specialistManager.cpp
     sources/campaignManager.cpp
     sources/projectManager.cpp
+    # Qt Designer dialogs
     forms/addClientDialog.ui
     forms/addSpecialistDialog.ui
     forms/addCampaignDialog.ui
     forms/addProjectDialog.ui
     forms/addServiceDialog.ui
     forms/addCampaignExpenseDialog.ui
+)
+
+set_target_properties(Advertising-Agency-Management-System PROPERTIES
+    AUTOUIC_SEARCH_PATHS "${CMAKE_CURRENT_SOURCE_DIR}/forms"
 )
 
 target_link_libraries(Advertising-Agency-Management-System

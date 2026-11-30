@@ -21,6 +21,9 @@ public:
 
     int addCampaign(int clientId, const Budget& budget, std::string_view name, std::string_view description, const Date& startDate, const Date& endDate, CampaignStatus status);
     void updateCampaign(int campaignId, std::string_view name, std::string_view description);
+    void updateCampaignDetails(int campaignId, int clientId, std::string_view name,
+                               std::string_view description, const Date& startDate,
+                               const Date& endDate, CampaignStatus status, double allocatedBudget);
     void removeCampaign(int campaignId);
     const AdvertisingCampaign* findCampaignById(int campaignId) const;
     const Collection<AdvertisingCampaign>& getCampaigns() const;

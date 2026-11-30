@@ -66,6 +66,7 @@ public:
 
     void setName(std::string_view nameTemp);
     void setDescription(std::string_view descriptionTemp);
+    void setDetails(std::string_view nameTemp, std::string_view descriptionTemp);
     void setStartDate(const Date& startDateTemp);
     void setPlannedEndDate(const Date& plannedEndDateTemp);
     void setActualEndDate(std::optional<Date> actualEndDateTemp);
@@ -73,6 +74,7 @@ public:
 
     void addService(ServicePtr service);
     bool removeService(int serviceId);
+    bool replaceService(ServicePtr service);
 
     Service* findServiceById(int serviceId);
     const Service* findServiceById(int serviceId) const;

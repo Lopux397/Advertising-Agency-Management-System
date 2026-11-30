@@ -1,19 +1,48 @@
 #include "../headers/advertisingCampaign.h"
 #include "../headers/textFieldCodec.h"
+#include "../headers/validationUtils.h"
 #include "../exceptions/validationException.h"
 
 #include <iostream>
 #include <utility>
 
+namespace
+{
+bool isValidCampaignStatus(CampaignStatus status)
+{
+    switch (status)
+    {
+    case CampaignStatus::Planned:
+    case CampaignStatus::Active:
+    case CampaignStatus::Completed:
+    case CampaignStatus::Suspended:
+        return true;
+    }
+    return false;
+}
+
+void validateCampaignData(int clientId, std::string_view name, CampaignStatus status)
+{
+    if (clientId <= 0)
+        throw ValidationException("Invalid campaign client ID");
+    if (ValidationUtils::isBlank(name))
+        throw ValidationException("Campaign name cannot be empty");
+    if (!isValidCampaignStatus(status))
+        throw ValidationException("Invalid campaign status");
+}
+} // namespace
+
 AdvertisingCampaign::AdvertisingCampaign(int clientIdTemp,const Budget& budgetTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& endDateTemp, CampaignStatus statusTemp)
     : id(nextId++) , clientId(clientIdTemp), budget(budgetTemp), name(nameTemp), description(descriptionTemp), startDate(startDateTemp), endDate(endDateTemp), status(statusTemp)
 {
+    validateCampaignData(clientIdTemp, nameTemp, statusTemp);
     if (endDate < startDate)
         throw ValidationException("End date cannot be earlier than start date");
 }
 AdvertisingCampaign::AdvertisingCampaign(RestoreData data)
     : id(data.id), clientId(data.clientId), budget(std::move(data.budget)), name(std::move(data.name)), description(std::move(data.description)), startDate(data.startDate), endDate(data.endDate), status(data.status)
 {
+    validateCampaignData(clientId, name, status);
     if (endDate < startDate)
         throw ValidationException("End date cannot be earlier than start date");
 
@@ -34,7 +63,12 @@ const Date& AdvertisingCampaign::getStartDate() const { return startDate; }
 const Date& AdvertisingCampaign::getEndDate() const { return endDate; }
 CampaignStatus AdvertisingCampaign::getStatus() const { return status; }
 
-void AdvertisingCampaign::setName(std::string_view nameTemp) { name = nameTemp; }
+void AdvertisingCampaign::setName(std::string_view nameTemp)
+{
+    if (ValidationUtils::isBlank(nameTemp))
+        throw ValidationException("Campaign name cannot be empty");
+    name = nameTemp;
+}
 void AdvertisingCampaign::setDescription(std::string_view descriptionTemp) { description = descriptionTemp; }
 void AdvertisingCampaign::setStartDate(const Date& startDateTemp)
 {
@@ -50,7 +84,12 @@ void AdvertisingCampaign::setEndDate(const Date& endDateTemp)
 
     endDate = endDateTemp;
 }
-void AdvertisingCampaign::setStatus(CampaignStatus statusTemp) { status = statusTemp; }
+void AdvertisingCampaign::setStatus(CampaignStatus statusTemp)
+{
+    if (!isValidCampaignStatus(statusTemp))
+        throw ValidationException("Invalid campaign status");
+    status = statusTemp;
+}
 void AdvertisingCampaign::setPeriod(const Date& startDateTemp, const Date& endDateTemp)
 {
     if (startDateTemp > endDateTemp)

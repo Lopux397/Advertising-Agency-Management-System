@@ -27,9 +27,36 @@ void CampaignManager::updateCampaign(int campaignId, std::string_view name, std:
     if (campaign == nullptr)
         throw EntityNotFoundException("Campaign not found");
 
-    campaign->setName(name);
-    campaign->setDescription(description);
+    AdvertisingCampaign replacement = *campaign;
+    replacement.setName(name);
+    replacement.setDescription(description);
+    *campaign = std::move(replacement);
 
+    logger.log(LogLevel::INFO, std::format("Campaign updated: ID = {}", campaignId));
+}
+
+void CampaignManager::updateCampaignDetails(int campaignId, int clientId, std::string_view name,
+                                               std::string_view description, const Date& startDate,
+                                               const Date& endDate, CampaignStatus status,
+                                               double allocatedBudget)
+{
+    AdvertisingCampaign* campaign = campaigns.findById(campaignId);
+    if (campaign == nullptr)
+        throw EntityNotFoundException("Campaign not found");
+    if (clients.findById(clientId) == nullptr)
+        throw EntityNotFoundException("Client not found");
+
+    // Apply every potentially failing validation to a copy. The live campaign
+    // is changed only after the replacement is completely valid.
+    AdvertisingCampaign replacement = *campaign;
+    replacement.setName(name);
+    replacement.setDescription(description);
+    replacement.setPeriod(startDate, endDate);
+    replacement.setStatus(status);
+    replacement.getBudget().setAllocatedAmount(allocatedBudget);
+    replacement.clientId = clientId;
+
+    *campaign = std::move(replacement);
     logger.log(LogLevel::INFO, std::format("Campaign updated: ID = {}", campaignId));
 }
 

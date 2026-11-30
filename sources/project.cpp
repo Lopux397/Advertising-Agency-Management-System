@@ -1,15 +1,70 @@
 #include "../headers/project.h"
 #include "../headers/textFieldCodec.h"
+#include "../headers/validationUtils.h"
 #include "../exceptions/validationException.h"
 #include "../exceptions/duplicateEntityException.h"
 
 #include <utility>
 #include <ranges>
 #include <algorithm>
+#include <ctime>
+#include <stdexcept>
+
+namespace
+{
+bool isValidProjectStatus(ProjectStatus status)
+{
+    switch (status)
+    {
+    case ProjectStatus::Planned:
+    case ProjectStatus::InProgress:
+    case ProjectStatus::Completed:
+    case ProjectStatus::Suspended:
+        return true;
+    }
+    return false;
+}
+
+Date currentLocalDate()
+{
+    const std::time_t now = std::time(nullptr);
+    std::tm localTime{};
+#if defined(_WIN32)
+    if (localtime_s(&localTime, &now) != 0)
+        throw std::runtime_error("Could not determine the current local date");
+#else
+    if (localtime_r(&now, &localTime) == nullptr)
+        throw std::runtime_error("Could not determine the current local date");
+#endif
+    return Date(localTime.tm_mday, localTime.tm_mon + 1, localTime.tm_year + 1900);
+}
+
+void validateProjectIdentity(int campaignId, std::string_view name, ProjectStatus status)
+{
+    if (campaignId <= 0)
+        throw ValidationException("Invalid project campaign ID");
+    if (ValidationUtils::isBlank(name))
+        throw ValidationException("Project name cannot be empty");
+    if (!isValidProjectStatus(status))
+        throw ValidationException("Invalid project status");
+}
+
+void validateActualEndDate(const std::optional<Date>& actualEndDate, const Date& startDate)
+{
+    if (!actualEndDate)
+        return;
+
+    if (*actualEndDate < startDate)
+        throw ValidationException("Actual end date cannot be earlier than start date");
+    if (*actualEndDate > currentLocalDate())
+        throw ValidationException("Actual end date cannot be in the future");
+}
+} // namespace
 
 Project::Project(int campaignIdTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& plannedEndDateTemp, ProjectStatus statusTemp, ServiceList servicesTemp)
     : id(nextId++), campaignId(campaignIdTemp), name(nameTemp), description(descriptionTemp), startDate(startDateTemp), plannedEndDate(plannedEndDateTemp), status(statusTemp), services(std::move(servicesTemp))
 {
+    validateProjectIdentity(campaignIdTemp, nameTemp, statusTemp);
     if (plannedEndDate < startDate)
         throw ValidationException("Planned end date cannot be earlier than start date");
     if (std::ranges::any_of(services, [](const auto& service){ return !service; }))
@@ -20,10 +75,12 @@ Project::Project(int campaignIdTemp, std::string_view nameTemp, std::string_view
 Project::Project(RestoreData data)
     : id(data.id), campaignId(data.campaignId), name(std::move(data.name)), description(std::move(data.description)), startDate(data.startDate), plannedEndDate(data.plannedEndDate), actualEndDate(std::move(data.actualEndDate)), status(data.status), services(std::move(data.services))
 {
+    validateProjectIdentity(campaignId, name, status);
     if (plannedEndDate < startDate)
         throw ValidationException("Planned end date cannot be earlier than start date");
-    if (actualEndDate && *actualEndDate < startDate)
-        throw ValidationException("Actual end date cannot be earlier than start date");
+    if (actualEndDate.has_value() != (status == ProjectStatus::Completed))
+        throw ValidationException("A completed project must have an actual end date, and an unfinished project must not have one");
+    validateActualEndDate(actualEndDate, startDate);
     if (std::ranges::any_of(services, [](const auto& service){ return !service; }))
         throw ValidationException("Service cannot be null");
     if (id <= 0)
@@ -43,8 +100,24 @@ const std::optional<Date>& Project::getActualEndDate() const { return actualEndD
 ProjectStatus Project::getStatus() const { return status; }
 const ServiceList& Project::getServices() const { return services; }
 
-void Project::setName(std::string_view nameTemp) { name = nameTemp; }
+void Project::setName(std::string_view nameTemp)
+{
+    if (ValidationUtils::isBlank(nameTemp))
+        throw ValidationException("Project name cannot be empty");
+    name = nameTemp;
+}
 void Project::setDescription(std::string_view descriptionTemp) { description = descriptionTemp; }
+void Project::setDetails(std::string_view nameTemp, std::string_view descriptionTemp)
+{
+    if (ValidationUtils::isBlank(nameTemp))
+        throw ValidationException("Project name cannot be empty");
+
+    // Allocate both values before committing either one.
+    std::string newName(nameTemp);
+    std::string newDescription(descriptionTemp);
+    name.swap(newName);
+    description.swap(newDescription);
+}
 void Project::setStartDate(const Date& startDateTemp)
 {
     if (startDateTemp > plannedEndDate)
@@ -63,12 +136,25 @@ void Project::setPlannedEndDate(const Date& plannedEndDateTemp)
 }
 void Project::setActualEndDate(std::optional<Date> actualEndDateTemp)
 {
-    if (actualEndDateTemp && *actualEndDateTemp < startDate)
-        throw ValidationException("Actual end date cannot be earlier than start date");
+    if (!actualEndDateTemp && isCompleted())
+        throw ValidationException("Change the project status before clearing its actual end date");
 
+    validateActualEndDate(actualEndDateTemp, startDate);
     actualEndDate = std::move(actualEndDateTemp);
 }
-void Project::setStatus(ProjectStatus statusTemp) { status = statusTemp; }
+void Project::setStatus(ProjectStatus statusTemp)
+{
+    if (!isValidProjectStatus(statusTemp))
+        throw ValidationException("Invalid project status");
+    if (statusTemp == ProjectStatus::Completed && !actualEndDate)
+        throw ValidationException("A completed project must have an actual end date");
+
+    // Leaving the completed state clears its actual completion date atomically.
+    if (statusTemp != ProjectStatus::Completed && isCompleted())
+        actualEndDate.reset();
+
+    status = statusTemp;
+}
 
 void Project::addService(ServicePtr service)
 {
@@ -92,6 +178,21 @@ bool Project::removeService(int serviceId)
     if (it == services.end()) return false;
 
     services.erase(it);
+    return true;
+}
+bool Project::replaceService(ServicePtr service)
+{
+    if (!service)
+        throw ValidationException("Service cannot be null");
+
+    const int serviceId = service->getId();
+    auto it = std::ranges::find_if(services, [serviceId](const auto& existingService)
+        { return existingService->getId() == serviceId; });
+
+    if (it == services.end())
+        return false;
+
+    *it = std::move(service);
     return true;
 }
 
@@ -139,6 +240,10 @@ double Project::calculateTotalCost() const
 
 void Project::save(std::ostream& os) const
 {
+    if (actualEndDate.has_value() != isCompleted())
+        throw ValidationException("Project completion status and actual end date are inconsistent");
+    validateActualEndDate(actualEndDate, startDate);
+
     os << id << "#";
     os << campaignId << "#";
     os << TextFieldCodec::encode(name) << "#";

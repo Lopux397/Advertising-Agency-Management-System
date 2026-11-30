@@ -1,5 +1,25 @@
 #include "../headers/projectReadinessChecker.h"
 
+namespace ProjectReadinessUtils
+{
+bool recordedExpensesExceedBudget(const Budget& budget)
+{
+    return budget.isOverBudget();
+}
+
+bool projectCostsExceedBudget(const Collection<Project>& projects, int campaignId, const Budget& budget)
+{
+    double totalProjectCost{};
+    for (const Project& currentProject : projects)
+    {
+        if (currentProject.getCampaignId() == campaignId)
+            totalProjectCost += currentProject.calculateTotalCost();
+    }
+
+    return totalProjectCost > budget.getAllocatedAmount();
+}
+} // namespace ProjectReadinessUtils
+
 const std::vector<std::string>& ProjectReadinessChecker::getIssues() const{ return issues; }
 
 bool ProjectReadinessChecker::isReady() const { return issues.empty(); }
@@ -30,13 +50,10 @@ void ProjectReadinessChecker::checkProject(const Project& project, const Collect
 
     if (campaign != nullptr)
     {
-        double totalCost{};
-
-        for (const Project& currentProject : projects.getAll())
-            if (currentProject.getCampaignId() == project.getCampaignId())
-                totalCost += currentProject.calculateTotalCost();
-        if (totalCost > campaign->getBudget().getAllocatedAmount())
-            issues.emplace_back("The campaign budget has been exceeded");
+        if (ProjectReadinessUtils::recordedExpensesExceedBudget(campaign->getBudget()))
+            issues.emplace_back("Recorded campaign expenses exceed the allocated campaign budget");
+        if (ProjectReadinessUtils::projectCostsExceedBudget(projects, project.getCampaignId(), campaign->getBudget()))
+            issues.emplace_back("Total costs of the campaign projects exceed the allocated campaign budget");
     }
 }
 

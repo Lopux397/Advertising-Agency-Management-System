@@ -5,6 +5,7 @@
 #include <format>
 #include <utility>
 #include <ranges>
+#include <unordered_set>
 
 int ProjectManager::addProject(Project project)
 {
@@ -39,10 +40,46 @@ void ProjectManager::updateProject(int projectId, std::string_view name, std::st
     if (project == nullptr)
         throw EntityNotFoundException("Project not found");
 
-    project->setName(name);
-    project->setDescription(description);
+    project->setDetails(name, description);
 
     logger.log(LogLevel::INFO, std::format("Project updated: ID = {}", projectId));
+}
+
+void ProjectManager::replaceProject(Project replacement)
+{
+    const int projectId = replacement.getId();
+    if (projects.findById(projectId) == nullptr)
+        throw EntityNotFoundException("Project not found");
+    if (campaigns.findById(replacement.getCampaignId()) == nullptr)
+        throw EntityNotFoundException("Campaign not found");
+
+    std::unordered_set<int> serviceIds;
+    for (const auto& service : replacement.getServices())
+    {
+        if (!service)
+            throw ValidationException("Service cannot be null");
+        if (!serviceIds.insert(service->getId()).second)
+            throw DuplicateEntityException("A service ID is duplicated in the project");
+
+        for (int specialistId : service->getSpecialistIds())
+        {
+            if (specialists.findById(specialistId) == nullptr)
+                throw EntityNotFoundException(std::format("Specialist with ID {} not found", specialistId));
+        }
+
+        for (const auto& otherProject : projects)
+        {
+            if (otherProject.getId() == projectId)
+                continue;
+            if (otherProject.findServiceById(service->getId()) != nullptr)
+                throw DuplicateEntityException("Service already exists in another project");
+        }
+    }
+
+    if (!projects.replaceById(projectId, std::move(replacement)))
+        throw EntityNotFoundException("Project not found");
+
+    logger.log(LogLevel::INFO, std::format("Project updated transactionally: ID = {}", projectId));
 }
 
 void ProjectManager::removeProject(int projectId)
@@ -176,6 +213,37 @@ void ProjectManager::addService(int projectId, ServicePtr service)
 
     project->addService(std::move(service));
     logger.log(LogLevel::INFO, std::format("Service added: project ID = {}, service ID = {}", projectId, serviceId));
+}
+
+void ProjectManager::updateService(int projectId, ServicePtr service)
+{
+    Project* project = projects.findById(projectId);
+
+    if (project == nullptr)
+        throw EntityNotFoundException("Project not found");
+    if (!service)
+        throw ValidationException("Service cannot be null");
+
+    const int serviceId = service->getId();
+    if (project->findServiceById(serviceId) == nullptr)
+        throw EntityNotFoundException("Service not found");
+
+    for (const auto& currentProject : projects)
+    {
+        if (currentProject.getId() != projectId && currentProject.findServiceById(serviceId) != nullptr)
+            throw DuplicateEntityException("Service already exists in another project");
+    }
+
+    for (int specialistId : service->getSpecialistIds())
+    {
+        if (specialists.findById(specialistId) == nullptr)
+            throw EntityNotFoundException(std::format("Specialist with ID {} not found", specialistId));
+    }
+
+    if (!project->replaceService(std::move(service)))
+        throw EntityNotFoundException("Service not found");
+
+    logger.log(LogLevel::INFO, std::format("Service updated: project ID = {}, service ID = {}", projectId, serviceId));
 }
 
 void ProjectManager::removeService(int projectId, int serviceId)

@@ -2,6 +2,7 @@
 #include "../exceptions/duplicateEntityException.h"
 #include "../exceptions/entityNotFoundException.h"
 #include "../exceptions/validationException.h"
+#include "../headers/validationUtils.h"
 #include <algorithm>
 #include <format>
 #include <ranges>
@@ -25,11 +26,21 @@ void SpecialistManager::updateSpecialist(int specialistId, std::string_view name
 
     if (specialist == nullptr)
         throw EntityNotFoundException("Specialist not found");
+    // Validate the full update before mutating the stored specialist.
+    if (ValidationUtils::isBlank(name))
+        throw ValidationException("Specialist name cannot be empty");
+    if (specialization != SpecialistType::Designer &&
+        specialization != SpecialistType::Marketer &&
+        specialization != SpecialistType::Copywriter)
+        throw ValidationException("A valid specialist type must be selected");
 
-    specialist->setName(name);
-    specialist->setSpecialization(specialization);
-    specialist->setPhone(phone);
-    specialist->setEmail(email);
+    // Validate and prepare every field on a copy before committing the change.
+    Specialist replacement = *specialist;
+    replacement.setName(name);
+    replacement.setSpecialization(specialization);
+    replacement.setPhone(phone);
+    replacement.setEmail(email);
+    *specialist = std::move(replacement);
 
     logger.log(LogLevel::INFO, std::format("Specialist updated: ID = {}", specialistId));
 }

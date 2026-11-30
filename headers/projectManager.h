@@ -25,6 +25,7 @@ public:
 
     int addProject(Project project);
     void updateProject(int projectId, std::string_view name, std::string_view description);
+    void replaceProject(Project replacement);
     void removeProject(int projectId);
     const Project* findProjectById(int projectId) const;
     const Collection<Project>& getProjects() const;
@@ -34,6 +35,7 @@ public:
     double calculateProjectCost(int projectId) const;
 
     void addService(int projectId, ServicePtr service);
+    void updateService(int projectId, ServicePtr service);
     void removeService(int projectId, int serviceId);
     const Service* findServiceById(int projectId, int serviceId) const;
     void assignSpecialist(int projectId, int serviceId, int specialistId);

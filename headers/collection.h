@@ -69,6 +69,18 @@ public:
         return true;
     }
 
+    // Replaces an existing object only after the replacement has been fully
+    // constructed and validated by the caller. Useful for transactional edits.
+    bool replaceById(int idTemp, T replacement)
+    {
+        auto it = std::ranges::find_if(items, [idTemp](const auto& item){ return item.getId() == idTemp; });
+        if (it == items.end())
+            return false;
+
+        *it = std::move(replacement);
+        return true;
+    }
+
     void clear() { items.clear(); }
 
     auto begin() { return items.begin(); }

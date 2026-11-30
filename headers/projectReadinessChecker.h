@@ -8,6 +8,13 @@
 #include <vector>
 #include <string>
 
+namespace ProjectReadinessUtils
+{
+// Keep the limits separate: the model does not map recorded expenses to services.
+bool recordedExpensesExceedBudget(const Budget& budget);
+bool projectCostsExceedBudget(const Collection<Project>& projects, int campaignId, const Budget& budget);
+}
+
 class ProjectReadinessChecker
 {
 private:

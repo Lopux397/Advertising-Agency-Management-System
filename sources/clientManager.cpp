@@ -2,6 +2,7 @@
 #include "../exceptions/duplicateEntityException.h"
 #include "../exceptions/entityNotFoundException.h"
 #include "../exceptions/validationException.h"
+#include "../headers/validationUtils.h"
 #include <algorithm>
 #include <format>
 #include <utility>
@@ -24,11 +25,20 @@ void ClientManager::updateClient(int clientId, std::string_view name, std::strin
 
     if (client == nullptr)
         throw EntityNotFoundException("Client not found");
+    // Validate all required values before changing the stored entity.
+    if (ValidationUtils::isBlank(name))
+        throw ValidationException("Client name cannot be empty");
+    if (ValidationUtils::isBlank(contactPerson))
+        throw ValidationException("Client contact person cannot be empty");
 
-    client->setName(name);
-    client->setContactPerson(contactPerson);
-    client->setPhone(phone);
-    client->setEmail(email);
+    // Build the complete replacement first. If validation or allocation fails,
+    // the stored client remains unchanged.
+    Client replacement = *client;
+    replacement.setName(name);
+    replacement.setContactPerson(contactPerson);
+    replacement.setPhone(phone);
+    replacement.setEmail(email);
+    *client = std::move(replacement);
 
     logger.log(LogLevel::INFO, std::format("Client updated: ID = {}", clientId));
 }
