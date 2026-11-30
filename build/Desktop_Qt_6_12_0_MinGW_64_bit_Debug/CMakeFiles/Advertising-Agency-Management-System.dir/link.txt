@@ -1,3 +1,0 @@
-C:\Qt\Tools\CMake_64\bin\cmake.exe -E rm -f CMakeFiles\Advertising-Agency-Management-System.dir/objects.a
-C:\Qt\Tools\mingw1510_64\bin\ar.exe qc CMakeFiles\Advertising-Agency-Management-System.dir/objects.a @CMakeFiles\Advertising-Agency-Management-System.dir\objects1.rsp
-C:\Qt\Tools\mingw1510_64\bin\g++.exe -g -mwindows -Wl,--whole-archive CMakeFiles\Advertising-Agency-Management-System.dir/objects.a -Wl,--no-whole-archive -o Advertising-Agency-Management-System.exe -Wl,--out-implib,libAdvertising-Agency-Management-System.dll.a -Wl,--major-image-version,0,--minor-image-version,0 @CMakeFiles\Advertising-Agency-Management-System.dir\linkLibs.rsp
