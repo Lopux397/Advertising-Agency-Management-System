@@ -7,13 +7,17 @@
 
 namespace ProjectPaths
 {
-inline bool hasProjectFiles(const std::filesystem::path& directory)
+inline bool isRegularFile(const std::filesystem::path& filePath)
 {
     std::error_code error;
-    const bool hasCMakeProject =
-        std::filesystem::is_regular_file(directory / "CMakeLists.txt", error) && !error &&
-        std::filesystem::is_regular_file(directory / "forms" / "mainwindow.ui", error) && !error;
-    return hasCMakeProject;
+    const bool isRegular = std::filesystem::is_regular_file(filePath, error);
+    return isRegular && !error;
+}
+
+inline bool hasProjectFiles(const std::filesystem::path& directory)
+{
+    return isRegularFile(directory / "CMakeLists.txt") &&
+           isRegularFile(directory / "forms" / "mainwindow.ui");
 }
 
 inline bool hasDataDirectory(const std::filesystem::path& directory)

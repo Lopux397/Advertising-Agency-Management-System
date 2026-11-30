@@ -50,10 +50,8 @@ void locateDataDirectory()
     const auto applicationDirectory = std::filesystem::path(
         QCoreApplication::applicationDirPath().toStdWString());
 
-    if (const auto projectRoot = ProjectPaths::findProjectRoot(currentDirectory, applicationDirectory))
-        std::filesystem::current_path(*projectRoot);
-    else
-        std::filesystem::current_path(applicationDirectory);
+    const auto projectRoot = ProjectPaths::findProjectRoot(currentDirectory, applicationDirectory);
+    std::filesystem::current_path(projectRoot.value_or(applicationDirectory));
 }
 } // namespace
 

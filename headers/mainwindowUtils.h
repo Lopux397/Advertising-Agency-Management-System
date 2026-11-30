@@ -107,7 +107,10 @@ class SortableTableWidgetItem final : public QTableWidgetItem
 public:
     using QTableWidgetItem::QTableWidgetItem;
 
-    bool operator<(const QTableWidgetItem& other) const override
+    // QTableWidget's sorting API is based on this virtual operator<; it cannot
+    // dispatch to C++20 operator<=>. Keep the required Qt override and suppress
+    // cpp:S6187 for this API-mandated comparison only.
+    bool operator<(const QTableWidgetItem& other) const override // NOSONAR
     {
         const QVariant left = data(TableSortRole);
         const QVariant right = other.data(TableSortRole);
@@ -122,11 +125,13 @@ public:
         const bool leftNumeric = leftType == QMetaType::Int || leftType == QMetaType::LongLong ||
                                  leftType == QMetaType::UInt || leftType == QMetaType::ULongLong ||
                                  leftType == QMetaType::Double || leftType == QMetaType::Float;
-        const bool rightNumeric = rightType == QMetaType::Int || rightType == QMetaType::LongLong ||
-                                  rightType == QMetaType::UInt || rightType == QMetaType::ULongLong ||
-                                  rightType == QMetaType::Double || rightType == QMetaType::Float;
-        if (leftNumeric && rightNumeric)
+        if (const bool rightNumeric = rightType == QMetaType::Int || rightType == QMetaType::LongLong ||
+                                     rightType == QMetaType::UInt || rightType == QMetaType::ULongLong ||
+                                     rightType == QMetaType::Double || rightType == QMetaType::Float;
+            leftNumeric && rightNumeric)
+        {
             return left.toDouble() < right.toDouble();
+        }
 
         return QString::localeAwareCompare(left.toString(), right.toString()) < 0;
     }
