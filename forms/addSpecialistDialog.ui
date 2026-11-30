@@ -1,0 +1,340 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>AddSpecialistDialog</class>
+ <widget class="QDialog" name="AddSpecialistDialog">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>460</width>
+    <height>400</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Новый специалист</string>
+  </property>
+  <property name="styleSheet">
+   <string notr="true">/* ========================================= */
+/*          ADD SPECIALIST DIALOG            */
+/* ========================================= */
+
+/* Основное окно */
+QDialog#AddSpecialistDialog {
+    background-color: #363b74;
+    border: 1px solid #8050A0;
+    border-radius: 12px;
+}
+
+/* ========================================= */
+/*                  ЗАГОЛОВОК                */
+/* ========================================= */
+
+QLabel#dialogTitleLabel {
+    background-color: transparent;
+    color: #FFFFFF;
+    border: none;
+    font-size: 18pt;
+    font-weight: bold;
+}
+
+/* Разделительная линия */
+QFrame#titleSeparator {
+    background-color: transparent;
+    border: none;
+    border-top: 1px solid #8050A0;
+    max-height: 1px;
+}
+
+/* ========================================= */
+/*                   ПОДПИСИ                 */
+/* ========================================= */
+
+QLabel#labelName,
+QLabel#labelSpecialization,
+QLabel#labelPhone,
+QLabel#labelEmail {
+    background-color: transparent;
+    color: #FFFFFF;
+    border: none;
+    font-size: 10pt;
+    font-weight: bold;
+}
+
+/* ========================================= */
+/*                 ПОЛЯ ВВОДА                */
+/* ========================================= */
+
+QLineEdit#specialistNameEdit,
+QLineEdit#phoneEdit,
+QLineEdit#emailEdit {
+    background-color: #41467e;
+    color: #FFFFFF;
+    border: 1px solid #8050A0;
+    border-radius: 7px;
+    padding: 7px 10px;
+    min-height: 22px;
+    font-size: 10pt;
+    selection-background-color: #ef4f91;
+    selection-color: #FFFFFF;
+}
+
+QLineEdit#specialistNameEdit:hover,
+QLineEdit#phoneEdit:hover,
+QLineEdit#emailEdit:hover {
+    border: 1px solid #a477bd;
+}
+
+QLineEdit#specialistNameEdit:focus,
+QLineEdit#phoneEdit:focus,
+QLineEdit#emailEdit:focus {
+    border: 1px solid #ef4f91;
+}
+
+/* ========================================= */
+/*          РАСКРЫТЫЙ СПИСОК                 */
+/* ========================================= */
+
+/* ========================================= */
+/*             ВЫПАДАЮЩИЙ СПИСОК             */
+/* ========================================= */
+
+QComboBox#specializationComboBox {
+    background-color: #41467e;
+    color: #FFFFFF;
+    border: 1px solid #8050A0;
+    border-radius: 7px;
+    padding: 7px 10px;
+    min-height: 24px;
+    font-size: 10pt;
+}
+
+QComboBox#specializationComboBox:hover {
+    border: 1px solid #a477bd;
+}
+
+QComboBox#specializationComboBox:focus {
+    border: 1px solid #ef4f91;
+}
+
+/* Кнопка раскрытия */
+QComboBox#specializationComboBox::drop-down {
+    border: none;
+    width: 28px;
+}
+
+/* Раскрытый список */
+QComboBox#specializationComboBox QAbstractItemView {
+    background-color: #41467e;
+    color: #FFFFFF;
+    border: 1px solid #8050A0;
+    outline: none;
+    selection-background-color: #ef4f91;
+    selection-color: #FFFFFF;
+}
+/* ========================================= */
+/*                ПАНЕЛЬ КНОПОК              */
+/* ========================================= */
+
+QWidget#buttonsPanel {
+    background-color: transparent;
+    border: none;
+}
+
+/* Кнопка отмены */
+QPushButton#cancelButton {
+    background-color: #673888;
+    color: #FFFFFF;
+    border: 1px solid #8050A0;
+    border-radius: 6px;
+    padding: 4px 12px;
+    min-height: 24px;
+    font-size: 9pt;
+}
+
+QPushButton#cancelButton:hover {
+    background-color: #8050A0;
+}
+
+QPushButton#cancelButton:pressed {
+    background-color: #4d1b7b;
+}
+
+/* Кнопка добавления */
+QPushButton#addButton {
+    background-color: #ef4f91;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 12px;
+    min-height: 24px;
+    font-size: 9pt;
+    font-weight: bold;
+}
+
+QPushButton#addButton:hover {
+    background-color: #d83f80;
+}
+
+QPushButton#addButton:pressed {
+    background-color: #b8326b;
+}</string>
+  </property>
+  <layout class="QVBoxLayout" name="verticalLayout">
+   <property name="spacing">
+    <number>6</number>
+   </property>
+   <property name="leftMargin">
+    <number>12</number>
+   </property>
+   <property name="topMargin">
+    <number>12</number>
+   </property>
+   <property name="rightMargin">
+    <number>12</number>
+   </property>
+   <property name="bottomMargin">
+    <number>12</number>
+   </property>
+   <item>
+    <widget class="QLabel" name="dialogTitleLabel">
+     <property name="text">
+      <string>Новый специалист</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="Line" name="titleSeparator">
+     <property name="orientation">
+      <enum>Qt::Orientation::Horizontal</enum>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="labelName">
+     <property name="text">
+      <string>Имя специалиста</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLineEdit" name="specialistNameEdit">
+     <property name="placeholderText">
+      <string>Введите имя</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="labelSpecialization">
+     <property name="text">
+      <string>Специализация</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QComboBox" name="specializationComboBox">
+     <property name="placeholderText">
+      <string>Выберите специализацию</string>
+     </property>
+     <item>
+      <property name="text">
+       <string>Выберите специализацию</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Дизайнер</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Маркетолог</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Копирайтер</string>
+      </property>
+     </item>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="labelPhone">
+     <property name="text">
+      <string>Телефон</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLineEdit" name="phoneEdit">
+     <property name="placeholderText">
+      <string>+375 ...</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="labelEmail">
+     <property name="text">
+      <string>Email</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLineEdit" name="emailEdit">
+     <property name="placeholderText">
+      <string>example@mail.com</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QWidget" name="buttonsPanel" native="true">
+     <layout class="QHBoxLayout" name="horizontalLayout">
+      <property name="spacing">
+       <number>8</number>
+      </property>
+      <property name="leftMargin">
+       <number>0</number>
+      </property>
+      <property name="topMargin">
+       <number>0</number>
+      </property>
+      <property name="rightMargin">
+       <number>0</number>
+      </property>
+      <property name="bottomMargin">
+       <number>0</number>
+      </property>
+      <item>
+       <spacer name="horizontalSpacer">
+        <property name="orientation">
+         <enum>Qt::Orientation::Horizontal</enum>
+        </property>
+        <property name="sizeHint" stdset="0">
+         <size>
+          <width>243</width>
+          <height>20</height>
+         </size>
+        </property>
+       </spacer>
+      </item>
+      <item>
+       <widget class="QPushButton" name="addButton">
+        <property name="text">
+         <string>Добавить</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QPushButton" name="cancelButton">
+        <property name="text">
+         <string>Отмена</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

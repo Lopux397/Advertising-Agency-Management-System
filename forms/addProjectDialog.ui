@@ -1,0 +1,831 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>AddProjectDialog</class>
+ <widget class="QDialog" name="AddProjectDialog">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>680</width>
+    <height>760</height>
+   </rect>
+  </property>
+  <property name="minimumSize">
+   <size>
+    <width>620</width>
+    <height>700</height>
+   </size>
+  </property>
+  <property name="windowTitle">
+   <string>Новый проект</string>
+  </property>
+  <property name="styleSheet">
+   <string notr="true">/* ========================================= */
+/*             ADD PROJECT DIALOG            */
+/* ========================================= */
+
+/* Основное окно */
+QDialog#AddProjectDialog {
+    background-color: #363b74;
+    color: #FFFFFF;
+    font-family: "Segoe UI";
+}
+
+/* ========================================= */
+/*                  ЗАГОЛОВОК                */
+/* ========================================= */
+
+QDialog#AddProjectDialog QLabel#dialogTitleLabel {
+    background-color: transparent;
+    color: #FFFFFF;
+    border: none;
+    font-family: "Segoe UI";
+    font-size: 18pt;
+    font-weight: bold;
+    padding: 2px 0px;
+}
+
+QFrame#titleSeparator {
+    background-color: transparent;
+    border: none;
+    border-top: 1px solid #8050A0;
+    max-height: 1px;
+}
+
+/* ========================================= */
+/*                   ПОДПИСИ                 */
+/* ========================================= */
+
+QDialog#AddProjectDialog QLabel {
+    background-color: transparent;
+    color: #FFFFFF;
+    border: none;
+    font-size: 10pt;
+}
+
+QLabel#labelProjectName,
+QLabel#labelProjectDescription,
+QLabel#labelCampaign,
+QLabel#labelStartDate,
+QLabel#labelPlannedEndDate,
+QLabel#labelProjectStatus,
+QLabel#servicesTitleLabel {
+    color: #FFFFFF;
+    font-size: 10pt;
+    font-weight: bold;
+}
+
+QLabel#servicesHintLabel {
+    color: #c79dd7;
+    font-size: 9pt;
+}
+
+QLabel#totalCostTitleLabel {
+    color: #FFFFFF;
+    font-size: 10pt;
+    font-weight: bold;
+}
+
+QLabel#totalCostValueLabel {
+    color: #FFFFFF;
+    font-size: 12pt;
+    font-weight: bold;
+}
+
+/* ========================================= */
+/*                 ПОЛЯ ВВОДА                */
+/* ========================================= */
+
+QLineEdit#projectNameEdit,
+QTextEdit#projectDescriptionEdit {
+    background-color: #41467e;
+    color: #FFFFFF;
+    border: 1px solid #8050A0;
+    border-radius: 7px;
+    padding: 7px 10px;
+    font-size: 10pt;
+    selection-background-color: #ef4f91;
+    selection-color: #FFFFFF;
+}
+
+QLineEdit#projectNameEdit {
+    min-height: 22px;
+}
+
+QTextEdit#projectDescriptionEdit {
+    min-height: 58px;
+}
+
+QLineEdit#projectNameEdit:hover,
+QTextEdit#projectDescriptionEdit:hover {
+    border: 1px solid #a477bd;
+}
+
+QLineEdit#projectNameEdit:focus,
+QTextEdit#projectDescriptionEdit:focus {
+    border: 1px solid #ef4f91;
+}
+
+/* ========================================= */
+/*              ВЫПАДАЮЩИЕ СПИСКИ            */
+/* ========================================= */
+
+QComboBox#campaignComboBox,
+QComboBox#projectStatusComboBox {
+    background-color: #41467e;
+    color: #FFFFFF;
+    border: 1px solid #8050A0;
+    border-radius: 7px;
+    padding: 7px 10px;
+    min-height: 24px;
+    font-size: 10pt;
+}
+
+QComboBox#campaignComboBox:hover,
+QComboBox#projectStatusComboBox:hover {
+    border: 1px solid #a477bd;
+}
+
+QComboBox#campaignComboBox:focus,
+QComboBox#projectStatusComboBox:focus {
+    border: 1px solid #ef4f91;
+}
+
+QComboBox::drop-down {
+    border: none;
+    width: 28px;
+}
+
+QComboBox QAbstractItemView {
+    background-color: #41467e;
+    color: #FFFFFF;
+    border: 1px solid #8050A0;
+    outline: none;
+    selection-background-color: #ef4f91;
+    selection-color: #FFFFFF;
+}
+
+/* ========================================= */
+/*                    ДАТЫ                   */
+/* ========================================= */
+
+QDateEdit#startDateEdit,
+QDateEdit#plannedEndDateEdit {
+    background-color: #41467e;
+    color: #FFFFFF;
+    border: 1px solid #8050A0;
+    border-radius: 7px;
+    padding: 6px 8px;
+    min-height: 24px;
+    font-size: 10pt;
+}
+
+QDateEdit#startDateEdit:hover,
+QDateEdit#plannedEndDateEdit:hover {
+    border: 1px solid #a477bd;
+}
+
+QDateEdit#startDateEdit:focus,
+QDateEdit#plannedEndDateEdit:focus {
+    border: 1px solid #ef4f91;
+}
+
+QDateEdit::drop-down {
+    border: none;
+    width: 25px;
+}
+
+/* Календарь */
+QCalendarWidget QWidget {
+    background-color: #363b74;
+    color: #FFFFFF;
+}
+
+QCalendarWidget QToolButton {
+    background-color: #673888;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 5px;
+    padding: 5px;
+}
+
+QCalendarWidget QToolButton:hover {
+    background-color: #8050A0;
+}
+
+QCalendarWidget QAbstractItemView {
+    background-color: #41467e;
+    color: #FFFFFF;
+    selection-background-color: #ef4f91;
+    selection-color: #FFFFFF;
+}
+
+/* ========================================= */
+/*                ТАБЛИЦА УСЛУГ              */
+/* ========================================= */
+
+QWidget#servicesPanel,
+QWidget#projectDatesPanel,
+QWidget#serviceActionsPanel,
+QWidget#totalCostPanel,
+QWidget#buttonsPanel {
+    background-color: transparent;
+    border: none;
+}
+
+QTableWidget#projectServicesTable {
+    background-color: #363b74;
+    alternate-background-color: #41467e;
+    color: #FFFFFF;
+    gridline-color: #673888;
+    border: 1px solid #8050A0;
+    border-radius: 8px;
+    selection-background-color: #ef4f91;
+    selection-color: #FFFFFF;
+    font-size: 9pt;
+}
+
+QTableWidget#projectServicesTable::item {
+    padding: 6px;
+    border-bottom: 1px solid #673888;
+}
+
+QTableWidget#projectServicesTable::item:selected {
+    background-color: #ef4f91;
+    color: #FFFFFF;
+}
+
+QTableWidget#projectServicesTable QHeaderView::section {
+    background-color: #4d1b7b;
+    color: #FFFFFF;
+    padding: 8px 6px;
+    border: none;
+    border-right: 1px solid #8050A0;
+    border-bottom: 1px solid #8050A0;
+    font-size: 9pt;
+    font-weight: bold;
+}
+
+QTableWidget#projectServicesTable QHeaderView {
+    background-color: #4d1b7b;
+    border: none;
+}
+
+/* ========================================= */
+/*                КНОПКИ УСЛУГ               */
+/* ========================================= */
+
+QPushButton#addServiceButton {
+    background-color: #ef4f91;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 10px;
+    min-height: 25px;
+    font-size: 9pt;
+    font-weight: bold;
+}
+
+QPushButton#addServiceButton:hover {
+    background-color: #d83f80;
+}
+
+QPushButton#addServiceButton:pressed {
+    background-color: #b8326b;
+}
+
+QPushButton#editServiceButton,
+QPushButton#removeServiceButton {
+    background-color: #673888;
+    color: #FFFFFF;
+    border: 1px solid #8050A0;
+    border-radius: 6px;
+    padding: 4px 10px;
+    min-height: 25px;
+    font-size: 9pt;
+}
+
+QPushButton#editServiceButton:hover,
+QPushButton#removeServiceButton:hover {
+    background-color: #8050A0;
+    border: 1px solid #a477bd;
+}
+
+QPushButton#editServiceButton:pressed,
+QPushButton#removeServiceButton:pressed {
+    background-color: #4d1b7b;
+}
+
+/* ========================================= */
+/*                ОСНОВНЫЕ КНОПКИ            */
+/* ========================================= */
+
+QPushButton#addButton {
+    background-color: #ef4f91;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 12px;
+    min-width: 70px;
+    min-height: 27px;
+    font-size: 9pt;
+    font-weight: bold;
+}
+
+QPushButton#addButton:hover {
+    background-color: #d83f80;
+}
+
+QPushButton#addButton:pressed {
+    background-color: #b8326b;
+}
+
+QPushButton#cancelButton {
+    background-color: #673888;
+    color: #FFFFFF;
+    border: 1px solid #8050A0;
+    border-radius: 6px;
+    padding: 4px 12px;
+    min-width: 70px;
+    min-height: 27px;
+    font-size: 9pt;
+}
+
+QPushButton#cancelButton:hover {
+    background-color: #8050A0;
+    border: 1px solid #a477bd;
+}
+
+QPushButton#cancelButton:pressed {
+    background-color: #4d1b7b;
+}
+</string>
+  </property>
+  <layout class="QVBoxLayout" name="verticalLayout">
+   <property name="spacing">
+    <number>6</number>
+   </property>
+   <property name="leftMargin">
+    <number>12</number>
+   </property>
+   <property name="topMargin">
+    <number>12</number>
+   </property>
+   <property name="rightMargin">
+    <number>12</number>
+   </property>
+   <property name="bottomMargin">
+    <number>12</number>
+   </property>
+   <item>
+    <widget class="QLabel" name="dialogTitleLabel">
+     <property name="sizePolicy">
+      <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+       <horstretch>0</horstretch>
+       <verstretch>0</verstretch>
+      </sizepolicy>
+     </property>
+     <property name="font">
+      <font>
+       <pointsize>18</pointsize>
+       <bold>true</bold>
+      </font>
+     </property>
+     <property name="text">
+      <string>Новый проект</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="Line" name="titleSeparator">
+     <property name="frameShadow">
+      <enum>QFrame::Shadow::Plain</enum>
+     </property>
+     <property name="orientation">
+      <enum>Qt::Orientation::Horizontal</enum>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="labelProjectName">
+     <property name="text">
+      <string>Название проекта</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLineEdit" name="projectNameEdit">
+     <property name="placeholderText">
+      <string>Введите название проекта</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="labelProjectDescription">
+     <property name="text">
+      <string>Описание проекта</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QTextEdit" name="projectDescriptionEdit">
+     <property name="minimumSize">
+      <size>
+       <width>0</width>
+       <height>58</height>
+      </size>
+     </property>
+     <property name="maximumSize">
+      <size>
+       <width>16777215</width>
+       <height>78</height>
+      </size>
+     </property>
+     <property name="placeholderText">
+      <string>Введите описание проекта...</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="labelCampaign">
+     <property name="text">
+      <string>Рекламная кампания</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QComboBox" name="campaignComboBox">
+     <property name="placeholderText">
+      <string>Выберите рекламную кампанию</string>
+     </property>
+     <item>
+      <property name="text">
+       <string>Выберите рекламную кампанию</string>
+      </property>
+     </item>
+    </widget>
+   </item>
+   <item>
+    <widget class="QWidget" name="projectDatesPanel" native="true">
+     <layout class="QHBoxLayout" name="datesLayout">
+      <property name="spacing">
+       <number>10</number>
+      </property>
+      <property name="leftMargin">
+       <number>0</number>
+      </property>
+      <property name="topMargin">
+       <number>0</number>
+      </property>
+      <property name="rightMargin">
+       <number>0</number>
+      </property>
+      <property name="bottomMargin">
+       <number>0</number>
+      </property>
+      <item>
+       <layout class="QVBoxLayout" name="startDateLayout">
+        <property name="spacing">
+         <number>4</number>
+        </property>
+        <item>
+         <widget class="QLabel" name="labelStartDate">
+          <property name="text">
+           <string>Дата начала</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QDateEdit" name="startDateEdit">
+          <property name="calendarPopup">
+           <bool>true</bool>
+          </property>
+          <property name="displayFormat">
+           <string>dd.MM.yyyy</string>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </item>
+      <item>
+       <layout class="QVBoxLayout" name="plannedEndDateLayout">
+        <property name="spacing">
+         <number>4</number>
+        </property>
+        <item>
+         <widget class="QLabel" name="labelPlannedEndDate">
+          <property name="text">
+           <string>Планируемое завершение</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QDateEdit" name="plannedEndDateEdit">
+          <property name="calendarPopup">
+           <bool>true</bool>
+          </property>
+          <property name="displayFormat">
+           <string>dd.MM.yyyy</string>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="labelProjectStatus">
+     <property name="text">
+      <string>Статус проекта</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QComboBox" name="projectStatusComboBox">
+     <item>
+      <property name="text">
+       <string>Запланирован</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>В процессе</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Приостановлен</string>
+      </property>
+     </item>
+    </widget>
+   </item>
+   <item>
+    <widget class="QWidget" name="servicesPanel" native="true">
+     <layout class="QVBoxLayout" name="servicesLayout">
+      <property name="spacing">
+       <number>6</number>
+      </property>
+      <property name="leftMargin">
+       <number>0</number>
+      </property>
+      <property name="topMargin">
+       <number>2</number>
+      </property>
+      <property name="rightMargin">
+       <number>0</number>
+      </property>
+      <property name="bottomMargin">
+       <number>0</number>
+      </property>
+      <item>
+       <widget class="QLabel" name="servicesTitleLabel">
+        <property name="text">
+         <string>Услуги проекта</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QLabel" name="servicesHintLabel">
+        <property name="text">
+         <string>Добавьте услуги проекта и назначьте специалистов для каждой услуги</string>
+        </property>
+        <property name="wordWrap">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QTableWidget" name="projectServicesTable">
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>130</height>
+         </size>
+        </property>
+        <property name="maximumSize">
+         <size>
+          <width>16777215</width>
+          <height>190</height>
+         </size>
+        </property>
+        <property name="editTriggers">
+         <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
+        </property>
+        <property name="alternatingRowColors">
+         <bool>true</bool>
+        </property>
+        <property name="selectionMode">
+         <enum>QAbstractItemView::SelectionMode::SingleSelection</enum>
+        </property>
+        <property name="selectionBehavior">
+         <enum>QAbstractItemView::SelectionBehavior::SelectRows</enum>
+        </property>
+        <property name="showGrid">
+         <bool>false</bool>
+        </property>
+        <property name="rowCount">
+         <number>0</number>
+        </property>
+        <property name="columnCount">
+         <number>4</number>
+        </property>
+        <attribute name="horizontalHeaderVisible">
+         <bool>true</bool>
+        </attribute>
+        <attribute name="horizontalHeaderStretchLastSection">
+         <bool>true</bool>
+        </attribute>
+        <attribute name="verticalHeaderVisible">
+         <bool>false</bool>
+        </attribute>
+        <column>
+         <property name="text">
+          <string>Тип услуги</string>
+         </property>
+        </column>
+        <column>
+         <property name="text">
+          <string>Название</string>
+         </property>
+        </column>
+        <column>
+         <property name="text">
+          <string>Специалисты</string>
+         </property>
+        </column>
+        <column>
+         <property name="text">
+          <string>Стоимость, BYN</string>
+         </property>
+        </column>
+       </widget>
+      </item>
+      <item>
+       <widget class="QWidget" name="serviceActionsPanel" native="true">
+        <layout class="QHBoxLayout" name="serviceActionsLayout">
+         <property name="spacing">
+          <number>8</number>
+         </property>
+         <property name="leftMargin">
+          <number>0</number>
+         </property>
+         <property name="topMargin">
+          <number>0</number>
+         </property>
+         <property name="rightMargin">
+          <number>0</number>
+         </property>
+         <property name="bottomMargin">
+          <number>0</number>
+         </property>
+         <item>
+          <widget class="QPushButton" name="addServiceButton">
+           <property name="text">
+            <string>+ Добавить услугу</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="editServiceButton">
+           <property name="text">
+            <string>Изменить</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="removeServiceButton">
+           <property name="text">
+            <string>Удалить</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <spacer name="serviceActionsSpacer">
+           <property name="orientation">
+            <enum>Qt::Orientation::Horizontal</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size>
+             <width>40</width>
+             <height>20</height>
+            </size>
+           </property>
+          </spacer>
+         </item>
+        </layout>
+       </widget>
+      </item>
+      <item>
+       <widget class="QWidget" name="totalCostPanel" native="true">
+        <layout class="QHBoxLayout" name="totalCostLayout">
+         <property name="spacing">
+          <number>6</number>
+         </property>
+         <property name="leftMargin">
+          <number>0</number>
+         </property>
+         <property name="topMargin">
+          <number>2</number>
+         </property>
+         <property name="rightMargin">
+          <number>0</number>
+         </property>
+         <property name="bottomMargin">
+          <number>0</number>
+         </property>
+         <item>
+          <widget class="QLabel" name="totalCostTitleLabel">
+           <property name="text">
+            <string>Общая стоимость проекта:</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <spacer name="totalCostSpacer">
+           <property name="orientation">
+            <enum>Qt::Orientation::Horizontal</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size>
+             <width>40</width>
+             <height>20</height>
+            </size>
+           </property>
+          </spacer>
+         </item>
+         <item>
+          <widget class="QLabel" name="totalCostValueLabel">
+           <property name="text">
+            <string>0,00 BYN</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignVCenter</set>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QWidget" name="buttonsPanel" native="true">
+     <property name="sizePolicy">
+      <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+       <horstretch>0</horstretch>
+       <verstretch>0</verstretch>
+      </sizepolicy>
+     </property>
+     <layout class="QHBoxLayout" name="buttonsLayout">
+      <property name="spacing">
+       <number>8</number>
+      </property>
+      <property name="leftMargin">
+       <number>0</number>
+      </property>
+      <property name="topMargin">
+       <number>4</number>
+      </property>
+      <property name="rightMargin">
+       <number>0</number>
+      </property>
+      <property name="bottomMargin">
+       <number>0</number>
+      </property>
+      <item>
+       <spacer name="buttonsSpacer">
+        <property name="orientation">
+         <enum>Qt::Orientation::Horizontal</enum>
+        </property>
+        <property name="sizeHint" stdset="0">
+         <size>
+          <width>40</width>
+          <height>20</height>
+         </size>
+        </property>
+       </spacer>
+      </item>
+      <item>
+       <widget class="QPushButton" name="addButton">
+        <property name="text">
+         <string>Добавить</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QPushButton" name="cancelButton">
+        <property name="text">
+         <string>Отмена</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

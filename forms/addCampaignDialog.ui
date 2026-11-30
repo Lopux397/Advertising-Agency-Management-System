@@ -1,0 +1,502 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>AddCampaignDialog</class>
+ <widget class="QDialog" name="AddCampaignDialog">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>460</width>
+    <height>568</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Новая рекламная кампания</string>
+  </property>
+  <property name="styleSheet">
+   <string notr="true">
+/* ========================================= */
+/*           ADD CAMPAIGN DIALOG             */
+/* ========================================= */
+
+/* Основное окно */
+QDialog#AddCampaignDialog {
+    background-color: #363b74;
+    color: #FFFFFF;
+    font-family: &quot;Segoe UI&quot;;
+}
+
+/* ========================================= */
+/*                  ЗАГОЛОВОК                */
+/* ========================================= */
+
+QDialog#AddCampaignDialog QLabel#dialogTitleLabel {
+    background-color: transparent;
+    color: #FFFFFF;
+    border: none;
+    font-size: 17pt;
+    font-weight: bold;
+    padding: 2px 0px;
+}
+
+/* Разделительная линия */
+QFrame#titleSeparator {
+    background-color: transparent;
+    border: none;
+    border-top: 1px solid #8050A0;
+    max-height: 1px;
+}
+
+/* ========================================= */
+/*                   ПОДПИСИ                 */
+/* ========================================= */
+
+QDialog#AddCampaignDialog QLabel {
+    background-color: transparent;
+    color: #FFFFFF;
+    border: none;
+    font-size: 10pt;
+}
+
+/* Подписи полей */
+QLabel#labelCampaignName,
+QLabel#labelDescription,
+QLabel#labelClient,
+QLabel#labelStartDate,
+QLabel#labelEndDate,
+QLabel#labelStatus,
+QLabel#labelBudget {
+    color: #FFFFFF;
+    font-size: 10pt;
+    font-weight: bold;
+}
+
+/* ========================================= */
+/*               ПОЛЯ ВВОДА                  */
+/* ========================================= */
+
+QLineEdit#campaignNameEdit,
+QTextEdit#campaignDescriptionEdit {
+    background-color: #41467e;
+    color: #FFFFFF;
+    border: 1px solid #8050A0;
+    border-radius: 7px;
+    padding: 7px 10px;
+    font-size: 10pt;
+    selection-background-color: #ef4f91;
+    selection-color: #FFFFFF;
+}
+
+QLineEdit#campaignNameEdit {
+    min-height: 22px;
+}
+
+QTextEdit#campaignDescriptionEdit {
+    min-height: 48px;
+}
+
+/* Наведение */
+QLineEdit#campaignNameEdit:hover,
+QTextEdit#campaignDescriptionEdit:hover {
+    border: 1px solid #a477bd;
+}
+
+/* Фокус */
+QLineEdit#campaignNameEdit:focus,
+QTextEdit#campaignDescriptionEdit:focus {
+    border: 1px solid #ef4f91;
+}
+
+/* ========================================= */
+/*              ВЫПАДАЮЩИЕ СПИСКИ            */
+/* ========================================= */
+
+QComboBox#clientComboBox,
+QComboBox#campaignStatusComboBox {
+    background-color: #41467e;
+    color: #FFFFFF;
+    border: 1px solid #8050A0;
+    border-radius: 7px;
+    padding: 7px 10px;
+    min-height: 24px;
+    font-size: 10pt;
+}
+
+QComboBox#clientComboBox:hover,
+QComboBox#campaignStatusComboBox:hover {
+    border: 1px solid #a477bd;
+}
+
+QComboBox#clientComboBox:focus,
+QComboBox#campaignStatusComboBox:focus {
+    border: 1px solid #ef4f91;
+}
+
+QComboBox::drop-down {
+    border: none;
+    width: 28px;
+}
+
+QComboBox QAbstractItemView {
+    background-color: #41467e;
+    color: #FFFFFF;
+    border: 1px solid #8050A0;
+    outline: none;
+    selection-background-color: #ef4f91;
+    selection-color: #FFFFFF;
+}
+
+/* ========================================= */
+/*                    ДАТЫ                   */
+/* ========================================= */
+
+QDateEdit#startDateEdit,
+QDateEdit#endDateEdit {
+    background-color: #41467e;
+    color: #FFFFFF;
+    border: 1px solid #8050A0;
+    border-radius: 7px;
+    padding: 6px 8px;
+    min-height: 24px;
+    font-size: 10pt;
+}
+
+QDateEdit#startDateEdit:hover,
+QDateEdit#endDateEdit:hover {
+    border: 1px solid #a477bd;
+}
+
+QDateEdit#startDateEdit:focus,
+QDateEdit#endDateEdit:focus {
+    border: 1px solid #ef4f91;
+}
+
+QDateEdit::drop-down {
+    border: none;
+    width: 25px;
+}
+
+/* Календарь */
+QCalendarWidget QWidget {
+    background-color: #363b74;
+    color: #FFFFFF;
+}
+
+QCalendarWidget QToolButton {
+    background-color: #673888;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 5px;
+    padding: 5px;
+}
+
+QCalendarWidget QToolButton:hover {
+    background-color: #8050A0;
+}
+
+QCalendarWidget QAbstractItemView {
+    background-color: #41467e;
+    color: #FFFFFF;
+    selection-background-color: #ef4f91;
+    selection-color: #FFFFFF;
+}
+
+/* ========================================= */
+/*                   БЮДЖЕТ                  */
+/* ========================================= */
+
+QDoubleSpinBox#campaignBudgetSpinBox {
+    background-color: #41467e;
+    color: #FFFFFF;
+    border: 1px solid #8050A0;
+    border-radius: 7px;
+    padding: 6px 8px;
+    min-height: 24px;
+    font-size: 10pt;
+}
+
+QDoubleSpinBox#campaignBudgetSpinBox:hover {
+    border: 1px solid #a477bd;
+}
+
+QDoubleSpinBox#campaignBudgetSpinBox:focus {
+    border: 1px solid #ef4f91;
+}
+
+QDoubleSpinBox::up-button,
+QDoubleSpinBox::down-button {
+    background-color: #673888;
+    border: none;
+    width: 18px;
+}
+
+QDoubleSpinBox::up-button:hover,
+QDoubleSpinBox::down-button:hover {
+    background-color: #8050A0;
+}
+
+/* ========================================= */
+/*               ПАНЕЛЬ КНОПОК               */
+/* ========================================= */
+
+QWidget#buttonsPanel {
+    background-color: transparent;
+    border: none;
+}
+
+/* Кнопка добавления */
+QPushButton#addButton {
+    background-color: #ef4f91;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 12px;
+    min-width: 70px;
+    min-height: 24px;
+    font-size: 9pt;
+    font-weight: bold;
+}
+
+QPushButton#addButton:hover {
+    background-color: #d83f80;
+}
+
+QPushButton#addButton:pressed {
+    background-color: #b8326b;
+}
+
+/* Кнопка отмены */
+QPushButton#cancelButton {
+    background-color: #673888;
+    color: #FFFFFF;
+    border: 1px solid #8050A0;
+    border-radius: 6px;
+    padding: 4px 12px;
+    min-width: 70px;
+    min-height: 24px;
+    font-size: 9pt;
+}
+
+QPushButton#cancelButton:hover {
+    background-color: #8050A0;
+    border: 1px solid #a477bd;
+}
+
+QPushButton#cancelButton:pressed {
+    background-color: #4d1b7b;
+}
+</string>
+  </property>
+  <layout class="QGridLayout" name="gridLayout">
+   <property name="leftMargin">
+    <number>12</number>
+   </property>
+   <property name="topMargin">
+    <number>12</number>
+   </property>
+   <property name="rightMargin">
+    <number>12</number>
+   </property>
+   <property name="bottomMargin">
+    <number>12</number>
+   </property>
+   <property name="horizontalSpacing">
+    <number>6</number>
+   </property>
+   <item row="7" column="0" colspan="2">
+    <widget class="QComboBox" name="clientComboBox">
+     <property name="placeholderText">
+      <string>Выберите клиента</string>
+     </property>
+    </widget>
+   </item>
+   <item row="9" column="1">
+    <widget class="QDateEdit" name="endDateEdit">
+     <property name="calendarPopup">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item row="13" column="0" colspan="2">
+    <widget class="QDoubleSpinBox" name="campaignBudgetSpinBox">
+     <property name="suffix">
+      <string>BYN</string>
+     </property>
+     <property name="maximum">
+      <double>999999999.990000009536743</double>
+     </property>
+     <property name="singleStep">
+      <double>100.000000000000000</double>
+     </property>
+    </widget>
+   </item>
+   <item row="2" column="0">
+    <widget class="QLabel" name="labelCampaignName">
+     <property name="text">
+      <string>Название кампании</string>
+     </property>
+    </widget>
+   </item>
+   <item row="9" column="0">
+    <widget class="QDateEdit" name="startDateEdit">
+     <property name="calendarPopup">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item row="10" column="0">
+    <widget class="QLabel" name="labelStatus">
+     <property name="text">
+      <string>Статус кампании</string>
+     </property>
+    </widget>
+   </item>
+   <item row="6" column="0">
+    <widget class="QLabel" name="labelClient">
+     <property name="text">
+      <string>Клиент</string>
+     </property>
+    </widget>
+   </item>
+   <item row="8" column="0">
+    <widget class="QLabel" name="labelStartDate">
+     <property name="text">
+      <string>Дата начала</string>
+     </property>
+    </widget>
+   </item>
+   <item row="12" column="0">
+    <widget class="QLabel" name="labelBudget">
+     <property name="text">
+      <string>Бюджет кампании</string>
+     </property>
+    </widget>
+   </item>
+   <item row="4" column="0">
+    <widget class="QLabel" name="labelDescription">
+     <property name="text">
+      <string>Описание</string>
+     </property>
+    </widget>
+   </item>
+   <item row="1" column="0" colspan="2">
+    <widget class="Line" name="titleSeparator">
+     <property name="orientation">
+      <enum>Qt::Orientation::Horizontal</enum>
+     </property>
+    </widget>
+   </item>
+   <item row="8" column="1">
+    <widget class="QLabel" name="labelEndDate">
+     <property name="text">
+      <string>Дата завершения</string>
+     </property>
+    </widget>
+   </item>
+   <item row="14" column="0" colspan="2">
+    <widget class="QWidget" name="buttonsPanel" native="true">
+     <layout class="QHBoxLayout" name="horizontalLayout">
+      <property name="spacing">
+       <number>8</number>
+      </property>
+      <property name="leftMargin">
+       <number>0</number>
+      </property>
+      <property name="topMargin">
+       <number>0</number>
+      </property>
+      <property name="rightMargin">
+       <number>0</number>
+      </property>
+      <property name="bottomMargin">
+       <number>0</number>
+      </property>
+      <item>
+       <spacer name="horizontalSpacer">
+        <property name="orientation">
+         <enum>Qt::Orientation::Horizontal</enum>
+        </property>
+        <property name="sizeHint" stdset="0">
+         <size>
+          <width>226</width>
+          <height>20</height>
+         </size>
+        </property>
+       </spacer>
+      </item>
+      <item>
+       <widget class="QPushButton" name="addButton">
+        <property name="text">
+         <string>Добавить</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QPushButton" name="cancelButton">
+        <property name="text">
+         <string>Отмена</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item row="11" column="0" colspan="2">
+    <widget class="QComboBox" name="campaignStatusComboBox">
+     <item>
+      <property name="text">
+       <string>Запланирована</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Активна</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Завершена</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Приостановлена</string>
+      </property>
+     </item>
+    </widget>
+   </item>
+   <item row="3" column="0" colspan="2">
+    <widget class="QLineEdit" name="campaignNameEdit">
+     <property name="placeholderText">
+      <string>Введите название кампании</string>
+     </property>
+    </widget>
+   </item>
+   <item row="5" column="0" colspan="2">
+    <widget class="QTextEdit" name="campaignDescriptionEdit">
+     <property name="documentTitle">
+      <string/>
+     </property>
+     <property name="placeholderText">
+      <string>Введите описание кампании...</string>
+     </property>
+    </widget>
+   </item>
+   <item row="0" column="0" colspan="2">
+    <widget class="QLabel" name="dialogTitleLabel">
+     <property name="font">
+      <font>
+       <pointsize>17</pointsize>
+       <bold>true</bold>
+      </font>
+     </property>
+     <property name="text">
+      <string>Новая рекламная кампания</string>
+     </property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

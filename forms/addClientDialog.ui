@@ -291,16 +291,16 @@ QFrame#titleSeparator {
        </spacer>
       </item>
       <item>
-       <widget class="QPushButton" name="cancelButton">
+       <widget class="QPushButton" name="addButton">
         <property name="text">
-         <string>Отмена</string>
+         <string>Добавить</string>
         </property>
        </widget>
       </item>
       <item>
-       <widget class="QPushButton" name="addButton">
+       <widget class="QPushButton" name="cancelButton">
         <property name="text">
-         <string>Добавить</string>
+         <string>Отмена</string>
         </property>
        </widget>
       </item>
