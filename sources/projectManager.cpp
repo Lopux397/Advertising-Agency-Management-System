@@ -29,7 +29,7 @@ int ProjectManager::addProject(Project project)
     if (!projects.add(std::move(project)))
         throw DuplicateEntityException("Project already exists");
 
-    logger.log(LogLevel::INFO, std::format("Project created: ID = {}", projectId));
+    logger.log(LogLevel::Info, std::format("Project created: ID = {}", projectId));
     return projectId;
 }
 
@@ -42,7 +42,7 @@ void ProjectManager::updateProject(int projectId, std::string_view name, std::st
 
     project->setDetails(name, description);
 
-    logger.log(LogLevel::INFO, std::format("Project updated: ID = {}", projectId));
+    logger.log(LogLevel::Info, std::format("Project updated: ID = {}", projectId));
 }
 
 void ProjectManager::replaceProject(Project replacement)
@@ -79,7 +79,7 @@ void ProjectManager::replaceProject(Project replacement)
     if (!projects.replaceById(projectId, std::move(replacement)))
         throw EntityNotFoundException("Project not found");
 
-    logger.log(LogLevel::INFO, std::format("Project updated transactionally: ID = {}", projectId));
+    logger.log(LogLevel::Info, std::format("Project updated transactionally: ID = {}", projectId));
 }
 
 void ProjectManager::removeProject(int projectId)
@@ -88,7 +88,7 @@ void ProjectManager::removeProject(int projectId)
         throw EntityNotFoundException("Project not found");
 
     projects.removeById(projectId);
-    logger.log(LogLevel::INFO, std::format("Project removed: ID = {}", projectId));
+    logger.log(LogLevel::Info, std::format("Project removed: ID = {}", projectId));
 }
 
 const Project* ProjectManager::findProjectById(int projectId) const
@@ -111,7 +111,7 @@ void ProjectManager::setProjectStatus(int projectId, ProjectStatus status)
         throw ValidationException("Completed project must have an actual end date");
 
     project->setStatus(status);
-    logger.log(LogLevel::INFO, std::format("Project status changed: ID = {}", projectId));
+    logger.log(LogLevel::Info, std::format("Project status changed: ID = {}", projectId));
 }
 
 void ProjectManager::setProjectPeriod(int projectId, const Date& startDate, const Date& plannedEndDate)
@@ -136,7 +136,7 @@ void ProjectManager::setProjectPeriod(int projectId, const Date& startDate, cons
         project->setPlannedEndDate(plannedEndDate);
     }
 
-    logger.log(LogLevel::INFO, std::format("Project period changed: ID = {}", projectId));
+    logger.log(LogLevel::Info, std::format("Project period changed: ID = {}", projectId));
 }
 
 void ProjectManager::setProjectActualEndDate(int projectId, std::optional<Date> actualEndDate)
@@ -149,7 +149,7 @@ void ProjectManager::setProjectActualEndDate(int projectId, std::optional<Date> 
         throw ValidationException("Completed project must have an actual end date");
 
     project->setActualEndDate(std::move(actualEndDate));
-    logger.log(LogLevel::INFO, std::format("Project actual end date changed: ID = {}", projectId));
+    logger.log(LogLevel::Info, std::format("Project actual end date changed: ID = {}", projectId));
 }
 
 double ProjectManager::calculateProjectCost(int projectId) const
@@ -185,7 +185,7 @@ void ProjectManager::sortProjectsByDeadline()
         return first.getPlannedEndDate() < second.getPlannedEndDate();
     });
 
-    logger.log(LogLevel::INFO, "Projects sorted by planned end date");
+    logger.log(LogLevel::Info, "Projects sorted by planned end date");
 }
 
 void ProjectManager::addService(int projectId, ServicePtr service)
@@ -212,7 +212,7 @@ void ProjectManager::addService(int projectId, ServicePtr service)
     }
 
     project->addService(std::move(service));
-    logger.log(LogLevel::INFO, std::format("Service added: project ID = {}, service ID = {}", projectId, serviceId));
+    logger.log(LogLevel::Info, std::format("Service added: project ID = {}, service ID = {}", projectId, serviceId));
 }
 
 void ProjectManager::updateService(int projectId, ServicePtr service)
@@ -243,7 +243,7 @@ void ProjectManager::updateService(int projectId, ServicePtr service)
     if (!project->replaceService(std::move(service)))
         throw EntityNotFoundException("Service not found");
 
-    logger.log(LogLevel::INFO, std::format("Service updated: project ID = {}, service ID = {}", projectId, serviceId));
+    logger.log(LogLevel::Info, std::format("Service updated: project ID = {}, service ID = {}", projectId, serviceId));
 }
 
 void ProjectManager::removeService(int projectId, int serviceId)
@@ -255,7 +255,7 @@ void ProjectManager::removeService(int projectId, int serviceId)
     if (!project->removeService(serviceId))
         throw EntityNotFoundException("Service not found");
 
-    logger.log(LogLevel::INFO, std::format("Service removed: project ID = {}, service ID = {}", projectId, serviceId));
+    logger.log(LogLevel::Info, std::format("Service removed: project ID = {}, service ID = {}", projectId, serviceId));
 }
 
 const Service* ProjectManager::findServiceById(int projectId, int serviceId) const
@@ -290,7 +290,7 @@ void ProjectManager::assignSpecialist(int projectId, int serviceId, int speciali
     if (!service->assignSpecialist(specialistId))
         throw DuplicateEntityException("Specialist is already assigned to this service");
 
-    logger.log(LogLevel::INFO, std::format("Specialist assigned: project ID = {}, service ID = {}, specialist ID = {}", projectId, serviceId, specialistId));
+    logger.log(LogLevel::Info, std::format("Specialist assigned: project ID = {}, service ID = {}, specialist ID = {}", projectId, serviceId, specialistId));
 }
 
 void ProjectManager::removeSpecialistFromService(int projectId, int serviceId, int specialistId)
@@ -307,7 +307,7 @@ void ProjectManager::removeSpecialistFromService(int projectId, int serviceId, i
     if (!service->removeSpecialist(specialistId))
         throw EntityNotFoundException("Specialist is not assigned to this service");
 
-    logger.log(LogLevel::INFO, std::format("Specialist removed from service: project ID = {}, service ID = {}, specialist ID = {}", projectId, serviceId, specialistId));
+    logger.log(LogLevel::Info, std::format("Specialist removed from service: project ID = {}, service ID = {}, specialist ID = {}", projectId, serviceId, specialistId));
 }
 
 double ProjectManager::calculateServiceCost(int projectId, int serviceId) const
@@ -327,9 +327,9 @@ std::vector<std::string> ProjectManager::checkProjectReadiness(int projectId)
     std::vector<std::string> issues = readinessChecker.getIssues();
 
     if (issues.empty())
-        logger.log(LogLevel::INFO, std::format("Project readiness check passed: ID = {}", projectId));
+        logger.log(LogLevel::Info, std::format("Project readiness check passed: ID = {}", projectId));
     else
-        logger.log(LogLevel::WARNING, std::format("Project readiness check found {} issues: ID = {}", issues.size(), projectId));
+        logger.log(LogLevel::Warning, std::format("Project readiness check found {} issues: ID = {}", issues.size(), projectId));
 
     return issues;
 }

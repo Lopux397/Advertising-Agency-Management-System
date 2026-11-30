@@ -8,6 +8,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QTableWidget>
+#include <utility>
 
 using namespace MainWindowUtils;
 void MainWindow::refreshSpecialists(const QString& filter)
@@ -58,7 +59,7 @@ void MainWindow::addOrEditSpecialist(bool edit)
         form.specialistNameEdit->setText(fromUtf8(existing->getName()));
         form.phoneEdit->setText(fromUtf8(existing->getPhone()));
         form.emailEdit->setText(fromUtf8(existing->getEmail()));
-        form.specializationComboBox->setCurrentIndex(static_cast<int>(existing->getSpecialization()));
+        form.specializationComboBox->setCurrentIndex(std::to_underlying(existing->getSpecialization()));
     }
 
     connect(form.cancelButton, &QPushButton::clicked, &dialog, &QDialog::reject);
@@ -78,7 +79,7 @@ void MainWindow::addOrEditSpecialist(bool edit)
     if (dialog.exec() != QDialog::Accepted)
         return;
 
-    try
+    runSafely(QStringLiteral("Специалисты"), [this, edit, id, &form]
     {
         const auto name = toStdString(form.specialistNameEdit->text());
         const auto phone = toStdString(form.phoneEdit->text());
@@ -90,15 +91,7 @@ void MainWindow::addOrEditSpecialist(bool edit)
             agency.getSpecialistManager().addSpecialist(name, type, phone, email);
         saveData();
         refreshAll();
-    }
-    catch (const std::exception& error)
-    {
-        reportException(this, QStringLiteral("Специалисты"), error);
-    }
-    catch (...)
-    {
-        reportUnknownException(this, QStringLiteral("Специалисты"));
-    }
+    });
 }
 
 
@@ -108,13 +101,11 @@ void MainWindow::removeSelectedSpecialist()
     if (id < 0) return;
     if (QMessageBox::question(this, QStringLiteral("Удаление специалиста"), QStringLiteral("Удалить выбранного специалиста? Назначенного на услугу специалиста удалить нельзя."), QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
         return;
-    try
+    runSafely(QStringLiteral("Удаление специалиста"), [this, id]
     {
         agency.getSpecialistManager().removeSpecialist(id);
         saveData();
         refreshAll();
-    }
-    catch (const std::exception& error) { reportException(this, QStringLiteral("Удаление специалиста"), error); }
-    catch (...) { reportUnknownException(this, QStringLiteral("Удаление специалиста")); }
+    });
 }
 

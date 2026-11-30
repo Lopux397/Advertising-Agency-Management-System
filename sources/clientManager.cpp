@@ -15,7 +15,7 @@ int ClientManager::addClient(std::string_view name, std::string_view contactPers
     if (!clients.add(std::move(client)))
         throw DuplicateEntityException("Client already exists");
 
-    logger.log(LogLevel::INFO, std::format("Client created: ID = {}", clientId));
+    logger.log(LogLevel::Info, std::format("Client created: ID = {}", clientId));
     return clientId;
 }
 
@@ -40,7 +40,7 @@ void ClientManager::updateClient(int clientId, std::string_view name, std::strin
     replacement.setEmail(email);
     *client = std::move(replacement);
 
-    logger.log(LogLevel::INFO, std::format("Client updated: ID = {}", clientId));
+    logger.log(LogLevel::Info, std::format("Client updated: ID = {}", clientId));
 }
 
 void ClientManager::removeClient(int clientId)
@@ -55,7 +55,7 @@ void ClientManager::removeClient(int clientId)
     }
 
     clients.removeById(clientId);
-    logger.log(LogLevel::INFO, std::format("Client removed: ID = {}", clientId));
+    logger.log(LogLevel::Info, std::format("Client removed: ID = {}", clientId));
 }
 
 const Client* ClientManager::findClientById(int clientId) const
@@ -82,5 +82,5 @@ void ClientManager::sortClientsByName()
         return first.getName() < second.getName();
     });
 
-    logger.log(LogLevel::INFO, "Clients sorted by name");
+    logger.log(LogLevel::Info, "Clients sorted by name");
 }

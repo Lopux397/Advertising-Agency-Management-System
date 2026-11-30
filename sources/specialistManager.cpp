@@ -16,7 +16,7 @@ int SpecialistManager::addSpecialist(std::string_view name, SpecialistType speci
     if (!specialists.add(std::move(specialist)))
         throw DuplicateEntityException("Specialist already exists");
 
-    logger.log(LogLevel::INFO, std::format("Specialist created: ID = {}", specialistId));
+    logger.log(LogLevel::Info, std::format("Specialist created: ID = {}", specialistId));
     return specialistId;
 }
 
@@ -42,7 +42,7 @@ void SpecialistManager::updateSpecialist(int specialistId, std::string_view name
     replacement.setEmail(email);
     *specialist = std::move(replacement);
 
-    logger.log(LogLevel::INFO, std::format("Specialist updated: ID = {}", specialistId));
+    logger.log(LogLevel::Info, std::format("Specialist updated: ID = {}", specialistId));
 }
 
 void SpecialistManager::removeSpecialist(int specialistId)
@@ -60,7 +60,7 @@ void SpecialistManager::removeSpecialist(int specialistId)
     }
 
     specialists.removeById(specialistId);
-    logger.log(LogLevel::INFO, std::format("Specialist removed: ID = {}", specialistId));
+    logger.log(LogLevel::Info, std::format("Specialist removed: ID = {}", specialistId));
 }
 
 const Specialist* SpecialistManager::findSpecialistById(int specialistId) const

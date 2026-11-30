@@ -5,9 +5,12 @@
 #include <QCoreApplication>
 #include <QMessageBox>
 
+#include <array>
+#include <cstdio>
 #include <exception>
 #include <filesystem>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <vector>
 
@@ -15,17 +18,40 @@ namespace
 {
 bool hasAnyDataFile(const std::filesystem::path& directory)
 {
-    static constexpr const char* fileNames[] = {
+    static constexpr std::array<std::string_view, 4> fileNames{
         "clients.txt", "specialists.txt", "campaigns.txt", "projects.txt"
     };
 
-    for (const char* fileName : fileNames)
+    for (const std::string_view fileName : fileNames)
     {
         std::error_code error;
         if (std::filesystem::is_regular_file(directory / "data" / fileName, error) && !error)
             return true;
     }
     return false;
+}
+
+void showFatalStartupError(const std::exception* error) noexcept
+{
+    try
+    {
+        if (error)
+        {
+            QMessageBox::critical(nullptr, QStringLiteral("Критическая ошибка"),
+                                  QStringLiteral("Приложение не удалось запустить или продолжить работу:\n%1\n\nПодробности: logs/agency.log")
+                                      .arg(QString::fromUtf8(error->what())));
+        }
+        else
+        {
+            QMessageBox::critical(nullptr, QStringLiteral("Критическая ошибка"),
+                                  QStringLiteral("Произошла неизвестная критическая ошибка. Подробности: logs/agency.log"));
+        }
+    }
+    catch (...) // NOSONAR -- the fatal-error reporter must not throw while handling a startup failure.
+    {
+        std::fputs("[FATAL] The application could not display the startup error dialog. See logs/agency.log.\n", stderr);
+        std::fflush(stderr);
+    }
 }
 
 void locateDataDirectory()
@@ -46,9 +72,10 @@ void locateDataDirectory()
         QCoreApplication::applicationDirPath().toStdWString());
 
     const std::vector<std::filesystem::path> starts = { currentDirectory, applicationDirectory };
-    for (auto directory : starts)
+    for (const auto& startDirectory : starts)
     {
-        for (int depth = 0; depth < 8 && !directory.empty(); ++depth)
+        auto directory = startDirectory;
+        while (!directory.empty())
         {
             if (hasAnyDataFile(directory))
             {
@@ -57,7 +84,7 @@ void locateDataDirectory()
             }
 
             const auto parent = directory.parent_path();
-            if (parent == directory)
+            if (parent.empty() || parent == directory)
                 break;
             directory = parent;
         }
@@ -77,21 +104,19 @@ int main(int argc, char *argv[])
 
         MainWindow window;
         window.show();
-        return app.exec();
+        return QApplication::exec();
     }
-    catch (const std::exception& error)
+    catch (const std::exception& error) // NOSONAR -- the top-level boundary translates and reports startup/runtime exceptions.
     {
-        Logger::logEmergency(LogLevel::ERROR, std::string("Fatal application error: ") + error.what());
-        QMessageBox::critical(nullptr, QStringLiteral("Критическая ошибка"),
-                              QStringLiteral("Приложение не удалось запустить или продолжить работу:\n%1\n\nПодробности: logs/agency.log")
-                                  .arg(QString::fromUtf8(error.what())));
+        Logger::logEmergency(LogLevel::Error, "Fatal application startup/runtime error:");
+        Logger::logEmergency(LogLevel::Error, error.what());
+        showFatalStartupError(&error);
         return 1;
     }
-    catch (...)
+    catch (...) // NOSONAR -- the top-level application boundary must also contain non-standard exceptions.
     {
-        Logger::logEmergency(LogLevel::ERROR, "Fatal application error: unknown non-standard exception");
-        QMessageBox::critical(nullptr, QStringLiteral("Критическая ошибка"),
-                              QStringLiteral("Произошла неизвестная критическая ошибка. Подробности: logs/agency.log"));
+        Logger::logEmergency(LogLevel::Error, "Fatal application error: unknown non-standard exception");
+        showFatalStartupError(nullptr);
         return 2;
     }
 }

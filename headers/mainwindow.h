@@ -37,19 +37,22 @@ private:
     void reportUnknownException(QWidget* parent, const QString& context) noexcept;
 
     template <typename Callable>
-    void runSafely(const QString& context, Callable&& callable) noexcept
+    bool runSafely(const QString& context, Callable&& callable) noexcept
     {
         try
         {
             std::forward<Callable>(callable)();
+            return true;
         }
-        catch (const std::exception& error)
+        catch (const std::exception& error) // NOSONAR -- centralized Qt boundary for all standard/domain exceptions.
         {
             reportException(this, context, error);
+            return false;
         }
-        catch (...)
+        catch (...) // NOSONAR -- centralized Qt boundary also contains non-standard exceptions.
         {
             reportUnknownException(this, context);
+            return false;
         }
     }
 

@@ -6,9 +6,9 @@
 
 enum class LogLevel
 {
-    INFO,
-    WARNING,
-    ERROR
+    Info,
+    Warning,
+    Error
 };
 
 class Logger

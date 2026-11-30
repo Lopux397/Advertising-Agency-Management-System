@@ -39,13 +39,11 @@ void MainWindow::removeSelectedProject()
     if (id < 0) return;
     if (QMessageBox::question(this, QStringLiteral("Удаление проекта"), QStringLiteral("Удалить выбранный проект вместе со всеми его услугами?"), QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
         return;
-    try
+    runSafely(QStringLiteral("Удаление проекта"), [this, id]
     {
         agency.getProjectManager().removeProject(id);
         saveData();
         refreshAll();
-    }
-    catch (const std::exception& error) { reportException(this, QStringLiteral("Удаление проекта"), error); }
-    catch (...) { reportUnknownException(this, QStringLiteral("Удаление проекта")); }
+    });
 }
 

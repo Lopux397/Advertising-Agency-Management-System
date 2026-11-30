@@ -78,7 +78,7 @@ void MainWindow::addOrEditClient(bool edit)
     if (dialog.exec() != QDialog::Accepted)
         return;
 
-    try
+    runSafely(QStringLiteral("Клиенты"), [this, edit, id, &form]
     {
         const auto name = toStdString(form.clientNameEdit->text());
         const auto contact = toStdString(form.contactPersonEdit->text());
@@ -90,15 +90,7 @@ void MainWindow::addOrEditClient(bool edit)
             agency.getClientManager().addClient(name, contact, phone, email);
         saveData();
         refreshAll();
-    }
-    catch (const std::exception& error)
-    {
-        reportException(this, QStringLiteral("Клиенты"), error);
-    }
-    catch (...)
-    {
-        reportUnknownException(this, QStringLiteral("Клиенты"));
-    }
+    });
 }
 
 
@@ -108,13 +100,11 @@ void MainWindow::removeSelectedClient()
     if (id < 0) return;
     if (QMessageBox::question(this, QStringLiteral("Удаление клиента"), QStringLiteral("Удалить выбранного клиента? Если у него есть кампании, удаление будет запрещено."), QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
         return;
-    try
+    runSafely(QStringLiteral("Удаление клиента"), [this, id]
     {
         agency.getClientManager().removeClient(id);
         saveData();
         refreshAll();
-    }
-    catch (const std::exception& error) { reportException(this, QStringLiteral("Удаление клиента"), error); }
-    catch (...) { reportUnknownException(this, QStringLiteral("Удаление клиента")); }
+    });
 }
 

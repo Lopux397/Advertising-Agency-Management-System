@@ -16,7 +16,7 @@ int CampaignManager::addCampaign(int clientId, const Budget& budget, std::string
     if (!campaigns.add(std::move(campaign)))
         throw DuplicateEntityException("Campaign already exists");
 
-    logger.log(LogLevel::INFO, std::format("Campaign created: ID = {}", campaignId));
+    logger.log(LogLevel::Info, std::format("Campaign created: ID = {}", campaignId));
     return campaignId;
 }
 
@@ -32,32 +32,28 @@ void CampaignManager::updateCampaign(int campaignId, std::string_view name, std:
     replacement.setDescription(description);
     *campaign = std::move(replacement);
 
-    logger.log(LogLevel::INFO, std::format("Campaign updated: ID = {}", campaignId));
+    logger.log(LogLevel::Info, std::format("Campaign updated: ID = {}", campaignId));
 }
 
-void CampaignManager::updateCampaignDetails(int campaignId, int clientId, std::string_view name,
-                                               std::string_view description, const Date& startDate,
-                                               const Date& endDate, CampaignStatus status,
-                                               double allocatedBudget)
+void CampaignManager::updateCampaignDetails(int campaignId, const CampaignUpdateData& update)
 {
     AdvertisingCampaign* campaign = campaigns.findById(campaignId);
     if (campaign == nullptr)
         throw EntityNotFoundException("Campaign not found");
-    if (clients.findById(clientId) == nullptr)
+    if (clients.findById(update.clientId) == nullptr)
         throw EntityNotFoundException("Client not found");
 
-    // Apply every potentially failing validation to a copy. The live campaign
-    // is changed only after the replacement is completely valid.
+    // Validate the full replacement before changing the stored campaign.
     AdvertisingCampaign replacement = *campaign;
-    replacement.setName(name);
-    replacement.setDescription(description);
-    replacement.setPeriod(startDate, endDate);
-    replacement.setStatus(status);
-    replacement.getBudget().setAllocatedAmount(allocatedBudget);
-    replacement.clientId = clientId;
+    replacement.setName(update.name);
+    replacement.setDescription(update.description);
+    replacement.setPeriod(update.startDate, update.endDate);
+    replacement.setStatus(update.status);
+    replacement.getBudget().setAllocatedAmount(update.allocatedBudget);
+    replacement.clientId = update.clientId;
 
     *campaign = std::move(replacement);
-    logger.log(LogLevel::INFO, std::format("Campaign updated: ID = {}", campaignId));
+    logger.log(LogLevel::Info, std::format("Campaign updated: ID = {}", campaignId));
 }
 
 void CampaignManager::removeCampaign(int campaignId)
@@ -72,7 +68,7 @@ void CampaignManager::removeCampaign(int campaignId)
     }
 
     campaigns.removeById(campaignId);
-    logger.log(LogLevel::INFO, std::format("Campaign removed: ID = {}", campaignId));
+    logger.log(LogLevel::Info, std::format("Campaign removed: ID = {}", campaignId));
 }
 
 const AdvertisingCampaign* CampaignManager::findCampaignById(int campaignId) const
@@ -95,7 +91,7 @@ void CampaignManager::changeCampaignClient(int campaignId, int newClientId)
         throw EntityNotFoundException("Client not found");
 
     campaign->clientId = newClientId;
-    logger.log(LogLevel::INFO, std::format("Campaign client changed: campaign ID = {}, client ID = {}", campaignId, newClientId));
+    logger.log(LogLevel::Info, std::format("Campaign client changed: campaign ID = {}, client ID = {}", campaignId, newClientId));
 }
 
 void CampaignManager::setCampaignStatus(int campaignId, CampaignStatus status)
@@ -106,7 +102,7 @@ void CampaignManager::setCampaignStatus(int campaignId, CampaignStatus status)
         throw EntityNotFoundException("Campaign not found");
 
     campaign->setStatus(status);
-    logger.log(LogLevel::INFO, std::format("Campaign status changed: ID = {}", campaignId));
+    logger.log(LogLevel::Info, std::format("Campaign status changed: ID = {}", campaignId));
 }
 
 void CampaignManager::setCampaignPeriod(int campaignId, const Date& startDate, const Date& endDate)
@@ -117,7 +113,7 @@ void CampaignManager::setCampaignPeriod(int campaignId, const Date& startDate, c
         throw EntityNotFoundException("Campaign not found");
 
     campaign->setPeriod(startDate, endDate);
-    logger.log(LogLevel::INFO, std::format("Campaign period changed: ID = {}", campaignId));
+    logger.log(LogLevel::Info, std::format("Campaign period changed: ID = {}", campaignId));
 }
 
 void CampaignManager::sortCampaignsByStartDate()
@@ -127,7 +123,7 @@ void CampaignManager::sortCampaignsByStartDate()
         return first.getStartDate() < second.getStartDate();
     });
 
-    logger.log(LogLevel::INFO, "Campaigns sorted by start date");
+    logger.log(LogLevel::Info, "Campaigns sorted by start date");
 }
 
 void CampaignManager::setCampaignBudget(int campaignId, double amount)
@@ -138,7 +134,7 @@ void CampaignManager::setCampaignBudget(int campaignId, double amount)
         throw EntityNotFoundException("Campaign not found");
 
     campaign->getBudget().setAllocatedAmount(amount);
-    logger.log(LogLevel::INFO, std::format("Campaign budget changed: ID = {}, amount = {}", campaignId, amount));
+    logger.log(LogLevel::Info, std::format("Campaign budget changed: ID = {}, amount = {}", campaignId, amount));
 }
 
 void CampaignManager::addCampaignExpense(int campaignId, double amount)
@@ -149,7 +145,7 @@ void CampaignManager::addCampaignExpense(int campaignId, double amount)
         throw EntityNotFoundException("Campaign not found");
 
     campaign->getBudget().addExpense(amount);
-    logger.log(LogLevel::INFO, std::format("Campaign expense added: ID = {}, amount = {}", campaignId, amount));
+    logger.log(LogLevel::Info, std::format("Campaign expense added: ID = {}, amount = {}", campaignId, amount));
 }
 
 double CampaignManager::getCampaignRemainingBudget(int campaignId) const

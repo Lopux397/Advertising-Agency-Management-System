@@ -17,6 +17,7 @@
 #include <QWidget>
 
 #include <exception>
+#include <memory>
 #include <string>
 #include <string_view>
 
@@ -50,36 +51,39 @@ inline Date toDate(const QDate& value)
 
 inline QString campaignStatusText(CampaignStatus status)
 {
+    using enum CampaignStatus;
     switch (status)
     {
-    case CampaignStatus::Planned: return QStringLiteral("Запланирована");
-    case CampaignStatus::Active: return QStringLiteral("Активна");
-    case CampaignStatus::Completed: return QStringLiteral("Завершена");
-    case CampaignStatus::Suspended: return QStringLiteral("Приостановлена");
+    case Planned: return QStringLiteral("Запланирована");
+    case Active: return QStringLiteral("Активна");
+    case Completed: return QStringLiteral("Завершена");
+    case Suspended: return QStringLiteral("Приостановлена");
     }
     return QStringLiteral("Неизвестно");
 }
 
 inline QString projectStatusText(ProjectStatus status)
 {
+    using enum ProjectStatus;
     switch (status)
     {
-    case ProjectStatus::Planned: return QStringLiteral("Запланирован");
-    case ProjectStatus::InProgress: return QStringLiteral("В процессе");
-    case ProjectStatus::Completed: return QStringLiteral("Завершён");
-    case ProjectStatus::Suspended: return QStringLiteral("Приостановлен");
+    case Planned: return QStringLiteral("Запланирован");
+    case InProgress: return QStringLiteral("В процессе");
+    case Completed: return QStringLiteral("Завершён");
+    case Suspended: return QStringLiteral("Приостановлен");
     }
     return QStringLiteral("Неизвестно");
 }
 
 inline QString specialistTypeText(SpecialistType type)
 {
+    using enum SpecialistType;
     switch (type)
     {
-    case SpecialistType::Designer: return QStringLiteral("Дизайнер");
-    case SpecialistType::Marketer: return QStringLiteral("Маркетолог");
-    case SpecialistType::Copywriter: return QStringLiteral("Копирайтер");
-    case SpecialistType::Unspecified: return QStringLiteral("Не указана");
+    case Designer: return QStringLiteral("Дизайнер");
+    case Marketer: return QStringLiteral("Маркетолог");
+    case Copywriter: return QStringLiteral("Копирайтер");
+    case Unspecified: return QStringLiteral("Не указана");
     }
     return QStringLiteral("Не указана");
 }
@@ -95,10 +99,10 @@ inline QString serviceTypeText(const Service& service)
 
 inline void setCell(QTableWidget* table, int row, int column, const QString& text, int id = -1)
 {
-    auto* item = new QTableWidgetItem(text);
+    auto item = std::make_unique<QTableWidgetItem>(text);
     if (column == 0 && id >= 0)
         item->setData(Qt::UserRole, id);
-    table->setItem(row, column, item);
+    table->setItem(row, column, item.release());
 }
 
 inline void prepareDataTable(QTableWidget* table)

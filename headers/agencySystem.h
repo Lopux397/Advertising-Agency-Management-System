@@ -21,12 +21,12 @@ private:
     Collection<Project> projects;
 
     FileManager fileManager
-        {
-            "D:/Advertising-Agency-Management-System/data/clients.txt",
-            "D:/Advertising-Agency-Management-System/data/specialists.txt",
-            "D:/Advertising-Agency-Management-System/data/campaigns.txt",
-            "D:/Advertising-Agency-Management-System/data/projects.txt"
-        };
+    {
+        "D:/Advertising-Agency-Management-System/data/clients.txt",
+        "D:/Advertising-Agency-Management-System/data/specialists.txt",
+        "D:/Advertising-Agency-Management-System/data/campaigns.txt",
+        "D:/Advertising-Agency-Management-System/data/projects.txt"
+    };
     Logger logger{"D:/Advertising-Agency-Management-System/logs/agency.log"};
 
     ClientManager clientManager{clients, campaigns, logger};
@@ -51,7 +51,7 @@ public:
 
     void saveAll() const;
     void loadAll();
-    void logInfo(std::string_view message) const noexcept { logger.log(LogLevel::INFO, message); }
-    void logWarning(std::string_view message) const noexcept { logger.log(LogLevel::WARNING, message); }
-    void logError(std::string_view message) const noexcept { logger.log(LogLevel::ERROR, message); }
+    void logInfo(std::string_view message) const noexcept { logger.log(LogLevel::Info, message); }
+    void logWarning(std::string_view message) const noexcept { logger.log(LogLevel::Warning, message); }
+    void logError(std::string_view message) const noexcept { logger.log(LogLevel::Error, message); }
 };

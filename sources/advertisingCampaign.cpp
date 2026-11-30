@@ -10,12 +10,13 @@ namespace
 {
 bool isValidCampaignStatus(CampaignStatus status)
 {
+    using enum CampaignStatus;
     switch (status)
     {
-    case CampaignStatus::Planned:
-    case CampaignStatus::Active:
-    case CampaignStatus::Completed:
-    case CampaignStatus::Suspended:
+    case Planned:
+    case Active:
+    case Completed:
+    case Suspended:
         return true;
     }
     return false;

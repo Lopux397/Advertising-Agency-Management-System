@@ -11,8 +11,126 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QTableWidget>
+#include <utility>
 
 using namespace MainWindowUtils;
+
+namespace
+{
+void populateCampaignDialog(Ui::AddCampaignDialog& form,
+                            QDialog& dialog,
+                            const Collection<Client>& clients,
+                            bool editing,
+                            const AdvertisingCampaign* existing)
+{
+    const QString title = editing ? QStringLiteral("Редактирование кампании")
+                                  : QStringLiteral("Новая рекламная кампания");
+    form.dialogTitleLabel->setText(title);
+    dialog.setWindowTitle(title);
+    form.addButton->setText(editing ? QStringLiteral("Сохранить") : QStringLiteral("Добавить"));
+
+    form.clientComboBox->clear();
+    form.clientComboBox->addItem(QStringLiteral("Выберите клиента"), -1);
+    for (const auto& client : clients)
+        form.clientComboBox->addItem(fromUtf8(client.getName()), client.getId());
+
+    if (!existing)
+    {
+        form.startDateEdit->setDate(QDate::currentDate());
+        form.endDateEdit->setDate(QDate::currentDate().addDays(30));
+        form.campaignStatusComboBox->setCurrentIndex(std::to_underlying(CampaignStatus::Planned));
+        return;
+    }
+
+    form.campaignNameEdit->setText(fromUtf8(existing->getName()));
+    form.campaignDescriptionEdit->setPlainText(fromUtf8(existing->getDescription()));
+    form.startDateEdit->setDate(toQDate(existing->getStartDate()));
+    form.endDateEdit->setDate(toQDate(existing->getEndDate()));
+    form.campaignBudgetSpinBox->setValue(existing->getBudget().getAllocatedAmount());
+    form.clientComboBox->setCurrentIndex(form.clientComboBox->findData(existing->getClientId()));
+    form.campaignStatusComboBox->setCurrentIndex(std::to_underlying(existing->getStatus()));
+}
+
+bool validateCampaignForm(QWidget* parent, const Ui::AddCampaignDialog& form)
+{
+    if (form.campaignNameEdit->text().trimmed().isEmpty() || form.clientComboBox->currentData().toInt() <= 0)
+    {
+        QMessageBox::warning(parent, QStringLiteral("Проверка данных"),
+                             QStringLiteral("Введите название кампании и выберите клиента."));
+        return false;
+    }
+    if (form.endDateEdit->date() < form.startDateEdit->date())
+    {
+        QMessageBox::warning(parent, QStringLiteral("Проверка дат"),
+                             QStringLiteral("Дата завершения не может быть раньше даты начала."));
+        return false;
+    }
+    return true;
+}
+
+void connectCampaignDialog(QDialog& dialog, Ui::AddCampaignDialog& form)
+{
+    QObject::connect(form.startDateEdit, &QDateEdit::dateChanged, &dialog,
+                     [&endDate = *form.endDateEdit](const QDate& startDate)
+    {
+        if (endDate.date() < startDate)
+            endDate.setDate(startDate);
+        endDate.setMinimumDate(startDate);
+    });
+    QObject::connect(form.cancelButton, &QPushButton::clicked, &dialog, &QDialog::reject);
+    QObject::connect(form.addButton, &QPushButton::clicked, &dialog, [&dialog, &form]
+    {
+        if (validateCampaignForm(&dialog, form))
+            dialog.accept();
+    });
+}
+
+int applyCampaignForm(AgencySystem& agency,
+                      bool editing,
+                      int campaignId,
+                      const Ui::AddCampaignDialog& form)
+{
+    const int clientId = form.clientComboBox->currentData().toInt();
+    const auto name = toStdString(form.campaignNameEdit->text());
+    const auto description = form.campaignDescriptionEdit->toPlainText().toStdString();
+    const Date startDate = toDate(form.startDateEdit->date());
+    const Date endDate = toDate(form.endDateEdit->date());
+    const auto status = static_cast<CampaignStatus>(form.campaignStatusComboBox->currentIndex());
+    const double allocated = form.campaignBudgetSpinBox->value();
+
+    if (editing)
+    {
+        agency.getCampaignManager().updateCampaignDetails(campaignId, CampaignUpdateData{
+            clientId, name, description, startDate, endDate, status, allocated
+        });
+        return campaignId;
+    }
+
+    Budget budget(allocated, 0.0);
+    return agency.getCampaignManager().addCampaign(clientId, budget, name, description,
+                                                   startDate, endDate, status);
+}
+
+bool campaignCostsExceedBudget(const AgencySystem& agency, int campaignId)
+{
+    const auto* campaign = agency.getCampaignManager().findCampaignById(campaignId);
+    if (!campaign)
+        return false;
+
+    return ProjectReadinessUtils::recordedExpensesExceedBudget(campaign->getBudget()) ||
+           ProjectReadinessUtils::projectCostsExceedBudget(agency.getProjectManager().getProjects(),
+                                                           campaignId, campaign->getBudget());
+}
+
+void warnAboutCampaignBudget(QWidget* parent, const AgencySystem& agency, int campaignId)
+{
+    if (campaignCostsExceedBudget(agency, campaignId))
+    {
+        QMessageBox::warning(parent, QStringLiteral("Превышен бюджет"),
+                             QStringLiteral("Фактические расходы или суммарная стоимость проектов превышают выделенный бюджет кампании. Показатели проверяются отдельно."));
+    }
+}
+} // namespace
 
 void MainWindow::refreshCampaigns(const QString& filter)
 {
@@ -51,7 +169,8 @@ void MainWindow::addOrEditCampaign(bool edit)
         QMessageBox::information(this, QStringLiteral("Кампании"), QStringLiteral("Сначала выберите кампанию в таблице."));
         return;
     }
-    if (agency.getClientManager().getClients().empty())
+    const auto& clients = agency.getClientManager().getClients();
+    if (clients.empty())
     {
         QMessageBox::information(this, QStringLiteral("Кампании"), QStringLiteral("Сначала добавьте хотя бы одного клиента."));
         return;
@@ -60,104 +179,20 @@ void MainWindow::addOrEditCampaign(bool edit)
     QDialog dialog(this);
     Ui::AddCampaignDialog form;
     form.setupUi(&dialog);
-    form.dialogTitleLabel->setText(edit ? QStringLiteral("Редактирование кампании") : QStringLiteral("Новая рекламная кампания"));
-    dialog.setWindowTitle(edit ? QStringLiteral("Редактирование кампании") : QStringLiteral("Новая рекламная кампания"));
-    form.addButton->setText(edit ? QStringLiteral("Сохранить") : QStringLiteral("Добавить"));
-
-    form.clientComboBox->clear();
-    form.clientComboBox->addItem(QStringLiteral("Выберите клиента"), -1);
-    for (const auto& client : agency.getClientManager().getClients())
-        form.clientComboBox->addItem(fromUtf8(client.getName()), client.getId());
-
-    if (existing)
-    {
-        form.campaignNameEdit->setText(fromUtf8(existing->getName()));
-        form.campaignDescriptionEdit->setPlainText(fromUtf8(existing->getDescription()));
-        form.startDateEdit->setDate(toQDate(existing->getStartDate()));
-        form.endDateEdit->setDate(toQDate(existing->getEndDate()));
-        form.campaignBudgetSpinBox->setValue(existing->getBudget().getAllocatedAmount());
-        form.clientComboBox->setCurrentIndex(form.clientComboBox->findData(existing->getClientId()));
-        form.campaignStatusComboBox->setCurrentIndex(static_cast<int>(existing->getStatus()));
-    }
-    else
-    {
-        form.startDateEdit->setDate(QDate::currentDate());
-        form.endDateEdit->setDate(QDate::currentDate().addDays(30));
-        form.campaignStatusComboBox->setCurrentIndex(static_cast<int>(CampaignStatus::Planned));
-    }
-
-    connect(form.startDateEdit, &QDateEdit::dateChanged, &dialog, [this, end = form.endDateEdit](const QDate& date)
-    {
-        runSafely(QStringLiteral("Проверка дат кампании"), [end, date]
-        {
-            if (end->date() < date)
-                end->setDate(date);
-            end->setMinimumDate(date);
-        });
-    });
-    connect(form.cancelButton, &QPushButton::clicked, &dialog, &QDialog::reject);
-    connect(form.addButton, &QPushButton::clicked, &dialog, [this, &dialog, &form]()
-    {
-        runSafely(QStringLiteral("Проверка данных кампании"), [&]()
-        {
-            if (form.campaignNameEdit->text().trimmed().isEmpty() || form.clientComboBox->currentData().toInt() <= 0)
-            {
-                QMessageBox::warning(&dialog, QStringLiteral("Проверка данных"), QStringLiteral("Введите название кампании и выберите клиента."));
-                return;
-            }
-            if (form.endDateEdit->date() < form.startDateEdit->date())
-            {
-                QMessageBox::warning(&dialog, QStringLiteral("Проверка дат"), QStringLiteral("Дата завершения не может быть раньше даты начала."));
-                return;
-            }
-            dialog.accept();
-        });
-    });
+    populateCampaignDialog(form, dialog, clients, edit, existing);
+    connectCampaignDialog(dialog, form);
 
     if (dialog.exec() != QDialog::Accepted)
         return;
 
-    try
+    runSafely(QStringLiteral("Рекламные кампании"), [this, edit, id, &form]
     {
-        const int clientId = form.clientComboBox->currentData().toInt();
-        const auto name = toStdString(form.campaignNameEdit->text());
-        const auto description = form.campaignDescriptionEdit->toPlainText().toStdString();
-        const Date startDate = toDate(form.startDateEdit->date());
-        const Date endDate = toDate(form.endDateEdit->date());
-        const auto status = static_cast<CampaignStatus>(form.campaignStatusComboBox->currentIndex());
-        const double allocated = form.campaignBudgetSpinBox->value();
-        int savedCampaignId = id;
-
-        if (edit)
-        {
-            agency.getCampaignManager().updateCampaignDetails(
-                id, clientId, name, description, startDate, endDate, status, allocated);
-        }
-        else
-        {
-            Budget budget(allocated, 0.0);
-            savedCampaignId = agency.getCampaignManager().addCampaign(clientId, budget, name, description, startDate, endDate, status);
-        }
+        const int savedCampaignId = applyCampaignForm(agency, edit, id, form);
         saveData();
         refreshAll();
-        const auto* updatedCampaign = agency.getCampaignManager().findCampaignById(savedCampaignId);
-        if (updatedCampaign && (ProjectReadinessUtils::recordedExpensesExceedBudget(updatedCampaign->getBudget()) ||
-                                ProjectReadinessUtils::projectCostsExceedBudget(agency.getProjectManager().getProjects(), savedCampaignId, updatedCampaign->getBudget())))
-        {
-            QMessageBox::warning(this, QStringLiteral("Превышен бюджет"),
-                                 QStringLiteral("Фактические расходы или суммарная стоимость проектов превышают выделенный бюджет кампании. Показатели проверяются отдельно."));
-        }
-    }
-    catch (const std::exception& error)
-    {
-        reportException(this, QStringLiteral("Рекламные кампании"), error);
-    }
-    catch (...)
-    {
-        reportUnknownException(this, QStringLiteral("Рекламные кампании"));
-    }
+        warnAboutCampaignBudget(this, agency, savedCampaignId);
+    });
 }
-
 
 void MainWindow::addCampaignExpense()
 {
@@ -196,7 +231,7 @@ void MainWindow::addCampaignExpense()
     if (dialog.exec() != QDialog::Accepted)
         return;
 
-    try
+    runSafely(QStringLiteral("Добавление расхода"), [this, id, &form]
     {
         agency.getCampaignManager().addCampaignExpense(id, form.expenseAmountSpinBox->value());
         const auto* updated = agency.getCampaignManager().findCampaignById(id);
@@ -206,15 +241,7 @@ void MainWindow::addCampaignExpense()
                                  QStringLiteral("Расход записан, но фактические расходы или суммарная стоимость проектов превышают выделенный бюджет кампании. Показатели проверяются отдельно."));
         saveData();
         refreshAll();
-    }
-    catch (const std::exception& error)
-    {
-        reportException(this, QStringLiteral("Добавление расхода"), error);
-    }
-    catch (...)
-    {
-        reportUnknownException(this, QStringLiteral("Добавление расхода"));
-    }
+    });
 }
 
 
@@ -224,13 +251,11 @@ void MainWindow::removeSelectedCampaign()
     if (id < 0) return;
     if (QMessageBox::question(this, QStringLiteral("Удаление кампании"), QStringLiteral("Удалить выбранную кампанию? Если с ней связаны проекты, удаление будет запрещено."), QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
         return;
-    try
+    runSafely(QStringLiteral("Удаление кампании"), [this, id]
     {
         agency.getCampaignManager().removeCampaign(id);
         saveData();
         refreshAll();
-    }
-    catch (const std::exception& error) { reportException(this, QStringLiteral("Удаление кампании"), error); }
-    catch (...) { reportUnknownException(this, QStringLiteral("Удаление кампании")); }
+    });
 }
 

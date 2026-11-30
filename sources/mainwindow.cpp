@@ -7,6 +7,7 @@
 #include <QTableWidgetItem>
 #include <QStatusBar>
 #include <QList>
+#include <cstdio>
 #include <string>
 
 using namespace MainWindowUtils;
@@ -21,22 +22,15 @@ MainWindow::MainWindow(QWidget *parent)
     prepareDataTable(ui->campaignsTable);
     prepareDataTable(ui->projectsTable);
 
-    try
+    dataLoaded = runSafely(QStringLiteral("Ошибка загрузки данных"), [this]
     {
         agency.loadAll();
-    }
-    catch (const std::exception& error)
+    });
+    if (!dataLoaded)
     {
-        dataLoaded = false;
-        reportException(this, QStringLiteral("Ошибка загрузки данных"), error);
         QMessageBox::warning(this, QStringLiteral("Загрузка данных отключена"),
                              QStringLiteral("Проверьте папку data и все четыре файла данных. "
                                             "Изменения не будут сохраняться, пока данные не будут загружены полностью."));
-    }
-    catch (...)
-    {
-        dataLoaded = false;
-        reportUnknownException(this, QStringLiteral("Ошибка загрузки данных"));
     }
 
     connectActions();
@@ -81,21 +75,11 @@ bool MainWindow::saveData()
                              QStringLiteral("Данные не были загружены полностью. Чтобы не перезаписать их некорректным набором, сохранение отключено."));
         return false;
     }
-    try
+    return runSafely(QStringLiteral("Ошибка сохранения"), [this]
     {
         agency.saveAll();
         ui->statusbar->showMessage(QStringLiteral("Данные успешно сохранены"), 4000);
-        return true;
-    }
-    catch (const std::exception& error)
-    {
-        reportException(this, QStringLiteral("Ошибка сохранения"), error);
-    }
-    catch (...)
-    {
-        reportUnknownException(this, QStringLiteral("Ошибка сохранения"));
-    }
-    return false;
+    });
 }
 
 void MainWindow::reportException(QWidget* parent, const QString& context, const std::exception& error) noexcept
@@ -105,7 +89,11 @@ void MainWindow::reportException(QWidget* parent, const QString& context, const 
         const std::string logMessage = context.toUtf8().toStdString() + ": " + error.what();
         agency.logError(logMessage);
     }
-    catch (...) {}
+    catch (...) // NOSONAR -- reporting is noexcept; use stderr if formatting/allocation fails.
+    {
+        std::fputs("[ERROR] Failed to format or write an exception to the log.\n", stderr);
+        std::fflush(stderr);
+    }
 
     try
     {
@@ -113,7 +101,11 @@ void MainWindow::reportException(QWidget* parent, const QString& context, const 
                               QStringLiteral("Не удалось выполнить операцию:\n%1")
                                   .arg(QString::fromUtf8(error.what())));
     }
-    catch (...) {}
+    catch (...) // NOSONAR -- reporting is noexcept; stderr is the final fallback.
+    {
+        std::fputs("[ERROR] Could not display the exception message.\n", stderr);
+        std::fflush(stderr);
+    }
 }
 
 void MainWindow::reportUnknownException(QWidget* parent, const QString& context) noexcept
@@ -123,13 +115,21 @@ void MainWindow::reportUnknownException(QWidget* parent, const QString& context)
         const std::string logMessage = context.toUtf8().toStdString() + ": unknown non-standard exception";
         agency.logError(logMessage);
     }
-    catch (...) {}
+    catch (...) // NOSONAR -- reporting is noexcept; use stderr if logging fails.
+    {
+        std::fputs("[ERROR] Failed to log an unknown exception.\n", stderr);
+        std::fflush(stderr);
+    }
     try
     {
         QMessageBox::critical(parent ? parent : this, context,
                               QStringLiteral("Произошла неизвестная ошибка. Подробности записаны в logs/agency.log."));
     }
-    catch (...) {}
+    catch (...) // NOSONAR -- reporting is noexcept; stderr is the final fallback.
+    {
+        std::fputs("[ERROR] Could not display an unknown exception message.\n", stderr);
+        std::fflush(stderr);
+    }
 }
 
 

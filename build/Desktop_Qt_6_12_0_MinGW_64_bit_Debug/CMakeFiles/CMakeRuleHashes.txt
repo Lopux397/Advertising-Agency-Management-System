@@ -1,0 +1,3 @@
+# Hashes of file build rules.
+af7c1ae340ada640f0f97dd2459dde23 Advertising-Agency-Management-System_autogen/timestamp
+0ab55318dfbc8840271538f9e385f5e3 CMakeFiles/Advertising-Agency-Management-System_autogen

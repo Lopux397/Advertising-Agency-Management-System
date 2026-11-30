@@ -10,13 +10,14 @@ namespace
 {
 bool isValidSpecialistType(SpecialistType type)
 {
+    using enum SpecialistType;
     switch (type)
     {
-    case SpecialistType::Designer:
-    case SpecialistType::Marketer:
-    case SpecialistType::Copywriter:
+    case Designer:
+    case Marketer:
+    case Copywriter:
         return true;
-    case SpecialistType::Unspecified:
+    case Unspecified:
         return false;
     }
     return false;
