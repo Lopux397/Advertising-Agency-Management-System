@@ -12,6 +12,7 @@ using namespace MainWindowUtils;
 void MainWindow::refreshClients(const QString& filter)
 {
     auto* table = ui->clientsTable;
+    TableRefreshGuard tableUpdate(table);
     table->setRowCount(0);
     const QString needle = filter.trimmed();
     for (const auto& client : agency.getClientManager().getClients())
@@ -27,7 +28,7 @@ void MainWindow::refreshClients(const QString& filter)
 
         const int row = table->rowCount();
         table->insertRow(row);
-        setCell(table, row, 0, QString::number(client.getId()), client.getId());
+        setCell(table, row, 0, QString::number(client.getId()), client.getId(), client.getId());
         setCell(table, row, 1, name);
         setCell(table, row, 2, contact);
         setCell(table, row, 3, phone);

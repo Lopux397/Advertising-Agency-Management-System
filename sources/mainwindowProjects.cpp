@@ -8,6 +8,7 @@ using namespace MainWindowUtils;
 void MainWindow::refreshProjects(const QString& filter)
 {
     auto* table = ui->projectsTable;
+    TableRefreshGuard tableUpdate(table);
     table->setRowCount(0);
     const QString needle = filter.trimmed();
     for (const auto& project : agency.getProjectManager().getProjects())
@@ -22,13 +23,13 @@ void MainWindow::refreshProjects(const QString& filter)
 
         const int row = table->rowCount();
         table->insertRow(row);
-        setCell(table, row, 0, QString::number(project.getId()), project.getId());
+        setCell(table, row, 0, QString::number(project.getId()), project.getId(), project.getId());
         setCell(table, row, 1, name);
         setCell(table, row, 2, campaignName);
-        setCell(table, row, 3, toQDate(project.getStartDate()).toString(QStringLiteral("dd.MM.yyyy")));
-        setCell(table, row, 4, toQDate(project.getPlannedEndDate()).toString(QStringLiteral("dd.MM.yyyy")));
+        setCell(table, row, 3, toQDate(project.getStartDate()).toString(QStringLiteral("dd.MM.yyyy")), -1, toQDate(project.getStartDate()));
+        setCell(table, row, 4, toQDate(project.getPlannedEndDate()).toString(QStringLiteral("dd.MM.yyyy")), -1, toQDate(project.getPlannedEndDate()));
         setCell(table, row, 5, projectStatusText(project.getStatus()));
-        setCell(table, row, 6, money(project.calculateTotalCost()));
+        setCell(table, row, 6, money(project.calculateTotalCost()), -1, project.calculateTotalCost());
     }
 }
 

@@ -20,14 +20,16 @@ private:
     Collection<AdvertisingCampaign> campaigns;
     Collection<Project> projects;
 
+    // Paths are relative to the project/data root selected at application startup.
+    // This keeps the repository portable across computers and build directories.
     FileManager fileManager
     {
-        "D:/Advertising-Agency-Management-System/data/clients.txt",
-        "D:/Advertising-Agency-Management-System/data/specialists.txt",
-        "D:/Advertising-Agency-Management-System/data/campaigns.txt",
-        "D:/Advertising-Agency-Management-System/data/projects.txt"
+        "data/clients.txt",
+        "data/specialists.txt",
+        "data/campaigns.txt",
+        "data/projects.txt"
     };
-    Logger logger{"D:/Advertising-Agency-Management-System/logs/agency.log"};
+    Logger logger{"logs/agency.log"};
 
     ClientManager clientManager{clients, campaigns, logger};
     SpecialistManager specialistManager{specialists, projects, logger};

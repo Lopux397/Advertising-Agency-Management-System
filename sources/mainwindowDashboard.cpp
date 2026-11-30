@@ -17,6 +17,7 @@ void MainWindow::refreshDashboard()
     ui->projectsCountLabel->setText(QString::number(projects.size()));
 
     auto* table = ui->recentProjectsTable;
+    TableRefreshGuard tableUpdate(table);
     table->setRowCount(0);
     for (const auto& project : projects)
     {
@@ -27,7 +28,7 @@ void MainWindow::refreshDashboard()
         setCell(table, row, 0, fromUtf8(project.getName()), project.getId());
         setCell(table, row, 1, client ? fromUtf8(client->getName()) : QStringLiteral("—"));
         setCell(table, row, 2, projectStatusText(project.getStatus()));
-        setCell(table, row, 3, toQDate(project.getPlannedEndDate()).toString(QStringLiteral("dd.MM.yyyy")));
+        setCell(table, row, 3, toQDate(project.getPlannedEndDate()).toString(QStringLiteral("dd.MM.yyyy")), -1, toQDate(project.getPlannedEndDate()));
     }
 }
 

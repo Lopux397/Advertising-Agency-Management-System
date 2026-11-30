@@ -11,10 +11,13 @@
 #include <QHeaderView>
 #include <QLocale>
 #include <QMessageBox>
+#include <QMetaType>
+#include <QVariant>
 #include <QTableWidget>
 #include <QTableWidgetItem>
 #include <QString>
 #include <QWidget>
+#include <QDate>
 
 #include <exception>
 #include <memory>
@@ -97,11 +100,82 @@ inline QString serviceTypeText(const Service& service)
     return fromUtf8(type);
 }
 
-inline void setCell(QTableWidget* table, int row, int column, const QString& text, int id = -1)
+inline constexpr int TableSortRole = Qt::UserRole + 1;
+
+class SortableTableWidgetItem final : public QTableWidgetItem
 {
-    auto item = std::make_unique<QTableWidgetItem>(text);
+public:
+    using QTableWidgetItem::QTableWidgetItem;
+
+    bool operator<(const QTableWidgetItem& other) const override
+    {
+        const QVariant left = data(TableSortRole);
+        const QVariant right = other.data(TableSortRole);
+        if (!left.isValid() || !right.isValid())
+            return QString::localeAwareCompare(text(), other.text()) < 0;
+
+        const int leftType = left.metaType().id();
+        const int rightType = right.metaType().id();
+        if (leftType == QMetaType::QDate && rightType == QMetaType::QDate)
+            return left.toDate() < right.toDate();
+
+        const bool leftNumeric = leftType == QMetaType::Int || leftType == QMetaType::LongLong ||
+                                 leftType == QMetaType::UInt || leftType == QMetaType::ULongLong ||
+                                 leftType == QMetaType::Double || leftType == QMetaType::Float;
+        const bool rightNumeric = rightType == QMetaType::Int || rightType == QMetaType::LongLong ||
+                                  rightType == QMetaType::UInt || rightType == QMetaType::ULongLong ||
+                                  rightType == QMetaType::Double || rightType == QMetaType::Float;
+        if (leftNumeric && rightNumeric)
+            return left.toDouble() < right.toDouble();
+
+        return QString::localeAwareCompare(left.toString(), right.toString()) < 0;
+    }
+};
+
+class TableRefreshGuard final
+{
+private:
+    QTableWidget* table{};
+    bool sortingWasEnabled{};
+    int sortColumn{-1};
+    Qt::SortOrder sortOrder{Qt::AscendingOrder};
+
+public:
+    explicit TableRefreshGuard(QTableWidget* tableWidget) noexcept
+        : table(tableWidget),
+          sortingWasEnabled(tableWidget && tableWidget->isSortingEnabled())
+    {
+        if (!table)
+            return;
+        sortColumn = table->horizontalHeader()->sortIndicatorSection();
+        sortOrder = table->horizontalHeader()->sortIndicatorOrder();
+        table->setSortingEnabled(false);
+    }
+
+    TableRefreshGuard(const TableRefreshGuard&) = delete;
+    TableRefreshGuard& operator=(const TableRefreshGuard&) = delete;
+
+    ~TableRefreshGuard() noexcept
+    {
+        if (!table)
+            return;
+        table->setSortingEnabled(sortingWasEnabled);
+        if (sortingWasEnabled && sortColumn >= 0 && sortColumn < table->columnCount())
+            table->sortItems(sortColumn, sortOrder);
+    }
+};
+
+inline void setCell(QTableWidget* table,
+                    int row,
+                    int column,
+                    const QString& text,
+                    int id = -1,
+                    const QVariant& sortKey = QVariant())
+{
+    auto item = std::make_unique<SortableTableWidgetItem>(text);
     if (column == 0 && id >= 0)
         item->setData(Qt::UserRole, id);
+    item->setData(TableSortRole, sortKey.isValid() ? sortKey : QVariant(text));
     table->setItem(row, column, item.release());
 }
 
@@ -111,7 +185,11 @@ inline void prepareDataTable(QTableWidget* table)
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
     table->setSelectionMode(QAbstractItemView::SingleSelection);
     table->setAlternatingRowColors(true);
-    table->setSortingEnabled(false);
+    table->setSortingEnabled(true);
+    table->horizontalHeader()->setSectionsClickable(true);
+    table->horizontalHeader()->setToolTip(QStringLiteral("Нажмите на заголовок столбца, чтобы отсортировать таблицу."));
+    table->horizontalHeader()->setSortIndicatorShown(true);
+    table->setToolTip(QStringLiteral("Для сортировки нажмите на заголовок нужного столбца."));
     table->verticalHeader()->setVisible(false);
     table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     if (table->columnCount() > 0)

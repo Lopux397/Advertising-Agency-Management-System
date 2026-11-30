@@ -1,36 +1,19 @@
 #include "../headers/mainwindow.h"
 #include "../headers/logger.h"
+#include "../headers/projectPaths.h"
 
 #include <QApplication>
 #include <QCoreApplication>
 #include <QMessageBox>
 
-#include <array>
 #include <cstdio>
 #include <exception>
 #include <filesystem>
 #include <string>
-#include <string_view>
 #include <system_error>
-#include <vector>
 
 namespace
 {
-bool hasAnyDataFile(const std::filesystem::path& directory)
-{
-    static constexpr std::array<std::string_view, 4> fileNames{
-        "clients.txt", "specialists.txt", "campaigns.txt", "projects.txt"
-    };
-
-    for (const std::string_view fileName : fileNames)
-    {
-        std::error_code error;
-        if (std::filesystem::is_regular_file(directory / "data" / fileName, error) && !error)
-            return true;
-    }
-    return false;
-}
-
 void showFatalStartupError(const std::exception* error) noexcept
 {
     try
@@ -62,35 +45,15 @@ void locateDataDirectory()
         throw std::filesystem::filesystem_error("Cannot determine the current working directory", error);
 
     // Qt Creator often launches an executable from a nested build directory.
-    // Search upwards from both the current directory and the executable folder
-    // for the project root containing at least one data file. This also lets
-    // FileManager report an incomplete data set instead of silently creating a
-    // new empty one in the build directory.
-    // On Windows, construct from a wide string to preserve non-ASCII paths
-    // and avoid the deprecated std::filesystem::u8path overload (C++20+).
+    // Resolve the source root when running from a checkout; otherwise use the
+    // nearest existing data/ folder of a deployed application.
     const auto applicationDirectory = std::filesystem::path(
         QCoreApplication::applicationDirPath().toStdWString());
 
-    const std::vector<std::filesystem::path> starts = { currentDirectory, applicationDirectory };
-    for (const auto& startDirectory : starts)
-    {
-        auto directory = startDirectory;
-        while (!directory.empty())
-        {
-            if (hasAnyDataFile(directory))
-            {
-                std::filesystem::current_path(directory);
-                return;
-            }
-
-            const auto parent = directory.parent_path();
-            if (parent.empty() || parent == directory)
-                break;
-            directory = parent;
-        }
-    }
-    // No existing data set was found. Keep the current directory so the app
-    // can still start with an empty workspace and create the data folder later.
+    if (const auto projectRoot = ProjectPaths::findProjectRoot(currentDirectory, applicationDirectory))
+        std::filesystem::current_path(*projectRoot);
+    else
+        std::filesystem::current_path(applicationDirectory);
 }
 } // namespace
 

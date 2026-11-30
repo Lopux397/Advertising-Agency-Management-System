@@ -72,6 +72,7 @@ qt_add_executable(Advertising-Agency-Management-System
     # Persistence
     sources/fileManagerProjects.cpp
     headers/agencySystem.h
+    headers/projectPaths.h
     sources/agencySystem.cpp
     headers/clientManager.h
     headers/specialistManager.h

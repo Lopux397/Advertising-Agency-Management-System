@@ -474,6 +474,7 @@ void refreshProjectServiceTable(QTableWidget* table,
     if (!table || !totalCostLabel)
         return;
 
+    TableRefreshGuard tableUpdate(table);
     table->setRowCount(0);
     double total = 0.0;
     for (const auto& service : services)

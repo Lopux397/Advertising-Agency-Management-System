@@ -239,9 +239,7 @@ void MainWindow::addOrEditProject(bool edit)
     form.setupUi(&dialog);
     populateProjectDialog(form, dialog, campaigns, edit, existing);
 
-    form.projectServicesTable->setSelectionBehavior(QAbstractItemView::SelectRows);
-    form.projectServicesTable->setSelectionMode(QAbstractItemView::SingleSelection);
-    form.projectServicesTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    prepareDataTable(form.projectServicesTable);
 
     const auto refreshServiceTable = [this, &form, &workingServices]
     {

@@ -135,6 +135,7 @@ void warnAboutCampaignBudget(QWidget* parent, const AgencySystem& agency, int ca
 void MainWindow::refreshCampaigns(const QString& filter)
 {
     auto* table = ui->campaignsTable;
+    TableRefreshGuard tableUpdate(table);
     table->setRowCount(0);
     const QString needle = filter.trimmed();
     for (const auto& campaign : agency.getCampaignManager().getCampaigns())
@@ -149,13 +150,13 @@ void MainWindow::refreshCampaigns(const QString& filter)
 
         const int row = table->rowCount();
         table->insertRow(row);
-        setCell(table, row, 0, QString::number(campaign.getId()), campaign.getId());
+        setCell(table, row, 0, QString::number(campaign.getId()), campaign.getId(), campaign.getId());
         setCell(table, row, 1, name);
         setCell(table, row, 2, clientName);
-        setCell(table, row, 3, toQDate(campaign.getStartDate()).toString(QStringLiteral("dd.MM.yyyy")));
-        setCell(table, row, 4, toQDate(campaign.getEndDate()).toString(QStringLiteral("dd.MM.yyyy")));
+        setCell(table, row, 3, toQDate(campaign.getStartDate()).toString(QStringLiteral("dd.MM.yyyy")), -1, toQDate(campaign.getStartDate()));
+        setCell(table, row, 4, toQDate(campaign.getEndDate()).toString(QStringLiteral("dd.MM.yyyy")), -1, toQDate(campaign.getEndDate()));
         setCell(table, row, 5, campaignStatusText(campaign.getStatus()));
-        setCell(table, row, 6, money(campaign.getBudget().getAllocatedAmount()));
+        setCell(table, row, 6, money(campaign.getBudget().getAllocatedAmount()), -1, campaign.getBudget().getAllocatedAmount());
     }
 }
 

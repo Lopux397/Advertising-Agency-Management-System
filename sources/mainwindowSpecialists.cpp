@@ -14,6 +14,7 @@ using namespace MainWindowUtils;
 void MainWindow::refreshSpecialists(const QString& filter)
 {
     auto* table = ui->specialistsTable;
+    TableRefreshGuard tableUpdate(table);
     table->setRowCount(0);
     const QString needle = filter.trimmed();
     for (const auto& specialist : agency.getSpecialistManager().getSpecialists())
@@ -28,7 +29,7 @@ void MainWindow::refreshSpecialists(const QString& filter)
 
         const int row = table->rowCount();
         table->insertRow(row);
-        setCell(table, row, 0, QString::number(specialist.getId()), specialist.getId());
+        setCell(table, row, 0, QString::number(specialist.getId()), specialist.getId(), specialist.getId());
         setCell(table, row, 1, name);
         setCell(table, row, 2, type);
         setCell(table, row, 3, phone);

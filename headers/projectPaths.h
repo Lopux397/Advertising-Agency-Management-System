@@ -1,0 +1,70 @@
+#pragma once
+
+#include <filesystem>
+#include <optional>
+#include <system_error>
+#include <vector>
+
+namespace ProjectPaths
+{
+inline bool hasProjectFiles(const std::filesystem::path& directory)
+{
+    std::error_code error;
+    const bool hasCMakeProject =
+        std::filesystem::is_regular_file(directory / "CMakeLists.txt", error) && !error &&
+        std::filesystem::is_regular_file(directory / "forms" / "mainwindow.ui", error) && !error;
+    return hasCMakeProject;
+}
+
+inline bool hasDataDirectory(const std::filesystem::path& directory)
+{
+    std::error_code error;
+    return std::filesystem::is_directory(directory / "data", error) && !error;
+}
+
+inline std::optional<std::filesystem::path> findProjectRoot(
+    const std::filesystem::path& currentDirectory,
+    const std::filesystem::path& applicationDirectory)
+{
+    const std::vector<std::filesystem::path> starts{
+        currentDirectory,
+        applicationDirectory
+    };
+
+    // Prefer a source-tree marker so that a stale build/data directory cannot
+    // take precedence over the real project data directory.
+    for (const auto& startDirectory : starts)
+    {
+        auto directory = startDirectory;
+        while (!directory.empty())
+        {
+            if (hasProjectFiles(directory))
+                return directory;
+
+            const auto parent = directory.parent_path();
+            if (parent.empty() || parent == directory)
+                break;
+            directory = parent;
+        }
+    }
+
+    // A deployed build may not contain the source tree. In that case, use the
+    // nearest directory that already owns a data/ folder.
+    for (const auto& startDirectory : starts)
+    {
+        auto directory = startDirectory;
+        while (!directory.empty())
+        {
+            if (hasDataDirectory(directory))
+                return directory;
+
+            const auto parent = directory.parent_path();
+            if (parent.empty() || parent == directory)
+                break;
+            directory = parent;
+        }
+    }
+
+    return std::nullopt;
+}
+} // namespace ProjectPaths
