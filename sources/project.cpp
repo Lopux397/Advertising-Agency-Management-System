@@ -31,10 +31,10 @@ Date currentLocalDate()
 {
     try
     {
-        const std::tm localTime = LocalTime::current();
-        return Date(localTime.tm_mday, localTime.tm_mon + 1, localTime.tm_year + 1900);
+        const QDate localDate = LocalTime::current().date();
+        return Date(localDate.day(), localDate.month(), localDate.year());
     }
-    catch (const std::exception& error)
+    catch (const DateTimeException& error)
     {
         throw DateTimeException(std::string("Could not determine the current local date: ") + error.what());
     }

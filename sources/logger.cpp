@@ -23,11 +23,9 @@ std::string safeTimestamp() noexcept
 {
     try
     {
-        const std::tm localTime = LocalTime::current();
-        return std::format("{:04}-{:02}-{:02} {:02}:{:02}:{:02}",
-                           localTime.tm_year + 1900, localTime.tm_mon + 1,
-                           localTime.tm_mday, localTime.tm_hour,
-                           localTime.tm_min, localTime.tm_sec);
+        return LocalTime::current()
+            .toString(QStringLiteral("yyyy-MM-dd hh:mm:ss"))
+            .toStdString();
     }
     catch (...) // NOSONAR -- the logger timestamp is a noexcept boundary and has a fixed fallback.
     {
