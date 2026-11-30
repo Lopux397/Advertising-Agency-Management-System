@@ -69,6 +69,7 @@ qt_add_executable(Advertising-Agency-Management-System
     forms/addCampaignDialog.ui
     forms/addProjectDialog.ui
     forms/addServiceDialog.ui
+    forms/addCampaignExpenseDialog.ui
 )
 
 target_link_libraries(Advertising-Agency-Management-System

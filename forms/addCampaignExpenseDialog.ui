@@ -1,0 +1,419 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>AddCampaignExpenseDialog</class>
+ <widget class="QDialog" name="AddCampaignExpenseDialog">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>480</width>
+    <height>470</height>
+   </rect>
+  </property>
+  <property name="minimumSize">
+   <size>
+    <width>480</width>
+    <height>470</height>
+   </size>
+  </property>
+  <property name="windowTitle">
+   <string>Добавление расхода</string>
+  </property>
+  <property name="styleSheet">
+   <string>/* ========================================= */
+/*       ADD CAMPAIGN EXPENSE DIALOG         */
+/* ========================================= */
+
+QDialog#AddCampaignExpenseDialog {
+    background-color: #363b74;
+    color: #FFFFFF;
+    font-family: &quot;Segoe UI&quot;;
+}
+
+QDialog#AddCampaignExpenseDialog QLabel {
+    background-color: transparent;
+    color: #FFFFFF;
+    border: none;
+    font-size: 10pt;
+}
+
+QDialog#AddCampaignExpenseDialog QLabel#dialogTitleLabel {
+    color: #FFFFFF;
+    font-family: &quot;Segoe UI&quot;;
+    font-size: 18pt;
+    font-weight: bold;
+    padding: 2px 0px;
+}
+
+QFrame#titleSeparator {
+    background-color: transparent;
+    border: none;
+    border-top: 1px solid #8050A0;
+    max-height: 1px;
+}
+
+QLabel#labelCampaign,
+QLabel#budgetSectionTitleLabel,
+QLabel#labelAllocatedAmount,
+QLabel#labelSpentAmount,
+QLabel#labelRemainingAmount,
+QLabel#labelExpenseAmount {
+    color: #FFFFFF;
+    font-size: 10pt;
+    font-weight: bold;
+}
+
+QLabel#campaignNameValueLabel {
+    background-color: #41467e;
+    color: #FFFFFF;
+    border: 1px solid #8050A0;
+    border-radius: 7px;
+    padding: 8px 10px;
+    min-height: 22px;
+    font-size: 10pt;
+}
+
+QFrame#budgetInfoPanel {
+    background-color: #4d1b7b;
+    border: 1px solid #8050A0;
+    border-radius: 8px;
+}
+
+QFrame#budgetInfoPanel QLabel {
+    background-color: transparent;
+    border: none;
+}
+
+QLabel#allocatedAmountValueLabel,
+QLabel#spentAmountValueLabel,
+QLabel#remainingAmountValueLabel {
+    color: #FFFFFF;
+    font-size: 10pt;
+    font-weight: bold;
+}
+
+QLabel#remainingAmountValueLabel {
+    color: #f4c2d8;
+}
+
+QDoubleSpinBox#expenseAmountSpinBox {
+    background-color: #41467e;
+    color: #FFFFFF;
+    border: 1px solid #8050A0;
+    border-radius: 7px;
+    padding: 6px 8px;
+    min-height: 26px;
+    font-size: 10pt;
+    selection-background-color: #ef4f91;
+    selection-color: #FFFFFF;
+}
+
+QDoubleSpinBox#expenseAmountSpinBox:hover {
+    border: 1px solid #a477bd;
+}
+
+QDoubleSpinBox#expenseAmountSpinBox:focus {
+    border: 1px solid #ef4f91;
+}
+
+QDoubleSpinBox#expenseAmountSpinBox::up-button,
+QDoubleSpinBox#expenseAmountSpinBox::down-button {
+    background-color: #673888;
+    border: none;
+    width: 18px;
+}
+
+QDoubleSpinBox#expenseAmountSpinBox::up-button:hover,
+QDoubleSpinBox#expenseAmountSpinBox::down-button:hover {
+    background-color: #8050A0;
+}
+
+QLabel#expenseHintLabel {
+    color: #c79dd7;
+    font-size: 9pt;
+}
+
+QWidget#buttonsPanel {
+    background-color: transparent;
+    border: none;
+}
+
+QPushButton#addExpenseButton {
+    background-color: #ef4f91;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 6px;
+    padding: 5px 12px;
+    min-width: 110px;
+    min-height: 27px;
+    font-size: 9pt;
+    font-weight: bold;
+}
+
+QPushButton#addExpenseButton:hover {
+    background-color: #d83f80;
+}
+
+QPushButton#addExpenseButton:pressed {
+    background-color: #b8326b;
+}
+
+QPushButton#cancelButton {
+    background-color: #673888;
+    color: #FFFFFF;
+    border: 1px solid #8050A0;
+    border-radius: 6px;
+    padding: 5px 12px;
+    min-width: 70px;
+    min-height: 27px;
+    font-size: 9pt;
+}
+
+QPushButton#cancelButton:hover {
+    background-color: #8050A0;
+    border: 1px solid #a477bd;
+}
+
+QPushButton#cancelButton:pressed {
+    background-color: #4d1b7b;
+}
+</string>
+  </property>
+  <layout class="QVBoxLayout" name="verticalLayout">
+   <property name="spacing">
+    <number>7</number>
+   </property>
+   <property name="leftMargin">
+    <number>12</number>
+   </property>
+   <property name="topMargin">
+    <number>12</number>
+   </property>
+   <property name="rightMargin">
+    <number>12</number>
+   </property>
+   <property name="bottomMargin">
+    <number>12</number>
+   </property>
+   <item>
+    <widget class="QLabel" name="dialogTitleLabel">
+     <property name="sizePolicy">
+      <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+       <horstretch>0</horstretch>
+       <verstretch>0</verstretch>
+      </sizepolicy>
+     </property>
+     <property name="font">
+      <font>
+       <family>Segoe UI</family>
+       <pointsize>18</pointsize>
+       <bold>true</bold>
+      </font>
+     </property>
+     <property name="text">
+      <string>Новый расход</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="Line" name="titleSeparator">
+     <property name="frameShadow">
+      <enum>QFrame::Shadow::Plain</enum>
+     </property>
+     <property name="orientation">
+      <enum>Qt::Orientation::Horizontal</enum>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="labelCampaign">
+     <property name="text">
+      <string>Рекламная кампания</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="campaignNameValueLabel">
+     <property name="text">
+      <string>Название выбранной кампании</string>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="budgetSectionTitleLabel">
+     <property name="text">
+      <string>Текущий бюджет</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QFrame" name="budgetInfoPanel">
+     <property name="frameShape">
+      <enum>QFrame::Shape::StyledPanel</enum>
+     </property>
+     <property name="frameShadow">
+      <enum>QFrame::Shadow::Plain</enum>
+     </property>
+     <layout class="QGridLayout" name="budgetGridLayout">
+      <property name="leftMargin">
+       <number>10</number>
+      </property>
+      <property name="topMargin">
+       <number>8</number>
+      </property>
+      <property name="rightMargin">
+       <number>10</number>
+      </property>
+      <property name="bottomMargin">
+       <number>8</number>
+      </property>
+      <property name="spacing">
+       <number>7</number>
+      </property>
+      <item row="0" column="0">
+       <widget class="QLabel" name="labelAllocatedAmount">
+        <property name="text">
+         <string>Выделено</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="1" alignment="Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignVCenter">
+       <widget class="QLabel" name="allocatedAmountValueLabel">
+        <property name="text">
+         <string>— BYN</string>
+        </property>
+        <property name="alignment">
+         <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="0">
+       <widget class="QLabel" name="labelSpentAmount">
+        <property name="text">
+         <string>Потрачено</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="1" alignment="Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignVCenter">
+       <widget class="QLabel" name="spentAmountValueLabel">
+        <property name="text">
+         <string>— BYN</string>
+        </property>
+        <property name="alignment">
+         <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="0">
+       <widget class="QLabel" name="labelRemainingAmount">
+        <property name="text">
+         <string>Остаток</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="1" alignment="Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignVCenter">
+       <widget class="QLabel" name="remainingAmountValueLabel">
+        <property name="text">
+         <string>— BYN</string>
+        </property>
+        <property name="alignment">
+         <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="labelExpenseAmount">
+     <property name="text">
+      <string>Сумма расхода</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QDoubleSpinBox" name="expenseAmountSpinBox">
+     <property name="suffix">
+      <string> BYN</string>
+     </property>
+     <property name="decimals">
+      <number>2</number>
+     </property>
+     <property name="minimum">
+      <double>0.010000000000000</double>
+     </property>
+     <property name="maximum">
+      <double>1000000000000.000000000000000</double>
+     </property>
+     <property name="singleStep">
+      <double>10.000000000000000</double>
+     </property>
+     <property name="value">
+      <double>0.010000000000000</double>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="expenseHintLabel">
+     <property name="text">
+      <string>Укажите положительную сумму расхода. После добавления показатели бюджета будут пересчитаны.</string>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="buttonsLayout">
+     <property name="spacing">
+      <number>8</number>
+     </property>
+     <property name="leftMargin">
+      <number>0</number>
+     </property>
+     <property name="topMargin">
+      <number>4</number>
+     </property>
+     <property name="rightMargin">
+      <number>0</number>
+     </property>
+     <property name="bottomMargin">
+      <number>0</number>
+     </property>
+     <item>
+      <spacer name="buttonsSpacer">
+       <property name="orientation">
+        <enum>Qt::Orientation::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>40</width>
+         <height>20</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+     <item>
+      <widget class="QPushButton" name="addExpenseButton">
+       <property name="text">
+        <string>Добавить расход</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="cancelButton">
+       <property name="text">
+        <string>Отмена</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>
