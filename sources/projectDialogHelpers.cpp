@@ -71,7 +71,19 @@ void invokeGuardedDialogCallback(QDialog* dialog,
     {
         std::invoke(callback, std::forward<Arguments>(arguments)...);
     }
-    catch (const std::exception& error)
+    catch (const ValidationException& error)
+    {
+        reportDialogException(dialog, context, error);
+    }
+    catch (const std::bad_alloc& error)
+    {
+        reportDialogException(dialog, context, error);
+    }
+    catch (const std::length_error& error)
+    {
+        reportDialogException(dialog, context, error);
+    }
+    catch (const std::bad_function_call& error)
     {
         reportDialogException(dialog, context, error);
     }
