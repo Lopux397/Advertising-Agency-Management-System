@@ -61,31 +61,28 @@ void reportDialogException(QDialog* dialog, const QString& context, const std::e
     }
 }
 
+template <typename Callback, typename... Arguments>
+void invokeGuardedDialogCallback(QDialog* dialog,
+                                 const QString& context,
+                                 Callback& callback,
+                                 Arguments&&... arguments)
+{
+    try
+    {
+        std::invoke(callback, std::forward<Arguments>(arguments)...);
+    }
+    catch (const std::exception& error)
+    {
+        reportDialogException(dialog, context, error);
+    }
+}
+
 template <typename Callback>
 auto guardedDialogSlot(QDialog* dialog, QString context, Callback callback)
 {
     return [dialog, context = std::move(context), callback = std::move(callback)]() mutable
     {
-        try
-        {
-            std::invoke(callback);
-        }
-        catch (const ValidationException& error)
-        {
-            reportDialogException(dialog, context, error);
-        }
-        catch (const std::bad_alloc& error)
-        {
-            reportDialogException(dialog, context, error);
-        }
-        catch (const std::length_error& error)
-        {
-            reportDialogException(dialog, context, error);
-        }
-        catch (const std::bad_function_call& error)
-        {
-            reportDialogException(dialog, context, error);
-        }
+        invokeGuardedDialogCallback(dialog, context, callback);
     };
 }
 
@@ -94,26 +91,7 @@ auto guardedDialogSlot(QDialog* dialog, QString context, Callback callback)
 {
     return [dialog, context = std::move(context), callback = std::move(callback)](Argument argument) mutable
     {
-        try
-        {
-            std::invoke(callback, argument);
-        }
-        catch (const ValidationException& error)
-        {
-            reportDialogException(dialog, context, error);
-        }
-        catch (const std::bad_alloc& error)
-        {
-            reportDialogException(dialog, context, error);
-        }
-        catch (const std::length_error& error)
-        {
-            reportDialogException(dialog, context, error);
-        }
-        catch (const std::bad_function_call& error)
-        {
-            reportDialogException(dialog, context, error);
-        }
+        invokeGuardedDialogCallback(dialog, context, callback, argument);
     };
 }
 
