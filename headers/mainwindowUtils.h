@@ -107,10 +107,9 @@ class SortableTableWidgetItem final : public QTableWidgetItem
 public:
     using QTableWidgetItem::QTableWidgetItem;
 
-    // Механизм сортировки QTableWidget основан на этом виртуальном operator< и не может
-    // использовать operator<=> из C++20. Поэтому необходимо сохранить переопределение Qt.
-    // Такое сравнение требуется интерфейсом Qt.
-    bool operator<(const QTableWidgetItem& other) const override
+    // Qt выполняет пользовательскую сортировку QTableWidget через виртуальный operator<.
+    // Заменить его на operator<=> нельзя: это не переопределит интерфейс QTableWidgetItem.
+    bool operator<(const QTableWidgetItem& other) const override // NOSONAR
     {
         const QVariant left = data(TableSortRole);
         const QVariant right = other.data(TableSortRole);

@@ -31,7 +31,9 @@
 #include <exception>
 #include <functional>
 #include <memory>
+#include <new>
 #include <ranges>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -59,21 +61,6 @@ void reportDialogException(QDialog* dialog, const QString& context, const std::e
     }
 }
 
-void reportUnknownDialogException(QDialog* dialog, const QString& context) noexcept
-{
-    Logger::logEmergency(LogLevel::Error, "Unknown non-standard exception in a project dialog");
-    try
-    {
-        QMessageBox::critical(dialog, context,
-                              QStringLiteral("Произошла неизвестная ошибка. Подробности записаны в logs/agency.log."));
-    }
-    catch (...) // Обработчик ошибки не должен выбрасывать исключения, даже если Qt не может показать диалог.
-    {
-        std::fputs("[ERROR] Could not display an unknown project-dialog exception.\n", stderr);
-        std::fflush(stderr);
-    }
-}
-
 template <typename Callback>
 auto guardedDialogSlot(QDialog* dialog, QString context, Callback callback)
 {
@@ -83,13 +70,21 @@ auto guardedDialogSlot(QDialog* dialog, QString context, Callback callback)
         {
             std::invoke(callback);
         }
-        catch (const std::exception& error) // Обработчик сигнала Qt должен регистрировать стандартные исключения и исключения предметной области.
+        catch (const ValidationException& error)
         {
             reportDialogException(dialog, context, error);
         }
-        catch (...) // Обработчик сигнала Qt должен также перехватывать исключения нестандартных типов.
+        catch (const std::bad_alloc& error)
         {
-            reportUnknownDialogException(dialog, context);
+            reportDialogException(dialog, context, error);
+        }
+        catch (const std::length_error& error)
+        {
+            reportDialogException(dialog, context, error);
+        }
+        catch (const std::bad_function_call& error)
+        {
+            reportDialogException(dialog, context, error);
         }
     };
 }
@@ -103,13 +98,21 @@ auto guardedDialogSlot(QDialog* dialog, QString context, Callback callback)
         {
             std::invoke(callback, argument);
         }
-        catch (const std::exception& error) // Обработчик сигнала Qt должен регистрировать стандартные исключения и исключения предметной области.
+        catch (const ValidationException& error)
         {
             reportDialogException(dialog, context, error);
         }
-        catch (...) // Обработчик сигнала Qt должен также перехватывать исключения нестандартных типов.
+        catch (const std::bad_alloc& error)
         {
-            reportUnknownDialogException(dialog, context);
+            reportDialogException(dialog, context, error);
+        }
+        catch (const std::length_error& error)
+        {
+            reportDialogException(dialog, context, error);
+        }
+        catch (const std::bad_function_call& error)
+        {
+            reportDialogException(dialog, context, error);
         }
     };
 }
