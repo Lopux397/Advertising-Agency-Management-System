@@ -35,7 +35,7 @@ public:
         }
     }
 };
-} // namespace
+} // анонимное пространство имён
 
 FileManager::FileManager(const std::filesystem::path& pathClientsTemp, const std::filesystem::path& pathSpecialistsTemp, const std::filesystem::path& pathCampaignsTemp, const std::filesystem::path& pathProjectsTemp)
     : pathClients(pathClientsTemp), pathSpecialists(pathSpecialistsTemp), pathCampaigns(pathCampaignsTemp), pathProjects(pathProjectsTemp)
@@ -72,7 +72,7 @@ void FileManager::saveAll(const Collection<Client>& clients, const Collection<Sp
         tempPaths[i] += ".tmp";
     }
 
-    // Temporary files are cleaned on every exit path, including unexpected exceptions.
+    // Временные файлы удаляются при любом выходе из функции, в том числе при непредвиденных исключениях.
     const TemporaryFilesCleanup cleanupTemporaryFiles(tempPaths);
 
     saveClients(clients, tempPaths[0]);

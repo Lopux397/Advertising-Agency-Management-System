@@ -30,7 +30,7 @@ void validateSpecialist(std::string_view name, SpecialistType specialization)
     if (!isValidSpecialistType(specialization))
         throw ValidationException("A valid specialist type must be selected");
 }
-} // namespace
+} // анонимное пространство имён
 
 Specialist::Specialist() : id(nextId++) {}
 Specialist::Specialist(std::string_view nameTemp, SpecialistType specializationTemp, std::string_view phoneTemp, std::string_view emailTemp)

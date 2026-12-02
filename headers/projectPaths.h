@@ -35,8 +35,8 @@ inline std::optional<std::filesystem::path> findProjectRoot(
         applicationDirectory
     };
 
-    // Prefer a source-tree marker so that a stale build/data directory cannot
-    // take precedence over the real project data directory.
+    // Предпочитает признак корня исходного проекта, чтобы устаревшая папка build/data
+    // не оказалась приоритетнее настоящей папки с данными проекта.
     for (const auto& startDirectory : starts)
     {
         auto directory = startDirectory;
@@ -52,8 +52,8 @@ inline std::optional<std::filesystem::path> findProjectRoot(
         }
     }
 
-    // A deployed build may not contain the source tree. In that case, use the
-    // nearest directory that already owns a data/ folder.
+    // В установленной версии приложения исходного дерева проекта может не быть.
+    // В таком случае используется ближайшая родительская папка, содержащая каталог data/.
     for (const auto& startDirectory : starts)
     {
         auto directory = startDirectory;
@@ -71,4 +71,4 @@ inline std::optional<std::filesystem::path> findProjectRoot(
 
     return std::nullopt;
 }
-} // namespace ProjectPaths
+} // пространство имён ProjectPaths

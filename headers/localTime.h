@@ -8,9 +8,9 @@
 
 namespace LocalTime
 {
-// Convert a standard system_clock time point through Qt's timezone-aware
-// date/time type. QDateTime owns the converted value, so there is no shared
-// static tm buffer and no platform-specific localtime API.
+// Преобразует момент времени system_clock с помощью типа Qt, учитывающего часовой пояс.
+// QDateTime владеет преобразованным значением, поэтому общий буфер не используется.
+// Статический буфер tm и платформозависимая функция localtime не требуются.
 inline QDateTime current()
 {
     const auto now = std::chrono::floor<std::chrono::milliseconds>(
@@ -22,4 +22,4 @@ inline QDateTime current()
 
     return localDateTime;
 }
-} // namespace LocalTime
+} // пространство имён LocalTime

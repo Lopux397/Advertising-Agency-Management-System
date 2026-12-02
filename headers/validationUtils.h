@@ -14,4 +14,4 @@ inline bool isBlank(std::string_view value) noexcept
         return std::isspace(character) != 0;
     });
 }
-} // namespace ValidationUtils
+} // пространство имён ValidationUtils

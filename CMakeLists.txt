@@ -13,7 +13,7 @@ qt_add_executable(Advertising-Agency-Management-System
     WIN32 MACOSX_BUNDLE
     sources/main.cpp
 
-    # Qt main window and page controllers
+    # Главное окно Qt и контроллеры страниц
     sources/mainwindow.cpp
     sources/mainwindowConnections.cpp
     sources/mainwindowDashboard.cpp
@@ -27,7 +27,7 @@ qt_add_executable(Advertising-Agency-Management-System
     headers/projectDialogHelpers.h
     headers/mainwindow.h
 
-    # Domain models and business logic
+    # Модели предметной области и бизнес-логика
     forms/mainwindow.ui
     headers/client.h
     sources/client.cpp
@@ -69,7 +69,7 @@ qt_add_executable(Advertising-Agency-Management-System
     sources/fileManagerClients.cpp
     sources/fileManagerSpecialists.cpp
     sources/fileManagerCampaigns.cpp
-    # Persistence
+    # Сохранение и загрузка данных
     sources/fileManagerProjects.cpp
     headers/agencySystem.h
     headers/projectPaths.h
@@ -82,7 +82,7 @@ qt_add_executable(Advertising-Agency-Management-System
     sources/specialistManager.cpp
     sources/campaignManager.cpp
     sources/projectManager.cpp
-    # Qt Designer dialogs
+    # Диалоговые окна Qt Designer
     forms/addClientDialog.ui
     forms/addSpecialistDialog.ui
     forms/addCampaignDialog.ui

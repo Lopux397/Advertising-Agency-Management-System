@@ -130,7 +130,7 @@ void warnAboutCampaignBudget(QWidget* parent, const AgencySystem& agency, int ca
                              QStringLiteral("Фактические расходы или суммарная стоимость проектов превышают выделенный бюджет кампании. Показатели проверяются отдельно."));
     }
 }
-} // namespace
+} // анонимное пространство имён
 
 void MainWindow::refreshCampaigns(const QString& filter)
 {

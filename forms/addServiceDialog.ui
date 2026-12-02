@@ -21,7 +21,7 @@
   </property>
   <property name="styleSheet">
    <string notr="true">/* ========================================= */
-/*             ADD SERVICE DIALOG            */
+/*             ДИАЛОГ УСЛУГИ            */
 /* ========================================= */
 
 QDialog#AddServiceDialog {

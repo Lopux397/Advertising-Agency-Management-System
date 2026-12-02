@@ -44,12 +44,12 @@ private:
             std::forward<Callable>(callable)();
             return true;
         }
-        catch (const std::exception& error) // NOSONAR -- centralized Qt boundary for all standard/domain exceptions.
+        catch (const std::exception& error) // Единая граница обработки Qt перехватывает стандартные исключения и исключения предметной области.
         {
             reportException(this, context, error);
             return false;
         }
-        catch (...) // NOSONAR -- centralized Qt boundary also contains non-standard exceptions.
+        catch (...) // Единая граница обработки Qt также перехватывает исключения нестандартных типов.
         {
             reportUnknownException(this, context);
             return false;

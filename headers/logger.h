@@ -21,10 +21,10 @@ private:
 public:
     explicit Logger(const std::filesystem::path& filePathTemp = "logs/agency.log");
 
-    // Logging must never replace or hide the original application exception.
+    // Ошибка журналирования не должна подменять или скрывать исходное исключение приложения.
     void log(LogLevel level, std::string_view message) const noexcept;
 
-    // Used before the application-level logger has been constructed (for example,
-    // if MainWindow construction fails). Writes to the default log and stderr.
+    // Используется до создания основного регистратора приложения (например,
+    // если не удалось создать MainWindow). Записывает сообщение в стандартный журнал и stderr.
     static void logEmergency(LogLevel level, std::string_view message) noexcept;
 };

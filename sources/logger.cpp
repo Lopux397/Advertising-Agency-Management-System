@@ -27,7 +27,7 @@ std::string safeTimestamp() noexcept
             .toString(QStringLiteral("yyyy-MM-dd hh:mm:ss"))
             .toStdString();
     }
-    catch (...) // NOSONAR -- the logger timestamp is a noexcept boundary and has a fixed fallback.
+    catch (...) // Граница noexcept: при ошибке используется заранее определённое резервное значение времени.
     {
         return "time-unavailable";
     }
@@ -60,14 +60,14 @@ void writeEmergencyLine(LogLevel level, std::string_view message) noexcept
         }
         std::cerr << '[' << levelName(level) << "] " << message << '\n';
     }
-    catch (...) // NOSONAR -- the emergency logger must never propagate a second exception.
+    catch (...) // Экстренный регистратор не должен передавать наружу повторное исключение.
     {
-        // Last-resort reporting must remain usable while another exception is active.
+        // Резервный вывод должен работать даже во время обработки другого исключения.
         std::fputs("[ERROR] Failed to write the application log.\n", stderr);
         std::fflush(stderr);
     }
 }
-} // namespace
+} // анонимное пространство имён
 
 Logger::Logger(const std::filesystem::path& filePathTemp) : filePath(filePathTemp)
 {
@@ -111,7 +111,7 @@ void Logger::log(LogLevel level, std::string_view message) const noexcept
         if (!out)
             std::cerr << "[ERROR] Failed to write to log file '" << filePath.string() << "'.\n";
     }
-    catch (...) // NOSONAR -- log() is a noexcept error boundary with stderr as its fallback.
+    catch (...) // Метод log() не выбрасывает исключения; при сбое используется stderr.
     {
         std::fputs("[ERROR] Unexpected failure while writing to the application log.\n", stderr);
         std::fflush(stderr);

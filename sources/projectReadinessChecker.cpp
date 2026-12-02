@@ -18,7 +18,7 @@ bool projectCostsExceedBudget(const Collection<Project>& projects, int campaignI
 
     return totalProjectCost > budget.getAllocatedAmount();
 }
-} // namespace ProjectReadinessUtils
+} // пространство имён ProjectReadinessUtils
 
 const std::vector<std::string>& ProjectReadinessChecker::getIssues() const{ return issues; }
 

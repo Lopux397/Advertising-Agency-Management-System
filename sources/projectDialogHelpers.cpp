@@ -52,7 +52,7 @@ void reportDialogException(QDialog* dialog, const QString& context, const std::e
                               QStringLiteral("Не удалось выполнить операцию:\n%1")
                                   .arg(QString::fromUtf8(error.what())));
     }
-    catch (...) // NOSONAR -- the error reporter must remain noexcept if Qt cannot display a dialog.
+    catch (...) // Обработчик ошибки не должен выбрасывать исключения, даже если Qt не может показать диалог.
     {
         std::fputs("[ERROR] Could not display a project-dialog exception.\n", stderr);
         std::fflush(stderr);
@@ -67,7 +67,7 @@ void reportUnknownDialogException(QDialog* dialog, const QString& context) noexc
         QMessageBox::critical(dialog, context,
                               QStringLiteral("Произошла неизвестная ошибка. Подробности записаны в logs/agency.log."));
     }
-    catch (...) // NOSONAR -- the error reporter must remain noexcept if Qt cannot display a dialog.
+    catch (...) // Обработчик ошибки не должен выбрасывать исключения, даже если Qt не может показать диалог.
     {
         std::fputs("[ERROR] Could not display an unknown project-dialog exception.\n", stderr);
         std::fflush(stderr);
@@ -83,11 +83,11 @@ auto guardedDialogSlot(QDialog* dialog, QString context, Callback callback)
         {
             std::invoke(callback);
         }
-        catch (const std::exception& error) // NOSONAR -- a Qt signal boundary must report all standard library/domain exceptions.
+        catch (const std::exception& error) // Обработчик сигнала Qt должен регистрировать стандартные исключения и исключения предметной области.
         {
             reportDialogException(dialog, context, error);
         }
-        catch (...) // NOSONAR -- a Qt signal boundary must also contain non-standard exceptions.
+        catch (...) // Обработчик сигнала Qt должен также перехватывать исключения нестандартных типов.
         {
             reportUnknownDialogException(dialog, context);
         }
@@ -103,11 +103,11 @@ auto guardedDialogSlot(QDialog* dialog, QString context, Callback callback)
         {
             std::invoke(callback, argument);
         }
-        catch (const std::exception& error) // NOSONAR -- a Qt signal boundary must report all standard library/domain exceptions.
+        catch (const std::exception& error) // Обработчик сигнала Qt должен регистрировать стандартные исключения и исключения предметной области.
         {
             reportDialogException(dialog, context, error);
         }
-        catch (...) // NOSONAR -- a Qt signal boundary must also contain non-standard exceptions.
+        catch (...) // Обработчик сигнала Qt должен также перехватывать исключения нестандартных типов.
         {
             reportUnknownDialogException(dialog, context);
         }
@@ -353,7 +353,7 @@ void removeServiceFromProject(QDialog& dialog,
     });
     refreshServiceTable();
 }
-} // namespace
+} // анонимное пространство имён
 
 ServicePtr cloneService(const Service& service)
 {
@@ -533,4 +533,4 @@ void connectProjectServiceActions(QDialog* dialog,
     }));
 }
 
-} // namespace ProjectDialogHelpers
+} // пространство имён ProjectDialogHelpers

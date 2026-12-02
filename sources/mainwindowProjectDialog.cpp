@@ -206,7 +206,7 @@ void showReadinessWarnings(QWidget* parent,
     QMessageBox::information(parent, title,
                              QStringLiteral("Проект %1, но пока не готов:\n\n%2").arg(state, details));
 }
-} // namespace
+} // анонимное пространство имён
 
 void MainWindow::addOrEditProject(bool edit)
 {

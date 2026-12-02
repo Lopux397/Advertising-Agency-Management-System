@@ -69,8 +69,8 @@ public:
         return true;
     }
 
-    // Replaces an existing object only after the replacement has been fully
-    // constructed and validated by the caller. Useful for transactional edits.
+    // Заменяет существующий объект только после полной подготовки нового объекта
+    // и проверки его корректности вызывающим кодом. Это позволяет выполнять изменения атомарно.
     bool replaceById(int idTemp, T replacement)
     {
         auto it = std::ranges::find_if(items, [idTemp](const auto& item){ return item.getId() == idTemp; });

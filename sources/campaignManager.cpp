@@ -43,7 +43,7 @@ void CampaignManager::updateCampaignDetails(int campaignId, const CampaignUpdate
     if (clients.findById(update.clientId) == nullptr)
         throw EntityNotFoundException("Client not found");
 
-    // Validate the full replacement before changing the stored campaign.
+    // Полностью проверяет заменяемые данные до изменения сохранённой кампании.
     AdvertisingCampaign replacement = *campaign;
     replacement.setName(update.name);
     replacement.setDescription(update.description);

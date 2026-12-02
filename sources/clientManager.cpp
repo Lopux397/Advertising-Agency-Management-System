@@ -25,14 +25,14 @@ void ClientManager::updateClient(int clientId, std::string_view name, std::strin
 
     if (client == nullptr)
         throw EntityNotFoundException("Client not found");
-    // Validate all required values before changing the stored entity.
+    // Проверяет все обязательные значения до изменения сохранённой сущности.
     if (ValidationUtils::isBlank(name))
         throw ValidationException("Client name cannot be empty");
     if (ValidationUtils::isBlank(contactPerson))
         throw ValidationException("Client contact person cannot be empty");
 
-    // Build the complete replacement first. If validation or allocation fails,
-    // the stored client remains unchanged.
+    // Сначала полностью подготавливает новый объект. Если проверка или выделение памяти завершится ошибкой,
+    // сохранённые данные клиента останутся без изменений.
     Client replacement = *client;
     replacement.setName(name);
     replacement.setContactPerson(contactPerson);

@@ -10,7 +10,7 @@
 
 namespace ProjectReadinessUtils
 {
-// Keep the limits separate: the model does not map recorded expenses to services.
+// Ограничения проверяются раздельно: модель не связывает зарегистрированные расходы с услугами.
 bool recordedExpensesExceedBudget(const Budget& budget);
 bool projectCostsExceedBudget(const Collection<Project>& projects, int campaignId, const Budget& budget);
 }

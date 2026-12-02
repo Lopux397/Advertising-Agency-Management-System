@@ -20,8 +20,8 @@ private:
     Collection<AdvertisingCampaign> campaigns;
     Collection<Project> projects;
 
-    // Paths are relative to the project/data root selected at application startup.
-    // This keeps the repository portable across computers and build directories.
+    // Пути задаются относительно корневого каталога проекта и папки data, найденных при запуске.
+    // Благодаря этому проект можно переносить между компьютерами и каталогами сборки.
     FileManager fileManager
     {
         "data/clients.txt",

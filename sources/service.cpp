@@ -24,7 +24,7 @@ void validateServiceData(std::string_view name, const std::vector<int>& speciali
             throw ValidationException("A specialist cannot be assigned to the same service twice");
     }
 }
-} // namespace
+} // анонимное пространство имён
 
 Service::Service(std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp)
     : id(nextId++), name(nameTemp), description(descriptionTemp), specialistIds(specialistIdsTemp)

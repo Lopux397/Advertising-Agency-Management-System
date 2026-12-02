@@ -89,7 +89,7 @@ void MainWindow::reportException(QWidget* parent, const QString& context, const 
         const std::string logMessage = context.toUtf8().toStdString() + ": " + error.what();
         agency.logError(logMessage);
     }
-    catch (...) // NOSONAR -- reporting is noexcept; use stderr if formatting/allocation fails.
+    catch (...) // Обработчик не выбрасывает исключения; при сбое форматирования или выделения памяти используется stderr.
     {
         std::fputs("[ERROR] Failed to format or write an exception to the log.\n", stderr);
         std::fflush(stderr);
@@ -101,7 +101,7 @@ void MainWindow::reportException(QWidget* parent, const QString& context, const 
                               QStringLiteral("Не удалось выполнить операцию:\n%1")
                                   .arg(QString::fromUtf8(error.what())));
     }
-    catch (...) // NOSONAR -- reporting is noexcept; stderr is the final fallback.
+    catch (...) // Обработчик не выбрасывает исключения; stderr используется как последний резервный канал вывода.
     {
         std::fputs("[ERROR] Could not display the exception message.\n", stderr);
         std::fflush(stderr);
@@ -115,7 +115,7 @@ void MainWindow::reportUnknownException(QWidget* parent, const QString& context)
         const std::string logMessage = context.toUtf8().toStdString() + ": unknown non-standard exception";
         agency.logError(logMessage);
     }
-    catch (...) // NOSONAR -- reporting is noexcept; use stderr if logging fails.
+    catch (...) // Обработчик не выбрасывает исключения; при сбое журналирования используется stderr.
     {
         std::fputs("[ERROR] Failed to log an unknown exception.\n", stderr);
         std::fflush(stderr);
@@ -125,7 +125,7 @@ void MainWindow::reportUnknownException(QWidget* parent, const QString& context)
         QMessageBox::critical(parent ? parent : this, context,
                               QStringLiteral("Произошла неизвестная ошибка. Подробности записаны в logs/agency.log."));
     }
-    catch (...) // NOSONAR -- reporting is noexcept; stderr is the final fallback.
+    catch (...) // Обработчик не выбрасывает исключения; stderr используется как последний резервный канал вывода.
     {
         std::fputs("[ERROR] Could not display an unknown exception message.\n", stderr);
         std::fflush(stderr);

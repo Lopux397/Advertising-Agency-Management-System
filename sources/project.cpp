@@ -60,7 +60,7 @@ void validateActualEndDate(const std::optional<Date>& actualEndDate, const Date&
     if (*actualEndDate > currentLocalDate())
         throw ValidationException("Actual end date cannot be in the future");
 }
-} // namespace
+} // анонимное пространство имён
 
 Project::Project(int campaignIdTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& plannedEndDateTemp, ProjectStatus statusTemp, ServiceList servicesTemp)
     : id(nextId++), campaignId(campaignIdTemp), name(nameTemp), description(descriptionTemp), startDate(startDateTemp), plannedEndDate(plannedEndDateTemp), status(statusTemp), services(std::move(servicesTemp))
@@ -113,7 +113,7 @@ void Project::setDetails(std::string_view nameTemp, std::string_view description
     if (ValidationUtils::isBlank(nameTemp))
         throw ValidationException("Project name cannot be empty");
 
-    // Allocate both values before committing either one.
+    // Сначала выделяет память для обоих значений и только затем фиксирует изменения.
     std::string newName(nameTemp);
     std::string newDescription(descriptionTemp);
     name.swap(newName);
@@ -150,7 +150,7 @@ void Project::setStatus(ProjectStatus statusTemp)
     if (statusTemp == ProjectStatus::Completed && !actualEndDate)
         throw ValidationException("A completed project must have an actual end date");
 
-    // Leaving the completed state clears its actual completion date atomically.
+    // При выходе из состояния «Завершён» фактическая дата завершения сбрасывается атомарно.
     if (statusTemp != ProjectStatus::Completed && isCompleted())
         actualEndDate.reset();
 

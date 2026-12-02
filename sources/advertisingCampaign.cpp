@@ -31,7 +31,7 @@ void validateCampaignData(int clientId, std::string_view name, CampaignStatus st
     if (!isValidCampaignStatus(status))
         throw ValidationException("Invalid campaign status");
 }
-} // namespace
+} // анонимное пространство имён
 
 AdvertisingCampaign::AdvertisingCampaign(int clientIdTemp,const Budget& budgetTemp, std::string_view nameTemp, std::string_view descriptionTemp, const Date& startDateTemp, const Date& endDateTemp, CampaignStatus statusTemp)
     : id(nextId++) , clientId(clientIdTemp), budget(budgetTemp), name(nameTemp), description(descriptionTemp), startDate(startDateTemp), endDate(endDateTemp), status(statusTemp)

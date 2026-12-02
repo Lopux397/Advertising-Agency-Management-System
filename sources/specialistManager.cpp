@@ -26,7 +26,7 @@ void SpecialistManager::updateSpecialist(int specialistId, std::string_view name
 
     if (specialist == nullptr)
         throw EntityNotFoundException("Specialist not found");
-    // Validate the full update before mutating the stored specialist.
+    // Полностью проверяет обновлённые данные до изменения сохранённого специалиста.
     if (ValidationUtils::isBlank(name))
         throw ValidationException("Specialist name cannot be empty");
     if (specialization != SpecialistType::Designer &&
@@ -34,7 +34,7 @@ void SpecialistManager::updateSpecialist(int specialistId, std::string_view name
         specialization != SpecialistType::Copywriter)
         throw ValidationException("A valid specialist type must be selected");
 
-    // Validate and prepare every field on a copy before committing the change.
+    // Проверяет и подготавливает каждое поле в копии объекта до фиксации изменений.
     Specialist replacement = *specialist;
     replacement.setName(name);
     replacement.setSpecialization(specialization);

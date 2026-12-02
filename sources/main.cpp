@@ -30,7 +30,7 @@ void showFatalStartupError(const std::exception* error) noexcept
                                   QStringLiteral("Произошла неизвестная критическая ошибка. Подробности: logs/agency.log"));
         }
     }
-    catch (...) // NOSONAR -- the fatal-error reporter must not throw while handling a startup failure.
+    catch (...) // Обработчик критической ошибки не должен выбрасывать исключения при сбое запуска.
     {
         std::fputs("[FATAL] The application could not display the startup error dialog. See logs/agency.log.\n", stderr);
         std::fflush(stderr);
@@ -44,16 +44,16 @@ void locateDataDirectory()
     if (error)
         throw std::filesystem::filesystem_error("Cannot determine the current working directory", error);
 
-    // Qt Creator often launches an executable from a nested build directory.
-    // Resolve the source root when running from a checkout; otherwise use the
-    // nearest existing data/ folder of a deployed application.
+    // Qt Creator часто запускает исполняемый файл из вложенного каталога сборки.
+    // При запуске из рабочего дерева определяется корень исходного проекта; в остальных случаях
+    // используется ближайший существующий каталог data/ установленного приложения.
     const auto applicationDirectory = std::filesystem::path(
         QCoreApplication::applicationDirPath().toStdWString());
 
     const auto projectRoot = ProjectPaths::findProjectRoot(currentDirectory, applicationDirectory);
     std::filesystem::current_path(projectRoot.value_or(applicationDirectory));
 }
-} // namespace
+} // анонимное пространство имён
 
 int main(int argc, char *argv[])
 {
@@ -67,14 +67,14 @@ int main(int argc, char *argv[])
         window.show();
         return QApplication::exec();
     }
-    catch (const std::exception& error) // NOSONAR -- the top-level boundary translates and reports startup/runtime exceptions.
+    catch (const std::exception& error) // Верхний уровень перехватывает и регистрирует ошибки запуска и выполнения.
     {
         Logger::logEmergency(LogLevel::Error, "Fatal application startup/runtime error:");
         Logger::logEmergency(LogLevel::Error, error.what());
         showFatalStartupError(&error);
         return 1;
     }
-    catch (...) // NOSONAR -- the top-level application boundary must also contain non-standard exceptions.
+    catch (...) // Верхний уровень приложения также перехватывает исключения нестандартных типов.
     {
         Logger::logEmergency(LogLevel::Error, "Fatal application error: unknown non-standard exception");
         showFatalStartupError(nullptr);

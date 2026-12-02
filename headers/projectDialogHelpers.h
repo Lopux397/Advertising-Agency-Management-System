@@ -39,4 +39,4 @@ void connectProjectServiceActions(QDialog* dialog,
                                   ServiceList& workingServices,
                                   const Collection<Specialist>& specialists,
                                   std::function<void()> refreshServiceTable);
-} // namespace ProjectDialogHelpers
+} // пространство имён ProjectDialogHelpers

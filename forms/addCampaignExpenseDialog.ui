@@ -21,7 +21,7 @@
   </property>
   <property name="styleSheet">
    <string>/* ========================================= */
-/*       ADD CAMPAIGN EXPENSE DIALOG         */
+/*       ДИАЛОГ РАСХОДА РЕКЛАМНОЙ КАМПАНИИ         */
 /* ========================================= */
 
 QDialog#AddCampaignExpenseDialog {
