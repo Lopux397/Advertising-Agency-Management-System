@@ -57,5 +57,5 @@ bool Budget::isOverBudget() const
 void Budget::save(std::ostream& os) const
 {
     os << std::format("{}", allocatedAmount) << "#";
-    os << std::format("{}", spentAmount) << "#";
+    os << std::format("{}", spentAmount);
 }

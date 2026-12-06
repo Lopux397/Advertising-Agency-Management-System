@@ -29,7 +29,7 @@ MainWindow::MainWindow(QWidget *parent)
     if (!dataLoaded)
     {
         QMessageBox::warning(this, QStringLiteral("Загрузка данных отключена"),
-                             QStringLiteral("Проверьте папку data и все четыре файла данных. "
+                             QStringLiteral("Проверьте файл данных data/agency.txt. "
                                             "Изменения не будут сохраняться, пока данные не будут загружены полностью."));
     }
 

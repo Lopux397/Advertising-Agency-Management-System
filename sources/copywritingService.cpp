@@ -63,6 +63,6 @@ void CopywritingService::save(std::ostream& os) const
 
     Service::save(os);
 
-    os << std::format("{}", pricePerThousandWords) << "#";
-    os << wordCount << "#";
+    os << "#" << std::format("{}", pricePerThousandWords);
+    os << "#" << wordCount;
 }

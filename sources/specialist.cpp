@@ -72,9 +72,10 @@ void Specialist::setEmail(std::string_view emailTemp) { email = emailTemp; }
 
 void Specialist::save(std::ostream& os) const
 {
+    os << "SPECIALIST#";
     os << id << "#";
     os << TextFieldCodec::encode(name) << "#";
-    os << std::to_underlying(specialization)<< "#";
+    os << std::to_underlying(specialization) << "#";
     os << TextFieldCodec::encode(phone) << "#";
     os << TextFieldCodec::encode(email);
 }

@@ -6,41 +6,52 @@
 #include "../headers/advertisingCampaign.h"
 #include "../headers/project.h"
 
-#include <string>
-#include <filesystem>
-#include <unordered_set>
-#include <string_view>
 #include <cstddef>
+#include <filesystem>
+#include <string>
+#include <string_view>
+#include <unordered_set>
 #include <vector>
 
 class FileManager
 {
 private:
-    std::filesystem::path pathClients;
-    std::filesystem::path pathSpecialists;
-    std::filesystem::path pathCampaigns;
-    std::filesystem::path pathProjects;
+    std::filesystem::path filePath;
 
-    void saveClients(const Collection<Client>& clients, const std::filesystem::path& path) const;
-    void saveSpecialists(const Collection<Specialist>& specialists, const std::filesystem::path& path) const;
-    void saveCampaigns(const Collection<AdvertisingCampaign>& campaigns, const std::filesystem::path& path) const;
-    void saveProjects(const Collection<Project>& projects, const std::filesystem::path& path) const;
+    // Данные, собираемые во время загрузки. Основные коллекции заменяются ими только после
+    // успешной загрузки всего файла, поэтому ошибка не оставляет приложение с частичным состоянием.
+    struct LoadState
+    {
+        Collection<Client> clients;
+        Collection<Specialist> specialists;
+        Collection<AdvertisingCampaign> campaigns;
+        Collection<Project> projects;
+        std::unordered_set<int> serviceIds;
+    };
 
-    void loadClients(Collection<Client>& clients) const;
-    void loadSpecialists(Collection<Specialist>& specialists) const;
-    void loadCampaigns(Collection<AdvertisingCampaign>& campaigns) const;
-    void loadProjects(Collection<Project>& projects) const;
+    // Последовательное чтение полей записи переменной длины (проект с услугами).
+    class FieldReader;
 
-    static std::vector<std::string> splitFields(const std::string& line);
-    static void removeCarriageReturn(std::string& line);
-    int parseInt(const std::string& text, std::size_t lineNumber) const;
-    double parseDouble(const std::string& text, std::size_t lineNumber) const;
-    ServicePtr loadService(const std::vector<std::string>& fields, std::size_t& position, std::size_t lineNumber, std::unordered_set<int>& serviceIds) const;
-    Project loadProjectRecord(const std::string& line, std::size_t lineNumber, std::unordered_set<int>& serviceIds) const;
-    void validateProjectSpecialists(const Project& project, const Collection<Specialist>& specialists) const;
+    void writeRecords(const std::filesystem::path& path, const Collection<Client>& clients, const Collection<Specialist>& specialists, const Collection<AdvertisingCampaign>& campaigns, const Collection<Project>& projects) const;
+
+    void loadLine(LoadState& state, const std::string& line, int lineNumber) const;
+    void loadClient(LoadState& state, const std::vector<std::string>& fields, int lineNumber) const;
+    void loadSpecialist(LoadState& state, const std::vector<std::string>& fields, int lineNumber) const;
+    void loadCampaign(LoadState& state, const std::vector<std::string>& fields, int lineNumber) const;
+    void loadProject(LoadState& state, const std::vector<std::string>& fields, int lineNumber) const;
+    ServicePtr loadService(LoadState& state, FieldReader& reader) const;
+
+    void checkFields(const std::vector<std::string>& fields, std::size_t expected, int lineNumber, std::string_view type) const;
+
+    int parseInt(const std::string& text, int lineNumber, std::string_view fieldName) const;
+    double parseDouble(const std::string& text, int lineNumber, std::string_view fieldName) const;
+    Date parseDate(const std::string& day, const std::string& month, const std::string& year, int lineNumber, std::string_view fieldName) const;
 public:
-    explicit FileManager(const std::filesystem::path& pathClientsTemp, const std::filesystem::path& pathSpecialistsTemp, const std::filesystem::path& pathCampaignsTemp, const std::filesystem::path& pathProjectsTemp);
+    explicit FileManager(const std::filesystem::path& filePathTemp);
 
-    void saveAll(const Collection<Client>& clients, const Collection<Specialist>& specialists, const Collection<AdvertisingCampaign>& campaigns, const Collection<Project>& projects) const;
-    void loadAll(Collection<Client>& clients, Collection<Specialist>& specialists, Collection<AdvertisingCampaign>& campaigns, Collection<Project>& projects) const;
+    void save(const Collection<Client>& clients, const Collection<Specialist>& specialists, const Collection<AdvertisingCampaign>& campaigns, const Collection<Project>& projects) const;
+
+    // Возвращает false, если файла данных ещё нет (первый запуск): коллекции при этом очищаются.
+    // При любой ошибке выбрасывает исключение и не изменяет переданные коллекции.
+    bool load(Collection<Client>& clients, Collection<Specialist>& specialists, Collection<AdvertisingCampaign>& campaigns, Collection<Project>& projects) const;
 };

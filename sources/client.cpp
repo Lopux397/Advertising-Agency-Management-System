@@ -49,6 +49,7 @@ void Client::setEmail(std::string_view emailTemp) { email = emailTemp; }
 
 void Client::save(std::ostream& os) const
 {
+    os << "CLIENT#";
     os << id << "#";
     os << TextFieldCodec::encode(name) << "#";
     os << TextFieldCodec::encode(contactPerson) << "#";

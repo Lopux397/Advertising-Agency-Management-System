@@ -245,19 +245,29 @@ void Project::save(std::ostream& os) const
         throw ValidationException("Project completion status and actual end date are inconsistent");
     validateActualEndDate(actualEndDate, startDate);
 
+    os << "PROJECT#";
     os << id << "#";
     os << campaignId << "#";
     os << TextFieldCodec::encode(name) << "#";
     os << TextFieldCodec::encode(description) << "#";
     startDate.save(os);
+    os << "#";
     plannedEndDate.save(os);
+    os << "#";
 
-    os << (actualEndDate.has_value() ? 1 : 0) << '#';
-    if (actualEndDate.has_value()) actualEndDate->save(os);
+    os << (actualEndDate.has_value() ? 1 : 0);
+    if (actualEndDate.has_value())
+    {
+        os << "#";
+        actualEndDate->save(os);
+    }
 
-    os << std::to_underlying(status)<< "#";
+    os << "#" << std::to_underlying(status);
 
-    os << services.size() << '#';
+    os << "#" << services.size();
     for (const auto& service : services)
+    {
+        os << "#";
         service->save(os);
+    }
 }

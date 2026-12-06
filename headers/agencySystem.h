@@ -22,13 +22,7 @@ private:
 
     // Пути задаются относительно корневого каталога проекта и папки data, найденных при запуске.
     // Благодаря этому проект можно переносить между компьютерами и каталогами сборки.
-    FileManager fileManager
-    {
-        "data/clients.txt",
-        "data/specialists.txt",
-        "data/campaigns.txt",
-        "data/projects.txt"
-    };
+    FileManager fileManager{"data/agency.txt"};
     Logger logger{"logs/agency.log"};
 
     ClientManager clientManager{clients, campaigns, logger};

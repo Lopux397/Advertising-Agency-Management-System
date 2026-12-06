@@ -62,5 +62,5 @@ void Date::save(std::ostream& os) const
 {
     os << day << "#";
     os << month << "#";
-    os << year << "#";
+    os << year;
 }

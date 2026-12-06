@@ -102,12 +102,16 @@ void AdvertisingCampaign::setPeriod(const Date& startDateTemp, const Date& endDa
 
 void AdvertisingCampaign::save(std::ostream& os) const
 {
+    os << "CAMPAIGN#";
     os << id << "#";
     os << clientId << "#";
     budget.save(os);
+    os << "#";
     os << TextFieldCodec::encode(name) << "#";
     os << TextFieldCodec::encode(description) << "#";
     startDate.save(os);
+    os << "#";
     endDate.save(os);
+    os << "#";
     os << std::to_underlying(status);
 }

@@ -76,7 +76,7 @@ void PromotionService::save(std::ostream& os) const
 
     Service::save(os);
 
-    os << std::format("{}", pricePerChannel) << "#";
-    os << channelCount << "#";
-    os << durationMonths << "#";
+    os << "#" << std::format("{}", pricePerChannel);
+    os << "#" << channelCount;
+    os << "#" << durationMonths;
 }

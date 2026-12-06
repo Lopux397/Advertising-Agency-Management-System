@@ -83,8 +83,8 @@ void Service::save(std::ostream& os) const
     os << TextFieldCodec::encode(name) << "#";
     os << TextFieldCodec::encode(description) << "#";
 
-    os << specialistIds.size() << "#";
+    os << specialistIds.size();
 
     for (int specialistId : specialistIds)
-        os << specialistId << '#';
+        os << '#' << specialistId;
 }

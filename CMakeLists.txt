@@ -62,15 +62,12 @@ qt_add_executable(Advertising-Agency-Management-System
     exceptions/validationException.h
     exceptions/invalidComplexityException.h
     exceptions/fileOperationException.h
+    exceptions/inputFormatException.h
     exceptions/outOfRangeException.h
     exceptions/dateTimeException.h
     headers/logger.h
     sources/logger.cpp
-    sources/fileManagerClients.cpp
-    sources/fileManagerSpecialists.cpp
-    sources/fileManagerCampaigns.cpp
     # Сохранение и загрузка данных
-    sources/fileManagerProjects.cpp
     headers/agencySystem.h
     headers/projectPaths.h
     sources/agencySystem.cpp

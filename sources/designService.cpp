@@ -106,7 +106,7 @@ void DesignService::save(std::ostream& os) const
 
     Service::save(os);
 
-    os << std::format("{}", pricePerUnit) << "#";
-    os << quantity << "#";
-    os << std::to_underlying(complexity)<< "#";
+    os << "#" << std::format("{}", pricePerUnit);
+    os << "#" << quantity;
+    os << "#" << std::to_underlying(complexity);
 }
