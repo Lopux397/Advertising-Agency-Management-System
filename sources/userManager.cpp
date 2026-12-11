@@ -178,7 +178,7 @@ void UserManager::removeUser(int userId, const User& actor)
     if (actor.getId() == userId)
         throw ValidationException("The current user account cannot be deleted");
 
-    User* user = users.findById(userId);
+    const User* user = users.findById(userId);
     if (user == nullptr)
         throw EntityNotFoundException("User not found");
     if (user->isActive())

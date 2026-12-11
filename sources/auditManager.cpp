@@ -1,5 +1,6 @@
 #include "../headers/auditManager.h"
 #include "../headers/textFieldCodec.h"
+#include "../exceptions/auditLogException.h"
 
 #include <chrono>
 #include <charconv>
@@ -47,7 +48,7 @@ void AuditManager::recordChecked(int userId, std::string_view action, std::strin
     timestamp << std::put_time(&localTime, "%Y-%m-%d %H:%M:%S");
     std::ofstream out(filePath, std::ios::app);
     if (!out.is_open())
-        throw std::runtime_error("Cannot open the audit log for writing");
+        throw AuditLogException("Cannot open the audit log for writing");
 
     out << timestamp.str() << '#'
         << userId << '#'
@@ -57,7 +58,7 @@ void AuditManager::recordChecked(int userId, std::string_view action, std::strin
         << TextFieldCodec::encode(details) << '\n';
     out.flush();
     if (!out)
-        throw std::runtime_error("Cannot write the audit record");
+        throw AuditLogException("Cannot write the audit record");
 }
 
 void AuditManager::record(int userId, std::string_view action, std::string_view entityType,
@@ -104,13 +105,13 @@ int AuditManager::getHighestDeletedUserId() const
     std::error_code fileError;
     const bool logExists = std::filesystem::exists(filePath, fileError);
     if (fileError)
-        throw std::runtime_error("Cannot inspect the audit log while restoring user identifiers");
+        throw AuditLogException("Cannot inspect the audit log while restoring user identifiers");
     if (!logExists)
         return 0;
 
     std::ifstream in(filePath);
     if (!in.is_open())
-        throw std::runtime_error("Cannot read the audit log while restoring user identifiers");
+        throw AuditLogException("Cannot read the audit log while restoring user identifiers");
 
     int highestDeletedId{};
     std::string line;
@@ -133,9 +134,9 @@ int AuditManager::getHighestDeletedUserId() const
             continue;
 
         const std::string_view action(line.data() + actorEnd + 1, actionEnd - actorEnd - 1);
-        const std::string_view entityType(line.data() + actionEnd + 1,
-                                          entityTypeEnd - actionEnd - 1);
-        if (action != "DELETE" || entityType != "USER")
+        if (const std::string_view entityType(line.data() + actionEnd + 1,
+                                              entityTypeEnd - actionEnd - 1);
+            action != "DELETE" || entityType != "USER")
             continue;
 
         int deletedUserId{};
@@ -147,7 +148,7 @@ int AuditManager::getHighestDeletedUserId() const
     }
 
     if (in.bad())
-        throw std::runtime_error("The audit log could not be read completely while restoring user identifiers");
+        throw AuditLogException("The audit log could not be read completely while restoring user identifiers");
 
     return highestDeletedId;
 }
@@ -158,13 +159,13 @@ int AuditManager::getHighestDeletedSpecialistId() const
     std::error_code fileError;
     const bool logExists = std::filesystem::exists(filePath, fileError);
     if (fileError)
-        throw std::runtime_error("Cannot inspect the audit log while restoring specialist identifiers");
+        throw AuditLogException("Cannot inspect the audit log while restoring specialist identifiers");
     if (!logExists)
         return 0;
 
     std::ifstream in(filePath);
     if (!in.is_open())
-        throw std::runtime_error("Cannot read the audit log while restoring specialist identifiers");
+        throw AuditLogException("Cannot read the audit log while restoring specialist identifiers");
 
     int highestDeletedId{};
     std::string line;
@@ -187,9 +188,9 @@ int AuditManager::getHighestDeletedSpecialistId() const
             continue;
 
         const std::string_view action(line.data() + actorEnd + 1, actionEnd - actorEnd - 1);
-        const std::string_view entityType(line.data() + actionEnd + 1,
-                                          entityTypeEnd - actionEnd - 1);
-        if (action != "DELETE" || entityType != "SPECIALIST")
+        if (const std::string_view entityType(line.data() + actionEnd + 1,
+                                              entityTypeEnd - actionEnd - 1);
+            action != "DELETE" || entityType != "SPECIALIST")
             continue;
 
         int deletedSpecialistId{};
@@ -201,7 +202,7 @@ int AuditManager::getHighestDeletedSpecialistId() const
     }
 
     if (in.bad())
-        throw std::runtime_error("The audit log could not be read completely while restoring specialist identifiers");
+        throw AuditLogException("The audit log could not be read completely while restoring specialist identifiers");
 
     return highestDeletedId;
 }

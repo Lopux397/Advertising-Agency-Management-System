@@ -43,7 +43,7 @@ private:
 
 public:
     UserManager(Collection<User>& usersTemp, Collection<Specialist>& specialistsTemp,
-                UserHistoryCollections historyTemp, Logger& loggerTemp)
+                const UserHistoryCollections& historyTemp, Logger& loggerTemp)
         : users(usersTemp), specialists(specialistsTemp), history(historyTemp), logger(loggerTemp) {}
 
     int createUser(std::string_view username, std::string_view password,

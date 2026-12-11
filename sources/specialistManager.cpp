@@ -65,7 +65,7 @@ void SpecialistManager::deactivateSpecialist(int specialistId)
 void SpecialistManager::deleteSpecialist(int specialistId, const User& actor)
 {
     AuthorizationManager::requirePermission(history.users, actor, Permission::ManageSpecialists);
-    Specialist* specialist = specialists.findById(specialistId);
+    const Specialist* specialist = specialists.findById(specialistId);
     if (specialist == nullptr)
         throw EntityNotFoundException("Specialist not found");
     if (specialist->isActive())

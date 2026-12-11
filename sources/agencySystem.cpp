@@ -20,11 +20,11 @@ void AgencySystem::loadAll()
     else
         logger.log(LogLevel::Info, "No saved data found, starting with empty collections");
 
-    const int highestDeletedUserId = auditManager.getHighestDeletedUserId();
-    if (highestDeletedUserId < std::numeric_limits<int>::max())
+    if (const int highestDeletedUserId = auditManager.getHighestDeletedUserId();
+        highestDeletedUserId < std::numeric_limits<int>::max())
         User::reserveNextId(highestDeletedUserId + 1);
 
-    const int highestDeletedSpecialistId = auditManager.getHighestDeletedSpecialistId();
-    if (highestDeletedSpecialistId < std::numeric_limits<int>::max())
+    if (const int highestDeletedSpecialistId = auditManager.getHighestDeletedSpecialistId();
+        highestDeletedSpecialistId < std::numeric_limits<int>::max())
         Specialist::reserveNextId(highestDeletedSpecialistId + 1);
 }

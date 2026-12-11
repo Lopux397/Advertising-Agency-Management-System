@@ -140,6 +140,7 @@ add_executable(Advertising-Agency-Management-System WIN32
     headers/workloadService.h
 
     # Заголовочные файлы исключений
+    exceptions/auditLogException.h
     exceptions/authenticationException.h
     exceptions/authorizationException.h
     exceptions/dateTimeException.h

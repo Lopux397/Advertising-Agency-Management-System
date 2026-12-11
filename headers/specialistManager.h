@@ -27,7 +27,8 @@ private:
     SpecialistHistoryCollections history;
     Logger& logger;
 public:
-    SpecialistManager(Collection<Specialist>& specialistsTemp, SpecialistHistoryCollections historyTemp, Logger& loggerTemp)
+    SpecialistManager(Collection<Specialist>& specialistsTemp,
+                      const SpecialistHistoryCollections& historyTemp, Logger& loggerTemp)
         : specialists(specialistsTemp), history(historyTemp), logger(loggerTemp) {}
 
     int addSpecialist(std::string_view name, SpecialistType specialization, std::string_view phone, std::string_view email, int weeklyCapacityMinutes = 2400);
