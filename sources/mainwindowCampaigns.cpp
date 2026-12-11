@@ -157,6 +157,32 @@ void warnAboutCampaignBudget(QWidget* parent, const AgencySystem& agency, int ca
 }
 } // анонимное пространство имён
 
+void MainWindow::saveCampaignExpense(int campaignId, double amount, ExpenseCategory category,
+                                     const QDate& expenseDate, const QString& description)
+{
+    runSafely(QStringLiteral("Добавление расхода"), [this, campaignId, amount, category, expenseDate, description]
+    {
+        const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
+        if (!actor)
+            throw AuthorizationException("Current user account was not found");
+
+        const int expenseId = agency.getManagers().campaignExpenseManager.addExpense(
+            campaignId, amount, category, description.toUtf8().toStdString(), toDate(expenseDate), *actor);
+        agency.recordAudit(currentSession.getUserId(), "CREATE", "CAMPAIGN_EXPENSE", expenseId,
+                           std::format("campaignId={}, amount={}", campaignId, amount));
+        saveData();
+        const auto* updated = agency.getManagers().campaignManager.findCampaignById(campaignId);
+        if (updated && (ProjectReadinessUtils::recordedExpensesExceedBudget(updated->getBudget()) ||
+                        ProjectReadinessUtils::projectCostsExceedBudget(
+                            agency.getManagers().projectManager.getProjects(), campaignId, updated->getBudget())))
+        {
+            QMessageBox::warning(this, QStringLiteral("Превышен бюджет"),
+                                 QStringLiteral("Фактические расходы или суммарная стоимость проектов превышают выделенный бюджет кампании."));
+        }
+        refreshCampaigns(ui->campaignsSearchEdit->text());
+    });
+}
+
 void MainWindow::refreshCampaigns(const QString& filter)
 {
     auto* table = ui->campaignsTable;
@@ -275,28 +301,12 @@ void MainWindow::addCampaignExpense()
     if (dialog.exec() != QDialog::Accepted)
         return;
 
-    runSafely(QStringLiteral("Добавление расхода"), [this, id, &form, categoryCombo, expenseDate, descriptionEdit]
-    {
-        const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
-        if (!actor)
-            throw AuthorizationException("Current user account was not found");
+    const double amount = form.expenseAmountSpinBox->value();
+    const auto category = static_cast<ExpenseCategory>(categoryCombo->currentData().toInt());
+    const QDate date = expenseDate->date();
+    const QString description = descriptionEdit->text().trimmed();
 
-        const int expenseId = agency.getManagers().campaignExpenseManager.addExpense(
-            id, form.expenseAmountSpinBox->value(),
-            static_cast<ExpenseCategory>(categoryCombo->currentData().toInt()),
-            descriptionEdit->text().trimmed().toUtf8().toStdString(), toDate(expenseDate->date()), *actor);
-        agency.recordAudit(currentSession.getUserId(), "CREATE", "CAMPAIGN_EXPENSE", expenseId,
-                           std::format("campaignId={}, amount={}", id, form.expenseAmountSpinBox->value()));
-        saveData();
-        const auto* updated = agency.getManagers().campaignManager.findCampaignById(id);
-        if (updated && (ProjectReadinessUtils::recordedExpensesExceedBudget(updated->getBudget()) ||
-                        ProjectReadinessUtils::projectCostsExceedBudget(agency.getManagers().projectManager.getProjects(), id, updated->getBudget())))
-        {
-            QMessageBox::warning(this, QStringLiteral("Превышен бюджет"),
-                                 QStringLiteral("Фактические расходы или суммарная стоимость проектов превышают выделенный бюджет кампании."));
-        }
-        refreshCampaigns(ui->campaignsSearchEdit->text());
-    });
+    saveCampaignExpense(id, amount, category, date, description);
 }
 
 void MainWindow::removeSelectedCampaign()

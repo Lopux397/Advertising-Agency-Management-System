@@ -2,14 +2,28 @@
 #include "../headers/textFieldCodec.h"
 
 #include <chrono>
-#include <cstdio>
 #include <ctime>
+#include <deque>
 #include <filesystem>
 #include <fstream>
-#include <deque>
-#include <stdexcept>
 #include <iomanip>
+#include <iostream>
 #include <sstream>
+#include <stdexcept>
+
+namespace
+{
+void reportAuditLogFailure(std::string_view message) noexcept
+{
+    try
+    {
+        std::cerr << "Audit log write failed: " << message << '\n';
+    }
+    catch (...)
+    {
+    }
+}
+} // namespace
 
 AuditManager::AuditManager(const std::filesystem::path& filePathTemp) : filePath(filePathTemp)
 {
@@ -45,11 +59,11 @@ void AuditManager::record(int userId, std::string_view action, std::string_view 
     }
     catch (const std::exception& error)
     {
-        std::fprintf(stderr, "Audit log write failed: %s\\n", error.what());
+        reportAuditLogFailure(error.what());
     }
     catch (...)
     {
-        std::fputs("Audit log write failed: unknown error\\n", stderr);
+        reportAuditLogFailure("unknown error");
     }
 }
 

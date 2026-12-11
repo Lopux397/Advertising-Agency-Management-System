@@ -83,7 +83,7 @@ struct AgencyServices
     WorkloadService workloadService;
     ReportService reportService;
 
-    explicit AgencyServices(AgencyData& data)
+    explicit AgencyServices(const AgencyData& data)
         : workloadService(data.tasks, data.timeEntries, data.specialists),
           reportService(data.clients, data.specialists, data.campaigns, data.projects, data.tasks)
     {

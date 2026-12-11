@@ -181,49 +181,54 @@ QTableWidgetItem* makeCell(const QString& text, int id = -1)
     return item.release();
 }
 
+struct DeadlineNotification
+{
+    NotificationType type{};
+    std::string message;
+    Date date;
+    int taskId{};
+    QDate comparisonDate;
+};
+
 bool hasNotificationForTask(const AgencySystem& agency, int userId,
-                            NotificationType type, int taskId, const QDate& date)
+                            const DeadlineNotification& notification)
 {
     return std::ranges::any_of(agency.getManagers().notificationManager.getNotifications(),
-        [userId, type, taskId, &date](const Notification& notification)
+        [userId, &notification](const Notification& existing)
         {
-            return notification.getRecipientUserId() == userId &&
-                   notification.getType() == type &&
-                   notification.getRelatedTaskId() == taskId &&
-                   toQDateValue(notification.getCreatedDate()) == date;
+            return existing.getRecipientUserId() == userId &&
+                   existing.getType() == notification.type &&
+                   existing.getRelatedTaskId() == notification.taskId &&
+                   toQDateValue(existing.getCreatedDate()) == notification.comparisonDate;
         });
 }
 
-void addNotificationIfMissing(AgencySystem& agency, int userId, NotificationType type,
-                              const std::string& message, const Date& date, int taskId,
-                              const QDate& comparisonDate, bool& hasNewNotifications)
+void addNotificationIfMissing(AgencySystem& agency, int userId,
+                              const DeadlineNotification& notification, bool& hasNewNotifications)
 {
-    if (hasNotificationForTask(agency, userId, type, taskId, comparisonDate))
+    if (hasNotificationForTask(agency, userId, notification))
         return;
 
-    agency.getManagers().notificationManager.addNotification(userId, type, message, date, taskId);
+    agency.getManagers().notificationManager.addNotification(
+        userId, notification.type, notification.message, notification.date, notification.taskId);
     hasNewNotifications = true;
 }
 
-void notifyManagersAboutDeadline(AgencySystem& agency, NotificationType type,
-                                 const std::string& message, const Date& date,
-                                 int taskId, const QDate& comparisonDate,
-                                 bool& hasNewNotifications)
+void notifyManagersAboutDeadline(AgencySystem& agency,
+                                 const DeadlineNotification& notification, bool& hasNewNotifications)
 {
     for (const auto& user : agency.getData().users)
     {
-        const bool isManager = user.getRole() == Role::Admin || user.getRole() == Role::Manager;
-        if (!user.isActive() || !isManager)
+        if (const bool isManager = user.getRole() == Role::Admin || user.getRole() == Role::Manager;
+            !user.isActive() || !isManager)
             continue;
 
-        addNotificationIfMissing(agency, user.getId(), type, message, date, taskId,
-                                 comparisonDate, hasNewNotifications);
+        addNotificationIfMissing(agency, user.getId(), notification, hasNewNotifications);
     }
 }
 
-void notifyAssignedSpecialist(AgencySystem& agency, int specialistId, NotificationType type,
-                              const std::string& message, const Date& date, int taskId,
-                              const QDate& comparisonDate, bool& hasNewNotifications)
+void notifyAssignedSpecialist(AgencySystem& agency, int specialistId,
+                              const DeadlineNotification& notification, bool& hasNewNotifications)
 {
     const auto user = std::ranges::find_if(agency.getData().users, [specialistId](const User& candidate)
     {
@@ -232,8 +237,7 @@ void notifyAssignedSpecialist(AgencySystem& agency, int specialistId, Notificati
     if (user == agency.getData().users.end())
         return;
 
-    addNotificationIfMissing(agency, user->getId(), type, message, date, taskId,
-                             comparisonDate, hasNewNotifications);
+    addNotificationIfMissing(agency, user->getId(), notification, hasNewNotifications);
 }
 
 void notifyAssignedTask(AgencySystem& agency, int specialistId, int taskId)
@@ -1070,10 +1074,9 @@ void MainWindowManagementController::createDeadlineNotifications()
             continue;
         }
 
-        notifyAssignedSpecialist(agency, *task.getAssignedSpecialistId(), type,
-                                 message, currentDate, task.getId(), today, hasNewNotifications);
-        notifyManagersAboutDeadline(agency, type, message, currentDate,
-                                    task.getId(), today, hasNewNotifications);
+        const DeadlineNotification notification{type, message, currentDate, task.getId(), today};
+        notifyAssignedSpecialist(agency, *task.getAssignedSpecialistId(), notification, hasNewNotifications);
+        notifyManagersAboutDeadline(agency, notification, hasNewNotifications);
     }
 
     if (hasNewNotifications)
@@ -1387,19 +1390,19 @@ void MainWindowManagementController::addTask()
         return;
 
     int taskId = 0;
-    const Task::CreateData taskData = request->taskData;
-    if (!window.runSafely(QStringLiteral("Сохранение задачи"), [this, &taskId, &taskData]
-    {
-        const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
-        if (actor == nullptr)
-            throw AuthorizationException("Current user account was not found");
-        taskId = agency.getManagers().taskManager.addTask(taskData, *actor);
-        agency.recordAudit(currentSession.getUserId(), "CREATE", "TASK", taskId, taskData.title);
-    }))
+    if (const Task::CreateData taskData = request->taskData;
+        !window.runSafely(QStringLiteral("Сохранение задачи"), [this, &taskId, &taskData]
+        {
+            const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
+            if (actor == nullptr)
+                throw AuthorizationException("Current user account was not found");
+            taskId = agency.getManagers().taskManager.addTask(taskData, *actor);
+            agency.recordAudit(currentSession.getUserId(), "CREATE", "TASK", taskId, taskData.title);
+        }))
         return;
 
-    const int assigneeId = request->assigneeId;
-    if (assigneeId > 0 && !window.runSafely(QStringLiteral("Назначение исполнителя"), [this, taskId, assigneeId]
+    if (const int assigneeId = request->assigneeId;
+        assigneeId > 0 && !window.runSafely(QStringLiteral("Назначение исполнителя"), [this, taskId, assigneeId]
     {
         const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
         if (actor == nullptr)

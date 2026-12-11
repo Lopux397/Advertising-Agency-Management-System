@@ -96,16 +96,17 @@ void TaskManager::removeAssignee(int taskId, const User& actor)
 void TaskManager::validateSpecialistTransition(
     const Task& task, TaskStatus current, TaskStatus target, const User& actor) const
 {
+    using enum TaskStatus;
     if (!actor.getSpecialistId().has_value() ||
         task.getAssignedSpecialistId() != actor.getSpecialistId())
         throw AuthorizationException("A specialist can change only their assigned tasks");
 
     AuthorizationManager::requirePermission(actor, Permission::UpdateAssignedTasks);
     const bool allowed =
-        (current == TaskStatus::Assigned && target == TaskStatus::InProgress) ||
-        (current == TaskStatus::InProgress &&
-            (target == TaskStatus::OnReview || target == TaskStatus::Blocked)) ||
-        (current == TaskStatus::Blocked && target == TaskStatus::InProgress);
+        (current == Assigned && target == InProgress) ||
+        (current == InProgress &&
+            (target == OnReview || target == Blocked)) ||
+        (current == Blocked && target == InProgress);
 
     if (!allowed)
         throw ValidationException("A specialist cannot make this task status transition");
@@ -114,16 +115,17 @@ void TaskManager::validateSpecialistTransition(
 void TaskManager::validateManagerTransition(
     TaskStatus current, TaskStatus target, const User& actor) const
 {
+    using enum TaskStatus;
     AuthorizationManager::requirePermission(users, actor, Permission::ManageTasks);
-    if (current == TaskStatus::Completed || current == TaskStatus::Cancelled)
+    if (current == Completed || current == Cancelled)
         throw ValidationException("A completed or cancelled task cannot be changed");
 
-    const bool allowed = target == TaskStatus::Cancelled ||
-        (current == TaskStatus::Assigned && target == TaskStatus::Blocked) ||
-        (current == TaskStatus::InProgress && target == TaskStatus::Blocked) ||
-        (current == TaskStatus::OnReview &&
-            (target == TaskStatus::Completed || target == TaskStatus::InProgress || target == TaskStatus::Blocked)) ||
-        (current == TaskStatus::Blocked && target == TaskStatus::InProgress);
+    const bool allowed = target == Cancelled ||
+        (current == Assigned && target == Blocked) ||
+        (current == InProgress && target == Blocked) ||
+        (current == OnReview &&
+            (target == Completed || target == InProgress || target == Blocked)) ||
+        (current == Blocked && target == InProgress);
 
     if (!allowed)
         throw ValidationException("The requested task status transition is not allowed");
@@ -141,9 +143,9 @@ void TaskManager::changeStatus(int taskId, TaskStatus status, const User& actor)
     if (project == nullptr)
         throw EntityNotFoundException("The task project was not found");
 
-    const bool requiresActiveProject =
-        status == TaskStatus::InProgress || status == TaskStatus::OnReview;
-    if (requiresActiveProject && project->getStatus() != ProjectStatus::InProgress)
+    if (const bool requiresActiveProject =
+            status == TaskStatus::InProgress || status == TaskStatus::OnReview;
+        requiresActiveProject && project->getStatus() != ProjectStatus::InProgress)
         throw ValidationException("A task can be started or submitted only while its project is in progress");
 
     if (authenticatedActor.getRole() == Role::Specialist)

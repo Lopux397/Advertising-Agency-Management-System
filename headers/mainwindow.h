@@ -10,6 +10,7 @@
 #include <utility>
 
 class QCloseEvent;
+class QDate;
 class QTableWidget;
 class QPushButton;
 class QWidget;
@@ -75,6 +76,8 @@ private:
     void addOrEditSpecialist(bool edit);
     void addOrEditCampaign(bool edit);
     void addCampaignExpense();
+    void saveCampaignExpense(int campaignId, double amount, ExpenseCategory category,
+                             const QDate& expenseDate, const QString& description);
     void addOrEditProject(bool edit);
     void removeSelectedClient();
     void removeSelectedSpecialist();

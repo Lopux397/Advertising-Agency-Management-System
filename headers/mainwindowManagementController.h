@@ -28,7 +28,8 @@ private:
         QPushButton* cancelButton{};
         QPushButton* commentButton{};
         QPushButton* timeButton{};
-    } tasks;
+    };
+    TaskWidgets tasks;
 
     struct UserWidgets
     {
@@ -39,7 +40,8 @@ private:
         QPushButton* toggleButton{};
         QPushButton* changeRoleButton{};
         QPushButton* resetPasswordButton{};
-    } users;
+    };
+    UserWidgets users;
 
     struct CalendarWidgets
     {
@@ -47,7 +49,8 @@ private:
         QCalendarWidget* calendar{};
         QTableWidget* tasksTable{};
         QPushButton* navigationButton{};
-    } calendar;
+    };
+    CalendarWidgets calendar;
 
     struct FinanceWidgets
     {
@@ -55,7 +58,8 @@ private:
         QTableWidget* table{};
         QLabel* summaryLabel{};
         QPushButton* navigationButton{};
-    } finance;
+    };
+    FinanceWidgets finance;
 
     struct ReportWidgets
     {
@@ -64,7 +68,8 @@ private:
         QPushButton* navigationButton{};
         QPushButton* exportButton{};
         QLabel* summaryLabel{};
-    } reports;
+    };
+    ReportWidgets reports;
 
     struct NotificationWidgets
     {
@@ -72,7 +77,8 @@ private:
         QTableWidget* table{};
         QPushButton* navigationButton{};
         QPushButton* markReadButton{};
-    } notifications;
+    };
+    NotificationWidgets notifications;
 
     struct AccountWidgets
     {
@@ -81,7 +87,8 @@ private:
         QPushButton* changePasswordButton{};
         QPushButton* logoutButton{};
         QLabel* statusLabel{};
-    } account;
+    };
+    AccountWidgets account;
 
 public:
     explicit MainWindowManagementController(MainWindow& window);

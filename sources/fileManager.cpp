@@ -793,8 +793,8 @@ void FileManager::validateCampaignExpenses(const LoadState& state, int lineNumbe
     for (const auto& expense : state.campaignExpenses)
     {
         const bool campaignExists = state.campaigns.findById(expense.getCampaignId()) != nullptr;
-        const bool authorExists = state.users.findById(expense.getCreatedByUserId()) != nullptr;
-        if (!campaignExists || !authorExists)
+        if (const bool authorExists = state.users.findById(expense.getCreatedByUserId()) != nullptr;
+            !campaignExists || !authorExists)
             throw InputFormatException(std::format(
                 "Line {}: campaign expense references a missing campaign or user", lineNumber));
         expensesByCampaign[expense.getCampaignId()] += expense.getAmount();
@@ -817,8 +817,8 @@ void FileManager::validateTasks(const LoadState& state, int lineNumber) const
     for (const auto& task : state.tasks)
     {
         const Project* project = state.projects.findById(task.getProjectId());
-        const bool authorExists = state.users.findById(task.getCreatedByUserId()) != nullptr;
-        if (project == nullptr || !authorExists)
+        if (const bool authorExists = state.users.findById(task.getCreatedByUserId()) != nullptr;
+            project == nullptr || !authorExists)
             throw InputFormatException(std::format(
                 "Line {}: task references a missing project or author", lineNumber));
 
@@ -862,8 +862,8 @@ void FileManager::validateNotifications(const LoadState& state, int lineNumber) 
 {
     for (const auto& notification : state.notifications)
     {
-        const bool recipientExists = state.users.findById(notification.getRecipientUserId()) != nullptr;
-        if (!recipientExists)
+        if (const bool recipientExists = state.users.findById(notification.getRecipientUserId()) != nullptr;
+            !recipientExists)
             throw InputFormatException(std::format(
                 "Line {}: notification references a missing user", lineNumber));
 
