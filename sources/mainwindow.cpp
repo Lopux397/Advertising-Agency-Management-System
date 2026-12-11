@@ -128,7 +128,11 @@ void MainWindow::setDataActionsEnabled(bool enabled)
 
     ui->addSpecialistsButton->setEnabled(enabled);
     ui->editSpecialistButton->setEnabled(enabled && ui->specialistsTable->currentRow() >= 0);
-    ui->removeSpecialistButton->setEnabled(enabled && ui->specialistsTable->currentRow() >= 0);
+    const int selectedSpecialistId = selectedId(ui->specialistsTable);
+    const Specialist* selectedSpecialist = selectedSpecialistId >= 0
+        ? agency.getManagers().specialistManager.findSpecialistById(selectedSpecialistId) : nullptr;
+    ui->removeSpecialistButton->setEnabled(enabled && selectedSpecialist != nullptr && selectedSpecialist->isActive());
+    ui->deleteSpecialistButton->setEnabled(enabled && selectedSpecialist != nullptr && !selectedSpecialist->isActive());
 
     ui->addCampaignsButton->setEnabled(enabled);
     ui->addCampaignExpenseButton->setEnabled(enabled && ui->campaignsTable->currentRow() >= 0);

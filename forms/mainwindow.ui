@@ -509,6 +509,7 @@ QPushButton#editClientButton,
 QPushButton#removeClientButton,
 QPushButton#editSpecialistButton,
 QPushButton#removeSpecialistButton,
+QPushButton#deleteSpecialistButton,
 QPushButton#editCampaignButton,
 QPushButton#removeCampaignButton,
 QPushButton#addCampaignExpenseButton,
@@ -527,6 +528,7 @@ QPushButton#editClientButton:hover,
 QPushButton#removeClientButton:hover,
 QPushButton#editSpecialistButton:hover,
 QPushButton#removeSpecialistButton:hover,
+QPushButton#deleteSpecialistButton:hover,
 QPushButton#editCampaignButton:hover,
 QPushButton#removeCampaignButton:hover,
 QPushButton#addCampaignExpenseButton:hover,
@@ -540,6 +542,7 @@ QPushButton#editClientButton:pressed,
 QPushButton#removeClientButton:pressed,
 QPushButton#editSpecialistButton:pressed,
 QPushButton#removeSpecialistButton:pressed,
+QPushButton#deleteSpecialistButton:pressed,
 QPushButton#editCampaignButton:pressed,
 QPushButton#removeCampaignButton:pressed,
 QPushButton#addCampaignExpenseButton:pressed,
@@ -552,6 +555,7 @@ QPushButton#editClientButton:disabled,
 QPushButton#removeClientButton:disabled,
 QPushButton#editSpecialistButton:disabled,
 QPushButton#removeSpecialistButton:disabled,
+QPushButton#deleteSpecialistButton:disabled,
 QPushButton#editCampaignButton:disabled,
 QPushButton#removeCampaignButton:disabled,
 QPushButton#addCampaignExpenseButton:disabled,
@@ -848,7 +852,7 @@ QPushButton:pressed {
               <item row="0" column="4">
                <widget class="QPushButton" name="removeClientButton">
                 <property name="text">
-                 <string>Деактивировать</string>
+                 <string>Удалить</string>
                 </property>
                </widget>
               </item>
@@ -954,7 +958,7 @@ QPushButton:pressed {
                 </property>
                </widget>
               </item>
-              <item row="1" column="0" colspan="5">
+              <item row="1" column="0" colspan="6">
                <widget class="QLineEdit" name="specialistsSearchEdit">
                 <property name="placeholderText">
                  <string>Поиск специалистов...</string>
@@ -971,7 +975,20 @@ QPushButton:pressed {
               <item row="0" column="4">
                <widget class="QPushButton" name="removeSpecialistButton">
                 <property name="text">
-                 <string>Удалить</string>
+                 <string>Деактивировать</string>
+                </property>
+                <property name="toolTip">
+                 <string>Сохранить профиль и историю, запретив новые назначения</string>
+                </property>
+               </widget>
+              </item>
+              <item row="0" column="5">
+               <widget class="QPushButton" name="deleteSpecialistButton">
+                <property name="text">
+                 <string>Удалить профиль</string>
+                </property>
+                <property name="toolTip">
+                 <string>Удалить деактивированный профиль, если он не связан с учётной записью и рабочей историей</string>
                 </property>
                </widget>
               </item>

@@ -1,5 +1,6 @@
 #include "../headers/mainwindow.h"
 #include "../headers/mainwindowUtils.h"
+#include "../exceptions/authorizationException.h"
 #include "ui_mainwindow.h"
 #include "ui_addSpecialistDialog.h"
 #include <QComboBox>
@@ -124,21 +125,66 @@ void MainWindow::addOrEditSpecialist(bool edit)
 }
 
 
-void MainWindow::removeSelectedSpecialist()
+void MainWindow::deactivateSelectedSpecialist()
 {
     requireCurrentPermission(Permission::ManageSpecialists);
     const int id = selectedId(ui->specialistsTable);
     if (id < 0) return;
+    const Specialist* specialist = agency.getManagers().specialistManager.findSpecialistById(id);
+    if (specialist == nullptr || !specialist->isActive())
+    {
+        QMessageBox::information(this, QStringLiteral("Специалисты"),
+            QStringLiteral("Выбранный профиль уже деактивирован."));
+        return;
+    }
+
     if (QMessageBox::question(this, QStringLiteral("Деактивация специалиста"),
-        QStringLiteral("Деактивировать выбранного специалиста? Его история и назначения сохранятся. Повторно активировать профиль можно в окне редактирования."),
+        QStringLiteral("Деактивировать выбранного специалиста? Его история и назначения сохранятся. "
+                       "После деактивации можно отдельно удалить профиль, если он больше нигде не используется."),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
         return;
     runSafely(QStringLiteral("Деактивация специалиста"), [this, id]
     {
-        agency.getManagers().specialistManager.removeSpecialist(id);
+        agency.getManagers().specialistManager.deactivateSpecialist(id);
         agency.recordAudit(currentSession.getUserId(), "DEACTIVATE", "SPECIALIST", id, "Specialist profile deactivated");
-        saveData();
         refreshAll();
+        saveData();
     });
 }
 
+void MainWindow::deleteSelectedSpecialistProfile()
+{
+    requireCurrentPermission(Permission::ManageSpecialists);
+    const int id = selectedId(ui->specialistsTable);
+    if (id < 0)
+        return;
+
+    const Specialist* specialist = agency.getManagers().specialistManager.findSpecialistById(id);
+    if (specialist == nullptr)
+        return;
+
+    const QString name = fromUtf8(specialist->getName());
+    if (QMessageBox::warning(this, QStringLiteral("Удаление профиля специалиста"),
+        QStringLiteral("Вы собираетесь безвозвратно удалить профиль «%1».\n\n"
+                       "Удаление возможно только после деактивации профиля, удаления связанной учётной записи "
+                       "и снятия всех назначений. Исторические записи не удаляются.\n\nПродолжить?").arg(name),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
+        return;
+
+    bool saved = false;
+    if (!runSafely(QStringLiteral("Удаление профиля специалиста"), [this, id, &saved]
+    {
+        const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
+        if (actor == nullptr)
+            throw AuthorizationException("Current user account was not found");
+        agency.getManagers().specialistManager.deleteSpecialist(id, *actor);
+        refreshAll();
+        saved = saveData();
+    }))
+        return;
+    if (!saved)
+        return;
+
+    QMessageBox::information(this, QStringLiteral("Удаление профиля специалиста"),
+        QStringLiteral("Профиль специалиста удалён."));
+}

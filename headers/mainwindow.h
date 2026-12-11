@@ -80,7 +80,8 @@ private:
                              const QDate& expenseDate, const QString& description);
     void addOrEditProject(bool edit);
     void removeSelectedClient();
-    void removeSelectedSpecialist();
+    void deactivateSelectedSpecialist();
+    void deleteSelectedSpecialistProfile();
     void removeSelectedCampaign();
     void removeSelectedProject();
 

@@ -54,4 +54,5 @@ public:
 
     void save(std::ostream& os) const;
     static User restore(RestoreData data);
+    static void reserveNextId(int minimumNextId) noexcept;
 };

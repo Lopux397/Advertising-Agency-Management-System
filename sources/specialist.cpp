@@ -84,6 +84,12 @@ void Specialist::setWeeklyCapacityMinutes(int minutes)
     weeklyCapacityMinutes = minutes;
 }
 
+void Specialist::reserveNextId(int minimumNextId) noexcept
+{
+    if (minimumNextId > nextId)
+        nextId = minimumNextId;
+}
+
 void Specialist::save(std::ostream& os) const
 {
     os << "SPECIALIST#";

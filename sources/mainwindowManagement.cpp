@@ -649,17 +649,24 @@ void MainWindowManagementController::initializeManagementPages()
         QStringLiteral("Роль"), QStringLiteral("Специалист"), QStringLiteral("Состояние")});
     prepareManagementTable(users.table);
     usersLayout->addWidget(users.table);
-    auto* userActions = std::make_unique<QHBoxLayout>().release();
+    auto* userActions = std::make_unique<QGridLayout>().release();
     users.addButton = new QPushButton(QStringLiteral("Добавить пользователя"), users.page);
     users.changeRoleButton = new QPushButton(QStringLiteral("Изменить роль"), users.page);
     users.resetPasswordButton = new QPushButton(QStringLiteral("Сбросить пароль"), users.page);
     users.toggleButton = new QPushButton(QStringLiteral("Заблокировать / разблокировать"), users.page);
+    users.removeButton = new QPushButton(QStringLiteral("Удалить учётную запись"), users.page);
+    users.removeButton->setToolTip(QStringLiteral(
+        "Удаление доступно только для заблокированной учётной записи без истории работы."));
+    users.removeButton->setEnabled(false);
     account.viewAuditLogButton = new QPushButton(QStringLiteral("Журнал действий"), users.page);
-    userActions->addWidget(users.addButton);
-    userActions->addWidget(users.changeRoleButton);
-    userActions->addWidget(users.resetPasswordButton);
-    userActions->addWidget(users.toggleButton);
-    userActions->addWidget(account.viewAuditLogButton);
+    userActions->addWidget(users.addButton, 0, 0);
+    userActions->addWidget(users.changeRoleButton, 0, 1);
+    userActions->addWidget(users.resetPasswordButton, 0, 2);
+    userActions->addWidget(users.toggleButton, 1, 0);
+    userActions->addWidget(users.removeButton, 1, 1);
+    userActions->addWidget(account.viewAuditLogButton, 1, 2);
+    for (int column = 0; column < 3; ++column)
+        userActions->setColumnStretch(column, 1);
     usersLayout->addLayout(userActions);
     ui->contentStack->addWidget(users.page);
 
@@ -849,7 +856,7 @@ void MainWindowManagementController::configureRoleAccess()
     ui->saveButton->setVisible(true);
 
     for (auto* button : {ui->addClientButton, ui->editClientButton, ui->removeClientButton,
-                         ui->addSpecialistsButton, ui->editSpecialistButton, ui->removeSpecialistButton,
+                         ui->addSpecialistsButton, ui->editSpecialistButton, ui->removeSpecialistButton, ui->deleteSpecialistButton,
                          ui->addCampaignsButton, ui->editCampaignButton, ui->removeCampaignButton,
                          ui->addCampaignExpenseButton, ui->addProjectButton, ui->editProjectButton,
                          ui->removeProjectButton})
@@ -871,6 +878,7 @@ void MainWindowManagementController::configureRoleAccess()
     users.changeRoleButton->setVisible(administrator);
     users.resetPasswordButton->setVisible(administrator);
     users.toggleButton->setVisible(administrator);
+    users.removeButton->setVisible(administrator);
     account.viewAuditLogButton->setVisible(administrator);
     account.statusLabel->setText(QStringLiteral("%1 — %2")
         .arg(QString::fromUtf8(currentSession.getUsername().data(),
@@ -951,6 +959,14 @@ void MainWindowManagementController::connectManagementActions()
     QObject::connect(users.toggleButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Изменение состояния пользователя"), [this] { toggleSelectedUser(); }); });
     QObject::connect(users.changeRoleButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Изменение роли пользователя"), [this] { changeSelectedUserRole(); }); });
     QObject::connect(users.resetPasswordButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Сброс пароля пользователя"), [this] { resetSelectedUserPassword(); }); });
+    QObject::connect(users.removeButton, &QPushButton::clicked, &window, [this]
+    {
+        window.runSafely(QStringLiteral("Удаление учётной записи"), [this] { removeSelectedUser(); });
+    });
+    QObject::connect(users.table, &QTableWidget::itemSelectionChanged, &window, [this]
+    {
+        users.removeButton->setEnabled(users.table->currentRow() >= 0);
+    });
     QObject::connect(account.viewAuditLogButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Просмотр журнала действий"), [this] { viewAuditLog(); }); });
     QObject::connect(account.changePasswordButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Изменение собственного пароля"), [this] { changeOwnPassword(); }); });
     QObject::connect(account.logoutButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Выход из учётной записи"), [this] { logout(); }); });
@@ -1042,6 +1058,7 @@ void MainWindowManagementController::refreshUsers()
         users.table->setItem(row, 4, makeCell(accountState));
     }
     users.table->setSortingEnabled(true);
+    users.removeButton->setEnabled(false);
 }
 
 void MainWindowManagementController::createDeadlineNotifications()
@@ -1764,6 +1781,60 @@ void MainWindowManagementController::toggleSelectedUser()
     refreshUsers();
 }
 
+void MainWindowManagementController::removeSelectedUser()
+{
+    const int userId = window.selectedId(users.table);
+    if (userId <= 0)
+        return;
+
+    const User* selectedUser = agency.getManagers().userManager.findUserById(userId);
+    if (selectedUser == nullptr)
+        return;
+
+    if (userId == currentSession.getUserId())
+    {
+        QMessageBox::warning(&window, QStringLiteral("Удаление учётной записи"),
+            QStringLiteral("Нельзя удалить учётную запись, под которой выполнен текущий вход."));
+        return;
+    }
+
+    if (selectedUser->isActive())
+    {
+        QMessageBox::information(&window, QStringLiteral("Удаление учётной записи"),
+            QStringLiteral("Сначала заблокируйте учётную запись. После этого система проверит, можно ли удалить её без потери истории."));
+        return;
+    }
+
+    const QString username = QString::fromUtf8(selectedUser->getUsername().data(),
+        static_cast<qsizetype>(selectedUser->getUsername().size()));
+    const auto answer = QMessageBox::warning(&window, QStringLiteral("Удаление учётной записи"),
+        QStringLiteral("Вы собираетесь безвозвратно удалить учётную запись «%1».\n\n"
+                       "Удаление разрешается только для заблокированной учётной записи, которая не имеет истории работы. "
+                       "Если пользователь создавал задачи, был назначен на услуги или задачи, выполнял работы, "
+                       "оставлял комментарии, учитывал время, регистрировал расходы или взаимодействовал с клиентами, "
+                       "система запретит удаление. "
+                       "Персональные уведомления будут удалены вместе с учётной записью, связанный профиль специалиста "
+                       "будет деактивирован, а журнал аудита сохранится.\n\nПродолжить?").arg(username),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (answer != QMessageBox::Yes)
+        return;
+
+    if (!window.runSafely(QStringLiteral("Удаление учётной записи"), [this, userId]
+    {
+        const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
+        if (actor == nullptr)
+            throw AuthorizationException("Current user account was not found");
+
+        agency.getManagers().userManager.removeUser(userId, *actor);
+        window.persistData();
+    }))
+        return;
+
+    window.refreshAll();
+    QMessageBox::information(&window, QStringLiteral("Удаление учётной записи"),
+        QStringLiteral("Учётная запись «%1» удалена.").arg(username));
+}
+
 void MainWindowManagementController::changeSelectedUserRole()
 {
     const int userId = window.selectedId(users.table);
@@ -1820,7 +1891,7 @@ void MainWindowManagementController::changeSelectedUserRole()
     agency.getManagers().userManager.setRole(userId, role, *actor, specialistId);
     agency.recordAudit(currentSession.getUserId(), "ROLE", "USER", userId, roleToString(role));
     window.persistData();
-    refreshUsers();
+    window.refreshAll();
 }
 
 void MainWindowManagementController::viewAuditLog()

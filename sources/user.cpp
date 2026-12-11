@@ -105,3 +105,9 @@ void User::save(std::ostream& os) const
 }
 
 User User::restore(RestoreData data) { return User(std::move(data)); }
+
+void User::reserveNextId(int minimumNextId) noexcept
+{
+    if (minimumNextId > nextId)
+        nextId = minimumNextId;
+}

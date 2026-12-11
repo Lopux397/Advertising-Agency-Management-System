@@ -44,6 +44,7 @@ public:
     void setWeeklyCapacityMinutes(int minutes);
 
     void save(std::ostream& os) const;
+    static void reserveNextId(int minimumNextId) noexcept;
 
     inline static Specialist restore(int idTemp, std::string_view nameTemp, SpecialistType specializationTemp, std::string_view phoneTemp, std::string_view emailTemp)
     {

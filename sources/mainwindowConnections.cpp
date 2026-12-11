@@ -27,7 +27,8 @@ void MainWindow::connectActions()
 
     connect(ui->addSpecialistsButton, &QPushButton::clicked, this, [this] { runSafely(QStringLiteral("Добавление специалиста"), [this] { addOrEditSpecialist(false); }); });
     connect(ui->editSpecialistButton, &QPushButton::clicked, this, [this] { runSafely(QStringLiteral("Редактирование специалиста"), [this] { addOrEditSpecialist(true); }); });
-    connect(ui->removeSpecialistButton, &QPushButton::clicked, this, [this] { runSafely(QStringLiteral("Удаление специалиста"), [this] { removeSelectedSpecialist(); }); });
+    connect(ui->removeSpecialistButton, &QPushButton::clicked, this, [this] { runSafely(QStringLiteral("Деактивация специалиста"), [this] { deactivateSelectedSpecialist(); }); });
+    connect(ui->deleteSpecialistButton, &QPushButton::clicked, this, [this] { runSafely(QStringLiteral("Удаление профиля специалиста"), [this] { deleteSelectedSpecialistProfile(); }); });
     connect(ui->specialistsSearchEdit, &QLineEdit::textChanged, this, [this](const QString& text) { runSafely(QStringLiteral("Обновление списка специалистов"), [this, text] { refreshSpecialists(text); }); });
 
     connect(ui->addCampaignsButton, &QPushButton::clicked, this, [this] { runSafely(QStringLiteral("Добавление кампании"), [this] { addOrEditCampaign(false); }); });
@@ -55,9 +56,13 @@ void MainWindow::connectActions()
     };
     auto updateSpecialistActions = [this]() {
         runSafely(QStringLiteral("Обновление действий специалистов"), [this] {
-            const bool selected = dataLoaded && ui->specialistsTable->currentRow() >= 0;
+            const int id = selectedId(ui->specialistsTable);
+            const Specialist* specialist = id >= 0
+                ? agency.getManagers().specialistManager.findSpecialistById(id) : nullptr;
+            const bool selected = dataLoaded && specialist != nullptr;
             ui->editSpecialistButton->setEnabled(selected);
-            ui->removeSpecialistButton->setEnabled(selected);
+            ui->removeSpecialistButton->setEnabled(selected && specialist->isActive());
+            ui->deleteSpecialistButton->setEnabled(selected && !specialist->isActive());
         });
     };
     auto updateCampaignActions = [this]() {

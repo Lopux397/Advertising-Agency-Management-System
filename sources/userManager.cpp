@@ -5,8 +5,10 @@
 #include "../exceptions/entityNotFoundException.h"
 #include "../exceptions/validationException.h"
 
+#include <algorithm>
 #include <format>
 #include <ranges>
+#include <vector>
 
 void UserManager::validateSpecialistLink(Role role, std::optional<int> specialistId, int excludedUserId) const
 {
@@ -80,6 +82,15 @@ void UserManager::setRole(int userId, Role role, const User& actor, std::optiona
         throw EntityNotFoundException("User not found");
     validateSpecialistLink(role, specialistId, userId);
 
+    Specialist* previousSpecialist = nullptr;
+    if (user->getSpecialistId().has_value() && user->getSpecialistId() != specialistId)
+    {
+        const int previousSpecialistId = *user->getSpecialistId();
+        if (hasSpecialistWorkHistory(previousSpecialistId))
+            throw ValidationException("A specialist account with assigned work or recorded time cannot be unlinked from its profile");
+        previousSpecialist = specialists.findById(previousSpecialistId);
+    }
+
     if (user->getRole() == Role::Admin && role != Role::Admin && user->isActive())
     {
         const auto activeAdmins = users.findIf([](const User& candidate)
@@ -91,6 +102,8 @@ void UserManager::setRole(int userId, Role role, const User& actor, std::optiona
     }
 
     user->setRoleAndSpecialist(role, specialistId);
+    if (previousSpecialist != nullptr)
+        previousSpecialist->setActive(false);
     logger.log(LogLevel::Info, std::format("User role changed: ID = {}, role = {}", userId, roleToString(role)));
 }
 
@@ -115,10 +128,98 @@ void UserManager::setActive(int userId, bool active, const User& actor)
     logger.log(LogLevel::Info, std::format("User activity changed: ID = {}, active = {}", userId, active));
 }
 
+bool UserManager::hasSpecialistWorkHistory(int specialistId) const
+{
+    for (const auto& project : history.projects)
+    {
+        const bool assignedToService = std::ranges::any_of(project.getServices(),
+            [specialistId](const ServicePtr& service)
+            {
+                return service && std::ranges::find(service->getSpecialistIds(), specialistId) !=
+                                  service->getSpecialistIds().end();
+            });
+        if (assignedToService)
+            return true;
+    }
+
+    if (std::ranges::any_of(history.tasks, [specialistId](const Task& task)
+        { return task.getAssignedSpecialistId() == specialistId; }))
+        return true;
+
+    return std::ranges::any_of(history.timeEntries, [specialistId](const TimeEntry& entry)
+        { return entry.getSpecialistId() == specialistId; });
+}
+
+bool UserManager::hasWorkHistory(const User& user) const
+{
+    const int userId = user.getId();
+    if (std::ranges::any_of(history.tasks, [userId](const Task& task)
+        { return task.getCreatedByUserId() == userId; }))
+        return true;
+
+    if (std::ranges::any_of(history.taskComments, [userId](const TaskComment& comment)
+        { return comment.getAuthorUserId() == userId; }))
+        return true;
+
+    if (std::ranges::any_of(history.clientInteractions, [userId](const ClientInteraction& interaction)
+        { return interaction.getUserId() == userId; }))
+        return true;
+
+    if (std::ranges::any_of(history.campaignExpenses, [userId](const CampaignExpense& expense)
+        { return expense.getCreatedByUserId() == userId; }))
+        return true;
+
+    return user.getSpecialistId().has_value() && hasSpecialistWorkHistory(*user.getSpecialistId());
+}
+
 void UserManager::removeUser(int userId, const User& actor)
 {
-    setActive(userId, false, actor);
-    logger.log(LogLevel::Info, std::format("User deactivated: ID = {}", userId));
+    AuthorizationManager::requirePermission(users, actor, Permission::ManageUsers);
+    if (actor.getId() == userId)
+        throw ValidationException("The current user account cannot be deleted");
+
+    User* user = users.findById(userId);
+    if (user == nullptr)
+        throw EntityNotFoundException("User not found");
+    if (user->isActive())
+        throw ValidationException("Block the user account before deleting it");
+    if (user->getRole() == Role::Admin && !hasActiveAdmin())
+        throw ValidationException("At least one active administrator account must remain");
+    if (hasWorkHistory(*user))
+        throw ValidationException("The account has activity or linked work history and cannot be permanently deleted; keep it blocked instead");
+
+    std::vector<int> notificationIds;
+    notificationIds.reserve(history.notifications.size());
+    for (const auto& notification : history.notifications)
+    {
+        if (notification.getRecipientUserId() == userId)
+            notificationIds.push_back(notification.getId());
+    }
+
+    Specialist* linkedSpecialist = nullptr;
+    if (user->getSpecialistId().has_value())
+    {
+        linkedSpecialist = specialists.findById(*user->getSpecialistId());
+        if (linkedSpecialist == nullptr)
+            throw ValidationException("The linked specialist profile no longer exists");
+    }
+
+    history.auditManager.recordChecked(actor.getId(), "DELETE", "USER", userId,
+        std::format("username={}", user->getUsername()));
+
+    // Удаляет только персональные уведомления. История работы и журнал аудита сохраняются.
+    for (const int notificationId : notificationIds)
+        history.notifications.removeById(notificationId);
+
+    // После удаления учётной записи профиль специалиста остаётся в справочнике,
+    // но становится неактивным и может быть отдельно удалён при отсутствии связей.
+    if (linkedSpecialist != nullptr)
+        linkedSpecialist->setActive(false);
+
+    if (!users.removeById(userId))
+        throw EntityNotFoundException("User not found");
+
+    logger.log(LogLevel::Info, std::format("User account permanently deleted: ID = {}", userId));
 }
 
 const User* UserManager::findUserById(int userId) const { return users.findById(userId); }

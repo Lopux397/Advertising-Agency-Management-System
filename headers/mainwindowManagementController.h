@@ -40,6 +40,7 @@ private:
         QPushButton* toggleButton{};
         QPushButton* changeRoleButton{};
         QPushButton* resetPasswordButton{};
+        QPushButton* removeButton{};
     };
     UserWidgets users;
 
@@ -119,6 +120,7 @@ public:
     void toggleSelectedUser();
     void changeSelectedUserRole();
     void resetSelectedUserPassword();
+    void removeSelectedUser();
     void viewAuditLog();
     void changeOwnPassword();
     void logout();

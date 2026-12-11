@@ -62,12 +62,15 @@ struct AgencyManagers
     TimeEntryManager timeEntryManager;
     NotificationManager notificationManager;
 
-    AgencyManagers(AgencyData& data, Logger& logger)
+    AgencyManagers(AgencyData& data, const AuditManager& auditManager, Logger& logger)
         : clientManager(data.clients, data.campaigns, data.clientInteractions, logger),
-          specialistManager(data.specialists, logger),
+          specialistManager(data.specialists,
+              SpecialistHistoryCollections{data.projects, data.tasks, data.timeEntries, data.users, auditManager}, logger),
           campaignManager(data.campaigns, data.clients, data.projects, data.campaignExpenses, logger),
           projectManager(data.projects, data.campaigns, data.specialists, data.users, data.tasks, logger),
-          userManager(data.users, data.specialists, logger),
+          userManager(data.users, data.specialists,
+              UserHistoryCollections{data.tasks, data.projects, data.taskComments, data.timeEntries,
+                  data.clientInteractions, data.campaignExpenses, data.notifications, auditManager}, logger),
           taskManager(data.tasks, data.projects, data.specialists, data.users, logger),
           clientInteractionManager(data.clientInteractions, data.clients, data.users, logger),
           campaignExpenseManager(data.campaignExpenses, data.campaigns, data.users, logger),
@@ -96,9 +99,9 @@ private:
     AgencyData data;
     FileManager fileManager{"data/agency.txt"};
     Logger logger{"logs/agency.log"};
-    AgencyManagers managers{data, logger};
-    AgencyServices services{data};
     AuditManager auditManager{"logs/audit.log"};
+    AgencyManagers managers{data, auditManager, logger};
+    AgencyServices services{data};
 
 public:
     AgencySystem() = default;

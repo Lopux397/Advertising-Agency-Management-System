@@ -1,4 +1,5 @@
 #include "../headers/specialistManager.h"
+#include "../headers/authorizationManager.h"
 #include "../exceptions/duplicateEntityException.h"
 #include "../exceptions/entityNotFoundException.h"
 #include "../exceptions/validationException.h"
@@ -51,15 +52,55 @@ void SpecialistManager::updateSpecialist(int specialistId, std::string_view name
     logger.log(LogLevel::Info, std::format("Specialist updated: ID = {}", specialistId));
 }
 
-void SpecialistManager::removeSpecialist(int specialistId)
+void SpecialistManager::deactivateSpecialist(int specialistId)
 {
     Specialist* specialist = specialists.findById(specialistId);
     if (specialist == nullptr)
         throw EntityNotFoundException("Specialist not found");
 
-    // Сотрудник деактивируется, а не удаляется: его прежние назначения и история должны сохраниться.
     specialist->setActive(false);
     logger.log(LogLevel::Info, std::format("Specialist deactivated: ID = {}", specialistId));
+}
+
+void SpecialistManager::deleteSpecialist(int specialistId, const User& actor)
+{
+    AuthorizationManager::requirePermission(history.users, actor, Permission::ManageSpecialists);
+    Specialist* specialist = specialists.findById(specialistId);
+    if (specialist == nullptr)
+        throw EntityNotFoundException("Specialist not found");
+    if (specialist->isActive())
+        throw ValidationException("Deactivate the specialist profile before deleting it");
+
+    if (std::ranges::any_of(history.users, [specialistId](const User& user)
+        { return user.getSpecialistId() == specialistId; }))
+        throw ValidationException("Delete the linked user account before deleting the specialist profile");
+
+    for (const auto& project : history.projects)
+    {
+        const bool assignedToService = std::ranges::any_of(project.getServices(),
+            [specialistId](const ServicePtr& service)
+            {
+                return service && std::ranges::find(service->getSpecialistIds(), specialistId) !=
+                                  service->getSpecialistIds().end();
+            });
+        if (assignedToService)
+            throw ValidationException("The specialist is still assigned to a project service");
+    }
+
+    if (std::ranges::any_of(history.tasks, [specialistId](const Task& task)
+        { return task.getAssignedSpecialistId() == specialistId; }))
+        throw ValidationException("The specialist is assigned to a task; reassign or unassign the task first");
+
+    if (std::ranges::any_of(history.timeEntries, [specialistId](const TimeEntry& entry)
+        { return entry.getSpecialistId() == specialistId; }))
+        throw ValidationException("The specialist has recorded work time and cannot be permanently deleted");
+
+    const std::string details = std::format("name={}", specialist->getName());
+    history.auditManager.recordChecked(actor.getId(), "DELETE", "SPECIALIST", specialistId, details);
+    if (!specialists.removeById(specialistId))
+        throw EntityNotFoundException("Specialist not found");
+
+    logger.log(LogLevel::Info, std::format("Specialist profile permanently deleted: ID = {}", specialistId));
 }
 
 const Specialist* SpecialistManager::findSpecialistById(int specialistId) const
