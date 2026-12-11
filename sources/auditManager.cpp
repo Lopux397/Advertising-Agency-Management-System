@@ -7,7 +7,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
-#include <iostream>
+#include <cstdio>
 #include <sstream>
 #include <stdexcept>
 
@@ -15,13 +15,12 @@ namespace
 {
 void reportAuditLogFailure(std::string_view message) noexcept
 {
-    try
-    {
-        std::cerr << "Audit log write failed: " << message << '\n';
-    }
-    catch (...)
-    {
-    }
+    constexpr std::string_view prefix = "Audit log write failed: ";
+
+    // The fallback logger must not throw while handling another logging failure.
+    (void)std::fwrite(prefix.data(), sizeof(char), prefix.size(), stderr);
+    (void)std::fwrite(message.data(), sizeof(char), message.size(), stderr);
+    (void)std::fputc('\n', stderr);
 }
 } // namespace
 
