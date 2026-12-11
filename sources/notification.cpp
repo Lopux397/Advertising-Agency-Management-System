@@ -5,15 +5,16 @@
 
 bool isValidNotificationType(NotificationType type) noexcept
 {
+    using enum NotificationType;
     switch (type)
     {
-    case NotificationType::TaskAssigned:
-    case NotificationType::TaskReturned:
-    case NotificationType::TaskSubmitted:
-    case NotificationType::DeadlineApproaching:
-    case NotificationType::TaskOverdue:
-    case NotificationType::TaskUpdated:
-    case NotificationType::General: return true;
+    case TaskAssigned:
+    case TaskReturned:
+    case TaskSubmitted:
+    case DeadlineApproaching:
+    case TaskOverdue:
+    case TaskUpdated:
+    case General: return true;
     }
     return false;
 }
@@ -41,7 +42,7 @@ int Notification::getRelatedTaskId() const noexcept { return relatedTaskId; }
 void Notification::markRead() noexcept { read = true; }
 void Notification::save(std::ostream& os) const
 {
-    os << "NOTIFICATION#" << id << '#' << recipientUserId << '#' << static_cast<int>(type)
+    os << "NOTIFICATION#" << id << '#' << recipientUserId << '#' << std::to_underlying(type)
        << '#' << TextFieldCodec::encode(message) << '#';
     createdDate.save(os);
     os << '#' << (read ? 1 : 0) << '#' << relatedTaskId;

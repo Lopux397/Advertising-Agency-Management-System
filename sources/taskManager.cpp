@@ -7,32 +7,30 @@
 
 #include <format>
 #include <utility>
+#include <ranges>
 
-int TaskManager::addTask(int projectId, std::optional<int> serviceId, std::string_view title,
-                         std::string_view description, const User& actor, TaskPriority priority,
-                         const Date& startDate, const Date& dueDate, int estimatedMinutes)
+int TaskManager::addTask(const Task::CreateData& data, const User& actor)
 {
     AuthorizationManager::requirePermission(users, actor, Permission::ManageTasks);
-    const Project* project = projects.findById(projectId);
+    const Project* project = projects.findById(data.projectId);
     if (project == nullptr)
         throw EntityNotFoundException("Project not found");
     if (project->getStatus() == ProjectStatus::Completed || project->getStatus() == ProjectStatus::Suspended)
         throw ValidationException("Tasks cannot be added to a completed or suspended project");
-    if (serviceId && project->findServiceById(*serviceId) == nullptr)
+    if (data.serviceId.has_value() && project->findServiceById(*data.serviceId) == nullptr)
         throw EntityNotFoundException("The selected service does not belong to the project");
 
-    Task task(projectId, serviceId, title, description, actor.getId(), priority,
-              startDate, dueDate, estimatedMinutes);
+    Task::CreateData taskData = data;
+    taskData.createdByUserId = actor.getId();
+    Task task(std::move(taskData));
     const int id = task.getId();
     if (!tasks.add(std::move(task)))
         throw DuplicateEntityException("Task already exists");
-    logger.log(LogLevel::Info, std::format("Task created: ID = {}, project ID = {}", id, projectId));
+    logger.log(LogLevel::Info, std::format("Task created: ID = {}, project ID = {}", id, data.projectId));
     return id;
 }
 
-void TaskManager::updateTask(int taskId, std::string_view title, std::string_view description,
-                             TaskPriority priority, const Date& startDate, const Date& dueDate,
-                             int estimatedMinutes, const User& actor)
+void TaskManager::updateTask(int taskId, const Task::UpdateData& data, const User& actor)
 {
     AuthorizationManager::requirePermission(users, actor, Permission::ManageTasks);
     Task* task = tasks.findById(taskId);
@@ -46,11 +44,11 @@ void TaskManager::updateTask(int taskId, std::string_view title, std::string_vie
     if (project->getStatus() == ProjectStatus::Completed)
         throw ValidationException("A task in a completed project cannot be edited");
     Task replacement = *task;
-    replacement.setTitle(title);
-    replacement.setDescription(description);
-    replacement.setPriority(priority);
-    replacement.setPeriod(startDate, dueDate);
-    replacement.setEstimatedMinutes(estimatedMinutes);
+    replacement.setTitle(data.title);
+    replacement.setDescription(data.description);
+    replacement.setPriority(data.priority);
+    replacement.setPeriod(data.startDate, data.dueDate);
+    replacement.setEstimatedMinutes(data.estimatedMinutes);
     *task = std::move(replacement);
     logger.log(LogLevel::Info, std::format("Task updated: ID = {}", taskId));
 }
@@ -63,12 +61,11 @@ void TaskManager::assignSpecialist(int taskId, int specialistId, const User& act
         throw EntityNotFoundException("Specialist not found");
     if (!specialist->isActive())
         throw ValidationException("An inactive specialist cannot be assigned to a task");
-    const bool hasActiveAccount = !users.findIf([specialistId](const User& user)
+    if (!std::ranges::any_of(users, [specialistId](const User& user)
     {
         return user.isActive() && user.getRole() == Role::Specialist &&
                user.getSpecialistId() == specialistId;
-    }).empty();
-    if (!hasActiveAccount)
+    }))
         throw ValidationException("The specialist must have an active user account before receiving tasks");
     Task* task = tasks.findById(taskId);
     if (task == nullptr)
@@ -96,6 +93,42 @@ void TaskManager::removeAssignee(int taskId, const User& actor)
     logger.log(LogLevel::Info, std::format("Task assignee removed: ID = {}", taskId));
 }
 
+void TaskManager::validateSpecialistTransition(
+    const Task& task, TaskStatus current, TaskStatus target, const User& actor) const
+{
+    if (!actor.getSpecialistId().has_value() ||
+        task.getAssignedSpecialistId() != actor.getSpecialistId())
+        throw AuthorizationException("A specialist can change only their assigned tasks");
+
+    AuthorizationManager::requirePermission(actor, Permission::UpdateAssignedTasks);
+    const bool allowed =
+        (current == TaskStatus::Assigned && target == TaskStatus::InProgress) ||
+        (current == TaskStatus::InProgress &&
+            (target == TaskStatus::OnReview || target == TaskStatus::Blocked)) ||
+        (current == TaskStatus::Blocked && target == TaskStatus::InProgress);
+
+    if (!allowed)
+        throw ValidationException("A specialist cannot make this task status transition");
+}
+
+void TaskManager::validateManagerTransition(
+    TaskStatus current, TaskStatus target, const User& actor) const
+{
+    AuthorizationManager::requirePermission(users, actor, Permission::ManageTasks);
+    if (current == TaskStatus::Completed || current == TaskStatus::Cancelled)
+        throw ValidationException("A completed or cancelled task cannot be changed");
+
+    const bool allowed = target == TaskStatus::Cancelled ||
+        (current == TaskStatus::Assigned && target == TaskStatus::Blocked) ||
+        (current == TaskStatus::InProgress && target == TaskStatus::Blocked) ||
+        (current == TaskStatus::OnReview &&
+            (target == TaskStatus::Completed || target == TaskStatus::InProgress || target == TaskStatus::Blocked)) ||
+        (current == TaskStatus::Blocked && target == TaskStatus::InProgress);
+
+    if (!allowed)
+        throw ValidationException("The requested task status transition is not allowed");
+}
+
 void TaskManager::changeStatus(int taskId, TaskStatus status, const User& actor)
 {
     const User& authenticatedActor = AuthorizationManager::requireStoredUser(users, actor);
@@ -107,40 +140,20 @@ void TaskManager::changeStatus(int taskId, TaskStatus status, const User& actor)
     const Project* project = projects.findById(task->getProjectId());
     if (project == nullptr)
         throw EntityNotFoundException("The task project was not found");
-    if ((status == TaskStatus::InProgress || status == TaskStatus::OnReview) &&
-        project->getStatus() != ProjectStatus::InProgress)
-        throw ValidationException("A task can be started or submitted only while its project is in progress");
-    if (authenticatedActor.getRole() == Role::Specialist)
-    {
-        if (!authenticatedActor.getSpecialistId() || task->getAssignedSpecialistId() != authenticatedActor.getSpecialistId())
-            throw AuthorizationException("A specialist can change only their assigned tasks");
-        AuthorizationManager::requirePermission(authenticatedActor, Permission::UpdateAssignedTasks);
-        const bool allowed =
-            (current == TaskStatus::Assigned && status == TaskStatus::InProgress) ||
-            (current == TaskStatus::InProgress &&
-                (status == TaskStatus::OnReview || status == TaskStatus::Blocked)) ||
-            (current == TaskStatus::Blocked && status == TaskStatus::InProgress);
-        if (!allowed)
-            throw ValidationException("A specialist cannot make this task status transition");
-    }
-    else
-    {
-        AuthorizationManager::requirePermission(users, actor, Permission::ManageTasks);
-        if (current == TaskStatus::Completed || current == TaskStatus::Cancelled)
-            throw ValidationException("A completed or cancelled task cannot be changed");
 
-        const bool allowed = status == TaskStatus::Cancelled ||
-            (current == TaskStatus::Assigned && status == TaskStatus::Blocked) ||
-            (current == TaskStatus::InProgress && status == TaskStatus::Blocked) ||
-            (current == TaskStatus::OnReview &&
-                (status == TaskStatus::Completed || status == TaskStatus::InProgress || status == TaskStatus::Blocked)) ||
-            (current == TaskStatus::Blocked && status == TaskStatus::InProgress);
-        if (!allowed)
-            throw ValidationException("The requested task status transition is not allowed");
-    }
+    const bool requiresActiveProject =
+        status == TaskStatus::InProgress || status == TaskStatus::OnReview;
+    if (requiresActiveProject && project->getStatus() != ProjectStatus::InProgress)
+        throw ValidationException("A task can be started or submitted only while its project is in progress");
+
+    if (authenticatedActor.getRole() == Role::Specialist)
+        validateSpecialistTransition(*task, current, status, authenticatedActor);
+    else
+        validateManagerTransition(current, status, authenticatedActor);
 
     task->setStatus(status);
-    logger.log(LogLevel::Info, std::format("Task status changed: ID = {}, status = {}", taskId, static_cast<int>(status)));
+    logger.log(LogLevel::Info, std::format("Task status changed: ID = {}, status = {}",
+                                           taskId, std::to_underlying(status)));
 }
 
 void TaskManager::removeTask(int taskId, const User& actor)

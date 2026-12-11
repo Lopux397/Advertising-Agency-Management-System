@@ -46,6 +46,29 @@ public:
         int estimatedMinutes;
     };
 
+    struct CreateData
+    {
+        int projectId;
+        std::optional<int> serviceId;
+        std::string title;
+        std::string description;
+        int createdByUserId;
+        TaskPriority priority;
+        Date startDate;
+        Date dueDate;
+        int estimatedMinutes;
+    };
+
+    struct UpdateData
+    {
+        std::string title;
+        std::string description;
+        TaskPriority priority;
+        Date startDate;
+        Date dueDate;
+        int estimatedMinutes;
+    };
+
 private:
     int id{};
     inline static int nextId{1};
@@ -64,10 +87,7 @@ private:
     explicit Task(RestoreData data);
 
 public:
-    Task(int projectIdTemp, std::optional<int> serviceIdTemp,
-         std::string_view titleTemp, std::string_view descriptionTemp,
-         int createdByUserIdTemp, TaskPriority priorityTemp,
-         const Date& startDateTemp, const Date& dueDateTemp, int estimatedMinutesTemp);
+    explicit Task(CreateData data);
 
     int getId() const noexcept;
     int getProjectId() const noexcept;

@@ -47,53 +47,51 @@ void ProjectManager::updateProject(int projectId, std::string_view name, std::st
     logger.log(LogLevel::Info, std::format("Project updated: ID = {}", projectId));
 }
 
-void ProjectManager::replaceProject(Project replacement)
+void ProjectManager::validateProjectCanStart(const Project& replacement, int projectId)
 {
-    const int projectId = replacement.getId();
-    if (projects.findById(projectId) == nullptr)
-        throw EntityNotFoundException("Project not found");
-    if (campaigns.findById(replacement.getCampaignId()) == nullptr)
+    readinessChecker.checkProject(replacement, campaigns, projects, specialists, users, tasks, false);
+    if (!readinessChecker.isReady())
+        throw ValidationException("The project is not ready to start. Check the services and task assignments");
+
+    const AdvertisingCampaign* campaign = campaigns.findById(replacement.getCampaignId());
+    if (campaign == nullptr)
         throw EntityNotFoundException("Campaign not found");
+    if (ProjectReadinessUtils::recordedExpensesExceedBudget(campaign->getBudget()))
+        throw ValidationException("Recorded campaign expenses exceed the allocated campaign budget");
 
-    if (replacement.getStatus() == ProjectStatus::InProgress)
+    double campaignProjectCost = replacement.calculateTotalCost();
+    for (const auto& currentProject : projects)
     {
-        readinessChecker.checkProject(replacement, campaigns, projects, specialists, users, tasks, false);
-        if (!readinessChecker.isReady())
-            throw ValidationException("The project is not ready to start. Check the services and task assignments");
-
-        const AdvertisingCampaign* campaign = campaigns.findById(replacement.getCampaignId());
-        if (campaign == nullptr)
-            throw EntityNotFoundException("Campaign not found");
-        if (ProjectReadinessUtils::recordedExpensesExceedBudget(campaign->getBudget()))
-            throw ValidationException("Recorded campaign expenses exceed the allocated campaign budget");
-
-        double campaignProjectCost = replacement.calculateTotalCost();
-        for (const auto& currentProject : projects)
-        {
-            if (currentProject.getId() != projectId && currentProject.getCampaignId() == replacement.getCampaignId())
-                campaignProjectCost += currentProject.calculateTotalCost();
-        }
-        if (campaignProjectCost > campaign->getBudget().getAllocatedAmount())
-            throw ValidationException("Total costs of the campaign projects exceed the allocated campaign budget");
+        const bool isOtherProject = currentProject.getId() != projectId;
+        if (isOtherProject && currentProject.getCampaignId() == replacement.getCampaignId())
+            campaignProjectCost += currentProject.calculateTotalCost();
     }
+    if (campaignProjectCost > campaign->getBudget().getAllocatedAmount())
+        throw ValidationException("Total costs of the campaign projects exceed the allocated campaign budget");
+}
 
-    if (replacement.getStatus() == ProjectStatus::Completed)
+void ProjectManager::validateProjectCanComplete(const Project& replacement, int projectId) const
+{
+    if (!replacement.getActualEndDate().has_value())
+        throw ValidationException("Completed project must have an actual end date");
+
+    bool hasTasks = false;
+    for (const auto& task : tasks)
     {
-        if (!replacement.getActualEndDate())
-            throw ValidationException("Completed project must have an actual end date");
-        bool hasTasks = false;
-        for (const auto& task : tasks)
-        {
-            if (task.getProjectId() != projectId || task.getStatus() == TaskStatus::Cancelled)
-                continue;
-            hasTasks = true;
-            if (task.getStatus() != TaskStatus::Completed)
-                throw ValidationException("A project cannot be completed while it has unfinished tasks");
-        }
-        if (!hasTasks)
-            throw ValidationException("A project cannot be completed without tasks");
-    }
+        if (task.getProjectId() != projectId || task.getStatus() == TaskStatus::Cancelled)
+            continue;
 
+        hasTasks = true;
+        if (task.getStatus() != TaskStatus::Completed)
+            throw ValidationException("A project cannot be completed while it has unfinished tasks");
+    }
+    if (!hasTasks)
+        throw ValidationException("A project cannot be completed without tasks");
+}
+
+std::unordered_set<int> ProjectManager::validateReplacementServices(
+    const Project& replacement, int projectId) const
+{
     std::unordered_set<int> serviceIds;
     for (const auto& service : replacement.getServices())
     {
@@ -116,13 +114,36 @@ void ProjectManager::replaceProject(Project replacement)
                 throw DuplicateEntityException("Service already exists in another project");
         }
     }
+    return serviceIds;
+}
 
+void ProjectManager::validateTaskServiceRelations(
+    int projectId, const std::unordered_set<int>& serviceIds) const
+{
     for (const auto& task : tasks)
     {
-        if (task.getProjectId() == projectId && task.getServiceId() &&
+        if (task.getProjectId() == projectId && task.getServiceId().has_value() &&
             !serviceIds.contains(*task.getServiceId()))
             throw ValidationException("Cannot remove a service that is linked to an existing task");
     }
+}
+
+void ProjectManager::replaceProject(Project replacement)
+{
+    const int projectId = replacement.getId();
+    if (projects.findById(projectId) == nullptr)
+        throw EntityNotFoundException("Project not found");
+    if (campaigns.findById(replacement.getCampaignId()) == nullptr)
+        throw EntityNotFoundException("Campaign not found");
+
+    if (replacement.getStatus() == ProjectStatus::InProgress)
+        validateProjectCanStart(replacement, projectId);
+
+    if (replacement.getStatus() == ProjectStatus::Completed)
+        validateProjectCanComplete(replacement, projectId);
+
+    const std::unordered_set<int> serviceIds = validateReplacementServices(replacement, projectId);
+    validateTaskServiceRelations(projectId, serviceIds);
 
     if (!projects.replaceById(projectId, std::move(replacement)))
         throw EntityNotFoundException("Project not found");
@@ -174,7 +195,7 @@ void ProjectManager::setProjectStatus(int projectId, ProjectStatus status)
 
     if (status == ProjectStatus::Completed)
     {
-        if (!project->getActualEndDate())
+        if (!project->getActualEndDate().has_value())
             throw ValidationException("Completed project must have an actual end date");
 
         bool hasActiveTasks = false;
@@ -202,7 +223,7 @@ void ProjectManager::setProjectPeriod(int projectId, const Date& startDate, cons
         throw EntityNotFoundException("Project not found");
     if (plannedEndDate < startDate)
         throw ValidationException("Planned end date cannot be earlier than start date");
-    if (project->getActualEndDate() && *project->getActualEndDate() < startDate)
+    if (project->getActualEndDate().has_value() && *project->getActualEndDate() < startDate)
         throw ValidationException("Actual end date cannot be earlier than start date");
 
     if (startDate > project->getPlannedEndDate())

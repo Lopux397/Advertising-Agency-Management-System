@@ -9,6 +9,7 @@
 
 #include <vector>
 #include <string>
+#include <unordered_set>
 
 namespace ProjectReadinessUtils
 {
@@ -21,6 +22,17 @@ class ProjectReadinessChecker
 {
 private:
     std::vector<std::string> issues;
+
+    const AdvertisingCampaign* findCampaign(
+        const Project& project, const Collection<AdvertisingCampaign>& campaigns);
+    void checkTask(const Project& project, const Task& task,
+                   const Collection<Specialist>& specialists, const Collection<User>& users,
+                   std::unordered_set<int>& coveredServiceIds, bool& hasActiveTasks);
+    void checkTasks(const Project& project, const Collection<Task>& tasks,
+                    const Collection<Specialist>& specialists, const Collection<User>& users,
+                    std::unordered_set<int>& coveredServiceIds, bool& hasActiveTasks);
+    void checkBudget(const Project& project, const AdvertisingCampaign* campaign,
+                     const Collection<Project>& projects, bool checkBudgetLimits);
 public:
     const std::vector<std::string>& getIssues() const;
 

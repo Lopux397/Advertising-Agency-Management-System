@@ -127,7 +127,7 @@ int createProject(AgencySystem& agency, const ProjectFormData& data, ServiceList
 {
     Project project(data.campaignId, data.name, data.description, data.startDate,
                     data.plannedEndDate, data.status, std::move(services));
-    return agency.getProjectManager().addProject(std::move(project));
+    return agency.getManagers().projectManager.addProject(std::move(project));
 }
 
 bool replaceProject(QWidget* parent,
@@ -137,7 +137,7 @@ bool replaceProject(QWidget* parent,
                     ServiceList services,
                     const std::optional<Date>& previousActualEndDate)
 {
-    auto& manager = agency.getProjectManager();
+    auto& manager = agency.getManagers().projectManager;
     const Project* current = manager.findProjectById(projectId);
     if (!current)
         throw EntityNotFoundException("Project not found");
@@ -212,14 +212,14 @@ void MainWindow::addOrEditProject(bool edit)
 {
     requireCurrentPermission(Permission::ManageProjects);
     const int id = edit ? selectedId(ui->projectsTable) : -1;
-    const Project* existing = edit ? agency.getProjectManager().findProjectById(id) : nullptr;
+    const Project* existing = edit ? agency.getManagers().projectManager.findProjectById(id) : nullptr;
     if (edit && !existing)
     {
         QMessageBox::information(this, QStringLiteral("Проекты"), QStringLiteral("Сначала выберите проект в таблице."));
         return;
     }
 
-    const auto& campaigns = agency.getCampaignManager().getCampaigns();
+    const auto& campaigns = agency.getManagers().campaignManager.getCampaigns();
     if (campaigns.empty())
     {
         QMessageBox::information(this, QStringLiteral("Проекты"), QStringLiteral("Сначала создайте рекламную кампанию."));
@@ -264,10 +264,10 @@ void MainWindow::addOrEditProject(bool edit)
         if (!projectId.has_value())
             return;
 
-        const auto* savedProject = agency.getProjectManager().findProjectById(*projectId);
+        const auto* savedProject = agency.getManagers().projectManager.findProjectById(*projectId);
         const std::string details = savedProject ? std::string(savedProject->getName()) : std::string{};
         agency.recordAudit(currentSession.getUserId(), edit ? "UPDATE" : "CREATE", "PROJECT", *projectId, details);
-        const auto issues = agency.getProjectManager().checkProjectReadiness(*projectId);
+        const auto issues = agency.getManagers().projectManager.checkProjectReadiness(*projectId);
         const bool saved = saveData();
         refreshAll();
         showReadinessWarnings(this, edit, saved, issues);

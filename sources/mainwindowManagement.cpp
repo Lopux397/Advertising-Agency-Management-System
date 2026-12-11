@@ -1,8 +1,12 @@
 #include "../headers/mainwindow.h"
+#include "../headers/mainwindowManagementController.h"
 #include "../headers/mainwindowUtils.h"
 #include "../headers/passwordHasher.h"
 #include "../headers/csvExporter.h"
 #include "../headers/authorizationManager.h"
+#include "../exceptions/authenticationException.h"
+#include "../exceptions/authorizationException.h"
+#include "../exceptions/validationException.h"
 #include "ui_mainwindow.h"
 
 #include <QByteArray>
@@ -21,6 +25,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QObject>
 #include <QHBoxLayout>
 #include <QVBoxLayout>
 #include <QPushButton>
@@ -29,8 +34,10 @@
 #include <QTextEdit>
 #include <algorithm>
 #include <format>
+#include <memory>
 #include <stdexcept>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <utility>
 #include <vector>
@@ -47,79 +54,85 @@ Date fromQDate(const QDate& value)
 
 QString taskStatusText(TaskStatus status)
 {
+    using enum TaskStatus;
     switch (status)
     {
-    case TaskStatus::New: return QStringLiteral("Новая");
-    case TaskStatus::Assigned: return QStringLiteral("Назначена");
-    case TaskStatus::InProgress: return QStringLiteral("В работе");
-    case TaskStatus::OnReview: return QStringLiteral("На проверке");
-    case TaskStatus::Completed: return QStringLiteral("Выполнена");
-    case TaskStatus::Blocked: return QStringLiteral("Заблокирована");
-    case TaskStatus::Cancelled: return QStringLiteral("Отменена");
+    case New: return QStringLiteral("Новая");
+    case Assigned: return QStringLiteral("Назначена");
+    case InProgress: return QStringLiteral("В работе");
+    case OnReview: return QStringLiteral("На проверке");
+    case Completed: return QStringLiteral("Выполнена");
+    case Blocked: return QStringLiteral("Заблокирована");
+    case Cancelled: return QStringLiteral("Отменена");
     }
     return QStringLiteral("Неизвестно");
 }
 
 QString taskPriorityText(TaskPriority priority)
 {
+    using enum TaskPriority;
     switch (priority)
     {
-    case TaskPriority::Low: return QStringLiteral("Низкий");
-    case TaskPriority::Normal: return QStringLiteral("Обычный");
-    case TaskPriority::High: return QStringLiteral("Высокий");
-    case TaskPriority::Urgent: return QStringLiteral("Срочный");
+    case Low: return QStringLiteral("Низкий");
+    case Normal: return QStringLiteral("Обычный");
+    case High: return QStringLiteral("Высокий");
+    case Urgent: return QStringLiteral("Срочный");
     }
     return QStringLiteral("Неизвестно");
 }
 
 QString roleText(Role role)
 {
+    using enum Role;
     switch (role)
     {
-    case Role::Admin: return QStringLiteral("Администратор");
-    case Role::Manager: return QStringLiteral("Менеджер");
-    case Role::Specialist: return QStringLiteral("Специалист");
+    case Admin: return QStringLiteral("Администратор");
+    case Manager: return QStringLiteral("Менеджер");
+    case Specialist: return QStringLiteral("Специалист");
     }
     return QStringLiteral("Неизвестно");
 }
 
 QString interactionTypeText(InteractionType type)
 {
+    using enum InteractionType;
     switch (type)
     {
-    case InteractionType::PhoneCall: return QStringLiteral("Звонок");
-    case InteractionType::Meeting: return QStringLiteral("Встреча");
-    case InteractionType::Email: return QStringLiteral("Электронное письмо");
-    case InteractionType::Negotiation: return QStringLiteral("Переговоры");
-    case InteractionType::Note: return QStringLiteral("Примечание");
+    case PhoneCall: return QStringLiteral("Звонок");
+    case Meeting: return QStringLiteral("Встреча");
+    case Email: return QStringLiteral("Электронное письмо");
+    case Negotiation: return QStringLiteral("Переговоры");
+    case Note: return QStringLiteral("Примечание");
     }
     return QStringLiteral("Неизвестно");
 }
 
 QString notificationTypeText(NotificationType type)
 {
+    using enum NotificationType;
     switch (type)
     {
-    case NotificationType::TaskAssigned: return QStringLiteral("Назначение задачи");
-    case NotificationType::TaskReturned: return QStringLiteral("Возврат на доработку");
-    case NotificationType::TaskSubmitted: return QStringLiteral("Проверка задачи");
-    case NotificationType::DeadlineApproaching: return QStringLiteral("Приближение срока");
-    case NotificationType::TaskOverdue: return QStringLiteral("Просрочка задачи");
-    case NotificationType::TaskUpdated: return QStringLiteral("Изменение задачи");
-    case NotificationType::General: return QStringLiteral("Общее");
+    case TaskAssigned: return QStringLiteral("Назначение задачи");
+    case TaskReturned: return QStringLiteral("Возврат на доработку");
+    case TaskSubmitted: return QStringLiteral("Проверка задачи");
+    case DeadlineApproaching: return QStringLiteral("Приближение срока");
+    case TaskOverdue: return QStringLiteral("Просрочка задачи");
+    case TaskUpdated: return QStringLiteral("Изменение задачи");
+    case General: return QStringLiteral("Общее");
     }
     return QStringLiteral("Неизвестно");
 }
 
 QString expenseCategoryText(ExpenseCategory category)
 {
+    using enum ExpenseCategory;
     switch (category)
     {
-    case ExpenseCategory::AdvertisingPlacement: return QStringLiteral("Размещение рекламы");
-    case ExpenseCategory::Production: return QStringLiteral("Производство материалов");
-    case ExpenseCategory::Contractor: return QStringLiteral("Оплата подрядчиков");
-    case ExpenseCategory::Promotion: return QStringLiteral("Продвижение");
-    case ExpenseCategory::Other: return QStringLiteral("Прочие расходы");
+    case AdvertisingPlacement: return QStringLiteral("Размещение рекламы");
+    case Production: return QStringLiteral("Производство материалов");
+    case Contractor: return QStringLiteral("Оплата подрядчиков");
+    case Promotion: return QStringLiteral("Продвижение");
+    case Other: return QStringLiteral("Прочие расходы");
     }
     return QStringLiteral("Неизвестно");
 }
@@ -141,13 +154,11 @@ QDate toQDateValue(const Date& date)
 
 bool hasActiveSpecialistAccount(const AgencySystem& agency, int specialistId)
 {
-    for (const auto& user : agency.getUsers())
+    return std::ranges::any_of(agency.getData().users, [specialistId](const User& user)
     {
-        if (user.isActive() && user.getRole() == Role::Specialist &&
-            user.getSpecialistId() == specialistId)
-            return true;
-    }
-    return false;
+        return user.isActive() && user.getRole() == Role::Specialist &&
+               user.getSpecialistId() == specialistId;
+    });
 }
 
 void prepareManagementTable(QTableWidget* table)
@@ -164,28 +175,321 @@ void prepareManagementTable(QTableWidget* table)
 
 QTableWidgetItem* makeCell(const QString& text, int id = -1)
 {
-    auto* item = new QTableWidgetItem(text);
+    auto item = std::make_unique<QTableWidgetItem>(text);
     if (id >= 0)
         item->setData(Qt::UserRole, id);
-    return item;
+    return item.release();
+}
+
+bool hasNotificationForTask(const AgencySystem& agency, int userId,
+                            NotificationType type, int taskId, const QDate& date)
+{
+    return std::ranges::any_of(agency.getManagers().notificationManager.getNotifications(),
+        [userId, type, taskId, &date](const Notification& notification)
+        {
+            return notification.getRecipientUserId() == userId &&
+                   notification.getType() == type &&
+                   notification.getRelatedTaskId() == taskId &&
+                   toQDateValue(notification.getCreatedDate()) == date;
+        });
+}
+
+void addNotificationIfMissing(AgencySystem& agency, int userId, NotificationType type,
+                              const std::string& message, const Date& date, int taskId,
+                              const QDate& comparisonDate, bool& hasNewNotifications)
+{
+    if (hasNotificationForTask(agency, userId, type, taskId, comparisonDate))
+        return;
+
+    agency.getManagers().notificationManager.addNotification(userId, type, message, date, taskId);
+    hasNewNotifications = true;
+}
+
+void notifyManagersAboutDeadline(AgencySystem& agency, NotificationType type,
+                                 const std::string& message, const Date& date,
+                                 int taskId, const QDate& comparisonDate,
+                                 bool& hasNewNotifications)
+{
+    for (const auto& user : agency.getData().users)
+    {
+        const bool isManager = user.getRole() == Role::Admin || user.getRole() == Role::Manager;
+        if (!user.isActive() || !isManager)
+            continue;
+
+        addNotificationIfMissing(agency, user.getId(), type, message, date, taskId,
+                                 comparisonDate, hasNewNotifications);
+    }
+}
+
+void notifyAssignedSpecialist(AgencySystem& agency, int specialistId, NotificationType type,
+                              const std::string& message, const Date& date, int taskId,
+                              const QDate& comparisonDate, bool& hasNewNotifications)
+{
+    const auto user = std::ranges::find_if(agency.getData().users, [specialistId](const User& candidate)
+    {
+        return candidate.isActive() && candidate.getSpecialistId() == specialistId;
+    });
+    if (user == agency.getData().users.end())
+        return;
+
+    addNotificationIfMissing(agency, user->getId(), type, message, date, taskId,
+                             comparisonDate, hasNewNotifications);
+}
+
+void notifyAssignedTask(AgencySystem& agency, int specialistId, int taskId)
+{
+    const auto user = std::ranges::find_if(agency.getData().users, [specialistId](const User& candidate)
+    {
+        return candidate.isActive() && candidate.getSpecialistId() == specialistId;
+    });
+    if (user == agency.getData().users.end())
+        return;
+
+    agency.getManagers().notificationManager.addNotification(user->getId(), NotificationType::TaskAssigned,
+        "Вам назначена новая задача", fromQDate(QDate::currentDate()), taskId);
+}
+
+void notifyTaskStatusChanged(AgencySystem& agency, const Task& task,
+                             TaskStatus status, TaskStatus previousStatus)
+{
+    if (!task.getAssignedSpecialistId().has_value())
+        return;
+
+    NotificationType notificationType = NotificationType::TaskUpdated;
+    std::string notificationMessage = "Статус вашей задачи изменён";
+    if (status == TaskStatus::Completed)
+    {
+        notificationMessage = "Результат задачи принят";
+    }
+    else if (status == TaskStatus::InProgress && previousStatus == TaskStatus::OnReview)
+    {
+        notificationType = NotificationType::TaskReturned;
+        notificationMessage = "Задача возвращена на доработку";
+    }
+
+    const auto user = std::ranges::find_if(agency.getData().users, [&task](const User& candidate)
+    {
+        return candidate.isActive() &&
+               candidate.getSpecialistId() == task.getAssignedSpecialistId();
+    });
+    if (user != agency.getData().users.end())
+        agency.getManagers().notificationManager.addNotification(user->getId(), notificationType,
+            notificationMessage, fromQDate(QDate::currentDate()), task.getId());
+}
+
+void notifyManagersAboutReview(AgencySystem& agency, int taskId)
+{
+    const Date today = fromQDate(QDate::currentDate());
+    for (const auto& user : agency.getData().users)
+    {
+        const bool isManager = user.getRole() == Role::Admin || user.getRole() == Role::Manager;
+        if (user.isActive() && isManager)
+            agency.getManagers().notificationManager.addNotification(user.getId(), NotificationType::TaskSubmitted,
+                "Задача передана на проверку", today, taskId);
+    }
+}
+
+void addCalendarEvent(QTableWidget* table, const QString& type, const QString& event,
+                      const QString& name, const QString& responsible, const QString& status)
+{
+    const int row = table->rowCount();
+    table->insertRow(row);
+    table->setItem(row, 0, makeCell(type));
+    table->setItem(row, 1, makeCell(event));
+    table->setItem(row, 2, makeCell(name));
+    table->setItem(row, 3, makeCell(responsible));
+    table->setItem(row, 4, makeCell(status));
+}
+
+void appendTaskCalendarEvents(const AgencySystem& agency, QTableWidget* table,
+                              const QDate& selectedDate, bool specialistView,
+                              const std::optional<int>& specialistId)
+{
+    for (const auto& task : agency.getData().tasks)
+    {
+        if (toQDateValue(task.getDueDate()) != selectedDate)
+            continue;
+        if (specialistView && task.getAssignedSpecialistId() != specialistId)
+            continue;
+
+        const Specialist* specialist = task.getAssignedSpecialistId().has_value()
+            ? agency.getManagers().specialistManager.findSpecialistById(*task.getAssignedSpecialistId()) : nullptr;
+        addCalendarEvent(table, QStringLiteral("Задача"), QStringLiteral("Срок выполнения"),
+            QString::fromUtf8(task.getTitle().data(), static_cast<qsizetype>(task.getTitle().size())),
+            specialist ? QString::fromUtf8(specialist->getName().data(),
+                static_cast<qsizetype>(specialist->getName().size())) : QStringLiteral("Не назначен"),
+            taskStatusText(task.getStatus()));
+    }
+}
+
+void appendProjectCalendarEvents(const AgencySystem& agency, QTableWidget* table,
+                                 const QDate& selectedDate)
+{
+    for (const auto& project : agency.getManagers().projectManager.getProjects())
+    {
+        const QString name = QString::fromUtf8(project.getName().data(),
+            static_cast<qsizetype>(project.getName().size()));
+        const QString status = projectStatusText(project.getStatus());
+        if (toQDateValue(project.getStartDate()) == selectedDate)
+            addCalendarEvent(table, QStringLiteral("Проект"), QStringLiteral("Начало проекта"),
+                             name, QStringLiteral("—"), status);
+        if (toQDateValue(project.getPlannedEndDate()) == selectedDate)
+            addCalendarEvent(table, QStringLiteral("Проект"), QStringLiteral("Плановый срок завершения"),
+                             name, QStringLiteral("—"), status);
+        if (project.getActualEndDate().has_value() &&
+            toQDateValue(*project.getActualEndDate()) == selectedDate)
+            addCalendarEvent(table, QStringLiteral("Проект"), QStringLiteral("Фактическое завершение"),
+                             name, QStringLiteral("—"), status);
+    }
+}
+
+void appendCampaignCalendarEvents(const AgencySystem& agency, QTableWidget* table,
+                                  const QDate& selectedDate)
+{
+    for (const auto& campaign : agency.getManagers().campaignManager.getCampaigns())
+    {
+        const QString name = QString::fromUtf8(campaign.getName().data(),
+            static_cast<qsizetype>(campaign.getName().size()));
+        const QString status = campaignStatusText(campaign.getStatus());
+        if (toQDateValue(campaign.getStartDate()) == selectedDate)
+            addCalendarEvent(table, QStringLiteral("Кампания"), QStringLiteral("Начало кампании"),
+                             name, QStringLiteral("—"), status);
+        if (toQDateValue(campaign.getEndDate()) == selectedDate)
+            addCalendarEvent(table, QStringLiteral("Кампания"), QStringLiteral("Завершение кампании"),
+                             name, QStringLiteral("—"), status);
+    }
+}
+
+void populateTaskServiceCombo(const AgencySystem& agency, QComboBox* serviceCombo, int projectId)
+{
+    serviceCombo->clear();
+    serviceCombo->addItem(QStringLiteral("Без привязки к услуге"), -1);
+    const Project* project = agency.getManagers().projectManager.findProjectById(projectId);
+    if (project == nullptr)
+        return;
+
+    for (const auto& service : project->getServices())
+        serviceCombo->addItem(QString::fromUtf8(service->getName().data(),
+            static_cast<qsizetype>(service->getName().size())), service->getId());
+}
+
+void populateTaskAssigneeCombo(const AgencySystem& agency, QComboBox* assigneeCombo)
+{
+    assigneeCombo->clear();
+    assigneeCombo->addItem(QStringLiteral("Не назначен"), -1);
+    for (const auto& specialist : agency.getManagers().specialistManager.getSpecialists())
+    {
+        if (!specialist.isActive() || !hasActiveSpecialistAccount(agency, specialist.getId()))
+            continue;
+        assigneeCombo->addItem(QString::fromUtf8(specialist.getName().data(),
+            static_cast<qsizetype>(specialist.getName().size())), specialist.getId());
+    }
+}
+
+struct NewTaskDialogResult
+{
+    Task::CreateData taskData;
+    int assigneeId{};
+};
+
+std::optional<NewTaskDialogResult> showNewTaskDialog(
+    QWidget* parent, AgencySystem& agency, int creatorUserId)
+{
+    const auto& projects = agency.getManagers().projectManager.getProjects();
+    QDialog dialog(parent);
+    dialog.setWindowTitle(QStringLiteral("Новая задача"));
+    dialog.setMinimumWidth(470);
+    auto* form = std::make_unique<QFormLayout>(&dialog).release();
+    auto* projectCombo = new QComboBox(&dialog);
+    for (const auto& project : projects)
+        projectCombo->addItem(QString::fromUtf8(project.getName().data(),
+            static_cast<qsizetype>(project.getName().size())), project.getId());
+
+    auto* serviceCombo = new QComboBox(&dialog);
+    populateTaskServiceCombo(agency, serviceCombo, projectCombo->currentData().toInt());
+    QObject::connect(projectCombo, qOverload<int>(&QComboBox::currentIndexChanged), &dialog,
+        [&agency, serviceCombo, projectCombo](int)
+        {
+            populateTaskServiceCombo(agency, serviceCombo, projectCombo->currentData().toInt());
+        });
+
+    auto* titleEdit = new QLineEdit(&dialog);
+    auto* descriptionEdit = new QTextEdit(&dialog);
+    descriptionEdit->setMaximumHeight(90);
+    auto* priorityCombo = new QComboBox(&dialog);
+    priorityCombo->addItem(QStringLiteral("Низкий"), std::to_underlying(TaskPriority::Low));
+    priorityCombo->addItem(QStringLiteral("Обычный"), std::to_underlying(TaskPriority::Normal));
+    priorityCombo->addItem(QStringLiteral("Высокий"), std::to_underlying(TaskPriority::High));
+    priorityCombo->addItem(QStringLiteral("Срочный"), std::to_underlying(TaskPriority::Urgent));
+
+    auto* startDate = new QDateEdit(QDate::currentDate(), &dialog);
+    auto* dueDate = new QDateEdit(QDate::currentDate().addDays(7), &dialog);
+    startDate->setCalendarPopup(true);
+    dueDate->setCalendarPopup(true);
+    auto* estimate = new QSpinBox(&dialog);
+    estimate->setRange(15, 100000);
+    estimate->setSingleStep(30);
+    estimate->setValue(480);
+    auto* assigneeCombo = new QComboBox(&dialog);
+    populateTaskAssigneeCombo(agency, assigneeCombo);
+
+    form->addRow(QStringLiteral("Проект:"), projectCombo);
+    form->addRow(QStringLiteral("Услуга:"), serviceCombo);
+    form->addRow(QStringLiteral("Название:"), titleEdit);
+    form->addRow(QStringLiteral("Описание:"), descriptionEdit);
+    form->addRow(QStringLiteral("Приоритет:"), priorityCombo);
+    form->addRow(QStringLiteral("Дата начала:"), startDate);
+    form->addRow(QStringLiteral("Срок выполнения:"), dueDate);
+    form->addRow(QStringLiteral("Планируемое время (мин.):"), estimate);
+    form->addRow(QStringLiteral("Исполнитель:"), assigneeCombo);
+
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
+    form->addRow(buttons);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    if (dialog.exec() != QDialog::Accepted)
+        return std::nullopt;
+
+    const int serviceValue = serviceCombo->currentData().toInt();
+    const std::optional<int> serviceId = serviceValue > 0
+        ? std::optional<int>(serviceValue) : std::nullopt;
+    const auto priority = static_cast<TaskPriority>(priorityCombo->currentData().toInt());
+
+    return NewTaskDialogResult{
+        Task::CreateData{
+            projectCombo->currentData().toInt(), serviceId,
+            titleEdit->text().trimmed().toUtf8().toStdString(),
+            descriptionEdit->toPlainText().toUtf8().toStdString(),
+            creatorUserId, priority, fromQDate(startDate->date()), fromQDate(dueDate->date()),
+            estimate->value()
+        },
+        assigneeCombo->currentData().toInt()
+    };
 }
 }
 
-bool MainWindow::initializeUsersAndAuthenticate()
+MainWindowManagementController::MainWindowManagementController(MainWindow& windowTemp)
+    : window(windowTemp), agency(window.agency), ui(window.ui),
+      currentSession(window.currentSession), dataLoaded(window.dataLoaded)
 {
-    while (agency.getUsers().empty())
+}
+
+
+bool MainWindowManagementController::initializeUsersAndAuthenticate()
+{
+    while (agency.getData().users.empty())
     {
-        QDialog dialog(this);
+        QDialog dialog(&window);
         dialog.setWindowTitle(QStringLiteral("Первоначальная настройка"));
         dialog.setMinimumWidth(390);
-        auto* layout = new QVBoxLayout(&dialog);
+        auto* layout = std::make_unique<QVBoxLayout>(&dialog).release();
         auto* description = new QLabel(
             QStringLiteral("В системе пока нет учётных записей. Создайте первоначальную учётную запись администратора."),
             &dialog);
         description->setWordWrap(true);
         layout->addWidget(description);
 
-        auto* form = new QFormLayout;
+        auto* form = std::make_unique<QFormLayout>().release();
         auto* usernameEdit = new QLineEdit(&dialog);
         auto* passwordEdit = new QLineEdit(&dialog);
         auto* confirmEdit = new QLineEdit(&dialog);
@@ -198,42 +502,42 @@ bool MainWindow::initializeUsersAndAuthenticate()
 
         auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
         layout->addWidget(buttons);
-        connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-        connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+        QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
 
         if (dialog.exec() != QDialog::Accepted)
             return false;
         if (passwordEdit->text() != confirmEdit->text())
         {
-            QMessageBox::warning(this, QStringLiteral("Проверка пароля"),
+            QMessageBox::warning(&window, QStringLiteral("Проверка пароля"),
                                  QStringLiteral("Введённые пароли не совпадают. Повторите ввод."));
             continue;
         }
 
         const std::string username = usernameEdit->text().trimmed().toUtf8().toStdString();
         const std::string password = passwordEdit->text().toUtf8().toStdString();
-        if (!runSafely(QStringLiteral("Создание первоначального администратора"), [this, &username, &password]
+        if (!window.runSafely(QStringLiteral("Создание первоначального администратора"), [this, &username, &password]
         {
-            const int userId = agency.getUserManager().createInitialAdmin(username, password);
+            const int userId = agency.getManagers().userManager.createInitialAdmin(username, password);
             agency.recordAudit(userId, "CREATE", "USER", userId, "Initial administrator account created");
-            persistData();
+            window.persistData();
         }))
             continue;
     }
 
     while (true)
     {
-        QDialog dialog(this);
+        QDialog dialog(&window);
         dialog.setWindowTitle(QStringLiteral("Вход в систему"));
         dialog.setMinimumWidth(360);
-        auto* layout = new QVBoxLayout(&dialog);
+        auto* layout = std::make_unique<QVBoxLayout>(&dialog).release();
         auto* heading = new QLabel(QStringLiteral("Система управления рекламным агентством"), &dialog);
         QFont headingFont = heading->font();
         headingFont.setBold(true);
         heading->setFont(headingFont);
         layout->addWidget(heading);
 
-        auto* form = new QFormLayout;
+        auto* form = std::make_unique<QFormLayout>().release();
         auto* usernameEdit = new QLineEdit(&dialog);
         auto* passwordEdit = new QLineEdit(&dialog);
         passwordEdit->setEchoMode(QLineEdit::Password);
@@ -245,8 +549,8 @@ bool MainWindow::initializeUsersAndAuthenticate()
         buttons->button(QDialogButtonBox::Ok)->setText(QStringLiteral("Войти"));
         buttons->button(QDialogButtonBox::Cancel)->setText(QStringLiteral("Выход"));
         layout->addWidget(buttons);
-        connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-        connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+        QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
 
         if (dialog.exec() != QDialog::Accepted)
             return false;
@@ -259,68 +563,68 @@ bool MainWindow::initializeUsersAndAuthenticate()
             agency.recordAudit(currentSession.getUserId(), "LOGIN", "USER", currentSession.getUserId(), "Successful login");
             return true;
         }
-        catch (const std::exception& error)
+        catch (const AuthenticationException& error)
         {
             agency.logWarning(std::string("Authentication failed: ") + error.what());
-            QMessageBox::warning(this, QStringLiteral("Ошибка авторизации"),
+            QMessageBox::warning(&window, QStringLiteral("Ошибка авторизации"),
                                  QStringLiteral("Неверный логин или пароль, либо учётная запись заблокирована."));
         }
     }
 }
 
-void MainWindow::initializeManagementPages()
+void MainWindowManagementController::initializeManagementPages()
 {
     int navigationIndex = std::max(0, ui->verticalLayout->count() - 1);
     auto addNavigationButton = [this, &navigationIndex](QPushButton*& button, const QString& caption,
                                                         const QString& objectName)
     {
-        button = new QPushButton(caption, this);
+        button = new QPushButton(caption, &window);
         button->setObjectName(objectName);
         ui->verticalLayout->insertWidget(navigationIndex++, button);
     };
-    addNavigationButton(tasksButton, QStringLiteral("Задачи"), QStringLiteral("tasksButton"));
-    addNavigationButton(financeButton, QStringLiteral("Финансы"), QStringLiteral("financeButton"));
-    addNavigationButton(calendarButton, QStringLiteral("Календарь"), QStringLiteral("calendarButton"));
-    addNavigationButton(reportsButton, QStringLiteral("Отчёты"), QStringLiteral("reportsButton"));
-    addNavigationButton(notificationsButton, QStringLiteral("Уведомления"), QStringLiteral("notificationsButton"));
-    addNavigationButton(usersButton, QStringLiteral("Пользователи"), QStringLiteral("usersButton"));
+    addNavigationButton(tasks.navigationButton, QStringLiteral("Задачи"), QStringLiteral("tasksButton"));
+    addNavigationButton(finance.navigationButton, QStringLiteral("Финансы"), QStringLiteral("financeButton"));
+    addNavigationButton(calendar.navigationButton, QStringLiteral("Календарь"), QStringLiteral("calendarButton"));
+    addNavigationButton(reports.navigationButton, QStringLiteral("Отчёты"), QStringLiteral("reportsButton"));
+    addNavigationButton(notifications.navigationButton, QStringLiteral("Уведомления"), QStringLiteral("notificationsButton"));
+    addNavigationButton(users.navigationButton, QStringLiteral("Пользователи"), QStringLiteral("usersButton"));
 
-    tasksPage = new QWidget(ui->contentStack);
-    tasksPage->setObjectName(QStringLiteral("tasksPage"));
-    auto* tasksLayout = new QVBoxLayout(tasksPage);
-    auto* title = new QLabel(QStringLiteral("Управление задачами"), tasksPage);
+    tasks.page = std::make_unique<QWidget>(ui->contentStack).release();
+    tasks.page->setObjectName(QStringLiteral("tasksPage"));
+    auto* tasksLayout = new QVBoxLayout(tasks.page);
+    auto* title = new QLabel(QStringLiteral("Управление задачами"), tasks.page);
     QFont titleFont = title->font();
     titleFont.setPointSize(14);
     titleFont.setBold(true);
     title->setFont(titleFont);
     tasksLayout->addWidget(title);
-    tasksSummaryLabel = new QLabel(tasksPage);
-    tasksSummaryLabel->setWordWrap(true);
-    tasksLayout->addWidget(tasksSummaryLabel);
+    tasks.summaryLabel = new QLabel(tasks.page);
+    tasks.summaryLabel->setWordWrap(true);
+    tasksLayout->addWidget(tasks.summaryLabel);
 
-    tasksTable = new QTableWidget(0, 7, tasksPage);
-    tasksTable->setHorizontalHeaderLabels({QStringLiteral("ID"), QStringLiteral("Задача"),
+    tasks.table = new QTableWidget(0, 7, tasks.page);
+    tasks.table->setHorizontalHeaderLabels({QStringLiteral("ID"), QStringLiteral("Задача"),
         QStringLiteral("Проект"), QStringLiteral("Исполнитель"), QStringLiteral("Срок"),
         QStringLiteral("Приоритет"), QStringLiteral("Статус")});
-    prepareManagementTable(tasksTable);
-    tasksLayout->addWidget(tasksTable);
+    prepareManagementTable(tasks.table);
+    tasksLayout->addWidget(tasks.table);
 
-    auto* actionsLayout = new QGridLayout;
-    addTaskButton = new QPushButton(QStringLiteral("Создать задачу"), tasksPage);
-    editTaskButton = new QPushButton(QStringLiteral("Изменить задачу"), tasksPage);
-    assignTaskButton = new QPushButton(QStringLiteral("Назначить исполнителя"), tasksPage);
-    startTaskButton = new QPushButton(QStringLiteral("Начать работу"), tasksPage);
-    submitTaskButton = new QPushButton(QStringLiteral("Передать на проверку"), tasksPage);
-    blockTaskButton = new QPushButton(QStringLiteral("Заблокировать"), tasksPage);
-    acceptTaskButton = new QPushButton(QStringLiteral("Принять результат"), tasksPage);
-    returnTaskButton = new QPushButton(QStringLiteral("Вернуть на доработку"), tasksPage);
-    cancelTaskButton = new QPushButton(QStringLiteral("Отменить задачу"), tasksPage);
-    commentTaskButton = new QPushButton(QStringLiteral("Комментарий"), tasksPage);
-    timeTaskButton = new QPushButton(QStringLiteral("Учёт времени"), tasksPage);
+    auto* actionsLayout = std::make_unique<QGridLayout>().release();
+    tasks.addButton = new QPushButton(QStringLiteral("Создать задачу"), tasks.page);
+    tasks.editButton = new QPushButton(QStringLiteral("Изменить задачу"), tasks.page);
+    tasks.assignButton = new QPushButton(QStringLiteral("Назначить исполнителя"), tasks.page);
+    tasks.startButton = new QPushButton(QStringLiteral("Начать работу"), tasks.page);
+    tasks.submitButton = new QPushButton(QStringLiteral("Передать на проверку"), tasks.page);
+    tasks.blockButton = new QPushButton(QStringLiteral("Заблокировать"), tasks.page);
+    tasks.acceptButton = new QPushButton(QStringLiteral("Принять результат"), tasks.page);
+    tasks.returnButton = new QPushButton(QStringLiteral("Вернуть на доработку"), tasks.page);
+    tasks.cancelButton = new QPushButton(QStringLiteral("Отменить задачу"), tasks.page);
+    tasks.commentButton = new QPushButton(QStringLiteral("Комментарий"), tasks.page);
+    tasks.timeButton = new QPushButton(QStringLiteral("Учёт времени"), tasks.page);
     int actionIndex = 0;
-    for (auto* button : {addTaskButton, editTaskButton, assignTaskButton, startTaskButton, submitTaskButton,
-                         blockTaskButton, acceptTaskButton, returnTaskButton, cancelTaskButton,
-                         commentTaskButton, timeTaskButton})
+    for (auto* button : {tasks.addButton, tasks.editButton, tasks.assignButton, tasks.startButton, tasks.submitButton,
+                         tasks.blockButton, tasks.acceptButton, tasks.returnButton, tasks.cancelButton,
+                         tasks.commentButton, tasks.timeButton})
     {
         const int row = actionIndex / 6;
         const int column = actionIndex % 6;
@@ -328,108 +632,108 @@ void MainWindow::initializeManagementPages()
         ++actionIndex;
     }
     tasksLayout->addLayout(actionsLayout);
-    ui->contentStack->addWidget(tasksPage);
+    ui->contentStack->addWidget(tasks.page);
 
-    usersPage = new QWidget(ui->contentStack);
-    usersPage->setObjectName(QStringLiteral("usersPage"));
-    auto* usersLayout = new QVBoxLayout(usersPage);
-    auto* usersTitle = new QLabel(QStringLiteral("Управление пользователями"), usersPage);
+    users.page = std::make_unique<QWidget>(ui->contentStack).release();
+    users.page->setObjectName(QStringLiteral("usersPage"));
+    auto* usersLayout = new QVBoxLayout(users.page);
+    auto* usersTitle = new QLabel(QStringLiteral("Управление пользователями"), users.page);
     usersTitle->setFont(titleFont);
     usersLayout->addWidget(usersTitle);
-    usersTable = new QTableWidget(0, 5, usersPage);
-    usersTable->setHorizontalHeaderLabels({QStringLiteral("ID"), QStringLiteral("Логин"),
+    users.table = new QTableWidget(0, 5, users.page);
+    users.table->setHorizontalHeaderLabels({QStringLiteral("ID"), QStringLiteral("Логин"),
         QStringLiteral("Роль"), QStringLiteral("Специалист"), QStringLiteral("Состояние")});
-    prepareManagementTable(usersTable);
-    usersLayout->addWidget(usersTable);
-    auto* userActions = new QHBoxLayout;
-    addUserButton = new QPushButton(QStringLiteral("Добавить пользователя"), usersPage);
-    changeUserRoleButton = new QPushButton(QStringLiteral("Изменить роль"), usersPage);
-    resetUserPasswordButton = new QPushButton(QStringLiteral("Сбросить пароль"), usersPage);
-    toggleUserButton = new QPushButton(QStringLiteral("Заблокировать / разблокировать"), usersPage);
-    viewAuditLogButton = new QPushButton(QStringLiteral("Журнал действий"), usersPage);
-    userActions->addWidget(addUserButton);
-    userActions->addWidget(changeUserRoleButton);
-    userActions->addWidget(resetUserPasswordButton);
-    userActions->addWidget(toggleUserButton);
-    userActions->addWidget(viewAuditLogButton);
+    prepareManagementTable(users.table);
+    usersLayout->addWidget(users.table);
+    auto* userActions = std::make_unique<QHBoxLayout>().release();
+    users.addButton = new QPushButton(QStringLiteral("Добавить пользователя"), users.page);
+    users.changeRoleButton = new QPushButton(QStringLiteral("Изменить роль"), users.page);
+    users.resetPasswordButton = new QPushButton(QStringLiteral("Сбросить пароль"), users.page);
+    users.toggleButton = new QPushButton(QStringLiteral("Заблокировать / разблокировать"), users.page);
+    account.viewAuditLogButton = new QPushButton(QStringLiteral("Журнал действий"), users.page);
+    userActions->addWidget(users.addButton);
+    userActions->addWidget(users.changeRoleButton);
+    userActions->addWidget(users.resetPasswordButton);
+    userActions->addWidget(users.toggleButton);
+    userActions->addWidget(account.viewAuditLogButton);
     usersLayout->addLayout(userActions);
-    ui->contentStack->addWidget(usersPage);
+    ui->contentStack->addWidget(users.page);
 
-    calendarPage = new QWidget(ui->contentStack);
-    calendarPage->setObjectName(QStringLiteral("calendarPage"));
-    auto* calendarLayout = new QVBoxLayout(calendarPage);
-    auto* calendarTitle = new QLabel(QStringLiteral("Календарь работ"), calendarPage);
+    calendar.page = std::make_unique<QWidget>(ui->contentStack).release();
+    calendar.page->setObjectName(QStringLiteral("calendarPage"));
+    auto* calendarLayout = new QVBoxLayout(calendar.page);
+    auto* calendarTitle = new QLabel(QStringLiteral("Календарь работ"), calendar.page);
     calendarTitle->setFont(titleFont);
     calendarLayout->addWidget(calendarTitle);
-    calendarWidget = new QCalendarWidget(calendarPage);
-    calendarWidget->setGridVisible(true);
-    calendarLayout->addWidget(calendarWidget);
-    calendarTasksTable = new QTableWidget(0, 5, calendarPage);
-    calendarTasksTable->setHorizontalHeaderLabels({QStringLiteral("Тип"), QStringLiteral("Событие"),
+    calendar.calendar = new QCalendarWidget(calendar.page);
+    calendar.calendar->setGridVisible(true);
+    calendarLayout->addWidget(calendar.calendar);
+    calendar.tasksTable = new QTableWidget(0, 5, calendar.page);
+    calendar.tasksTable->setHorizontalHeaderLabels({QStringLiteral("Тип"), QStringLiteral("Событие"),
         QStringLiteral("Название"), QStringLiteral("Ответственный"), QStringLiteral("Состояние")});
-    prepareManagementTable(calendarTasksTable);
-    calendarLayout->addWidget(calendarTasksTable);
-    ui->contentStack->addWidget(calendarPage);
+    prepareManagementTable(calendar.tasksTable);
+    calendarLayout->addWidget(calendar.tasksTable);
+    ui->contentStack->addWidget(calendar.page);
 
-    financePage = new QWidget(ui->contentStack);
-    financePage->setObjectName(QStringLiteral("financePage"));
-    auto* financeLayout = new QVBoxLayout(financePage);
-    auto* financeTitle = new QLabel(QStringLiteral("Финансовый учёт кампаний"), financePage);
+    finance.page = std::make_unique<QWidget>(ui->contentStack).release();
+    finance.page->setObjectName(QStringLiteral("financePage"));
+    auto* financeLayout = new QVBoxLayout(finance.page);
+    auto* financeTitle = new QLabel(QStringLiteral("Финансовый учёт кампаний"), finance.page);
     financeTitle->setFont(titleFont);
     financeLayout->addWidget(financeTitle);
-    financeSummaryLabel = new QLabel(financePage);
-    financeSummaryLabel->setWordWrap(true);
-    financeLayout->addWidget(financeSummaryLabel);
-    financeTable = new QTableWidget(0, 7, financePage);
-    financeTable->setHorizontalHeaderLabels({QStringLiteral("ID"), QStringLiteral("Дата"),
+    finance.summaryLabel = new QLabel(finance.page);
+    finance.summaryLabel->setWordWrap(true);
+    financeLayout->addWidget(finance.summaryLabel);
+    finance.table = new QTableWidget(0, 7, finance.page);
+    finance.table->setHorizontalHeaderLabels({QStringLiteral("ID"), QStringLiteral("Дата"),
         QStringLiteral("Кампания"), QStringLiteral("Категория"), QStringLiteral("Описание"),
         QStringLiteral("Сумма, BYN"), QStringLiteral("Зарегистрировал")});
-    prepareManagementTable(financeTable);
-    financeLayout->addWidget(financeTable);
+    prepareManagementTable(finance.table);
+    financeLayout->addWidget(finance.table);
     auto* financeHint = new QLabel(
         QStringLiteral("Для регистрации нового расхода откройте раздел «Кампании» и выберите нужную кампанию."),
-        financePage);
+        finance.page);
     financeHint->setWordWrap(true);
     financeLayout->addWidget(financeHint);
-    ui->contentStack->addWidget(financePage);
+    ui->contentStack->addWidget(finance.page);
 
-    reportsPage = new QWidget(ui->contentStack);
-    reportsPage->setObjectName(QStringLiteral("reportsPage"));
-    auto* reportsLayout = new QVBoxLayout(reportsPage);
-    auto* reportsTitle = new QLabel(QStringLiteral("Аналитика и отчёты"), reportsPage);
+    reports.page = std::make_unique<QWidget>(ui->contentStack).release();
+    reports.page->setObjectName(QStringLiteral("reportsPage"));
+    auto* reportsLayout = new QVBoxLayout(reports.page);
+    auto* reportsTitle = new QLabel(QStringLiteral("Аналитика и отчёты"), reports.page);
     reportsTitle->setFont(titleFont);
     reportsLayout->addWidget(reportsTitle);
-    reportSummaryLabel = new QLabel(reportsPage);
-    reportSummaryLabel->setWordWrap(true);
-    reportsLayout->addWidget(reportSummaryLabel);
-    workloadTable = new QTableWidget(0, 7, reportsPage);
-    workloadTable->setHorizontalHeaderLabels({QStringLiteral("Специалист"), QStringLiteral("Активные задачи"),
+    reports.summaryLabel = new QLabel(reports.page);
+    reports.summaryLabel->setWordWrap(true);
+    reportsLayout->addWidget(reports.summaryLabel);
+    reports.workloadTable = new QTableWidget(0, 7, reports.page);
+    reports.workloadTable->setHorizontalHeaderLabels({QStringLiteral("Специалист"), QStringLiteral("Активные задачи"),
         QStringLiteral("Завершено"), QStringLiteral("Просрочено"), QStringLiteral("План, ч"),
         QStringLiteral("Факт, ч"), QStringLiteral("Загрузка, %")});
-    prepareManagementTable(workloadTable);
-    reportsLayout->addWidget(workloadTable);
-    exportReportButton = new QPushButton(QStringLiteral("Экспортировать отчёт CSV"), reportsPage);
-    reportsLayout->addWidget(exportReportButton, 0, Qt::AlignRight);
-    ui->contentStack->addWidget(reportsPage);
+    prepareManagementTable(reports.workloadTable);
+    reportsLayout->addWidget(reports.workloadTable);
+    reports.exportButton = new QPushButton(QStringLiteral("Экспортировать отчёт CSV"), reports.page);
+    reportsLayout->addWidget(reports.exportButton, 0, Qt::AlignRight);
+    ui->contentStack->addWidget(reports.page);
 
-    notificationsPage = new QWidget(ui->contentStack);
-    notificationsPage->setObjectName(QStringLiteral("notificationsPage"));
-    auto* notificationsLayout = new QVBoxLayout(notificationsPage);
-    auto* notificationsTitle = new QLabel(QStringLiteral("Уведомления"), notificationsPage);
+    notifications.page = std::make_unique<QWidget>(ui->contentStack).release();
+    notifications.page->setObjectName(QStringLiteral("notificationsPage"));
+    auto* notificationsLayout = new QVBoxLayout(notifications.page);
+    auto* notificationsTitle = new QLabel(QStringLiteral("Уведомления"), notifications.page);
     notificationsTitle->setFont(titleFont);
     notificationsLayout->addWidget(notificationsTitle);
-    notificationsTable = new QTableWidget(0, 5, notificationsPage);
-    notificationsTable->setHorizontalHeaderLabels({QStringLiteral("ID"), QStringLiteral("Дата"),
+    notifications.table = new QTableWidget(0, 5, notifications.page);
+    notifications.table->setHorizontalHeaderLabels({QStringLiteral("ID"), QStringLiteral("Дата"),
         QStringLiteral("Тип"), QStringLiteral("Сообщение"), QStringLiteral("Состояние")});
-    prepareManagementTable(notificationsTable);
-    notificationsLayout->addWidget(notificationsTable);
-    markNotificationReadButton = new QPushButton(QStringLiteral("Отметить как прочитанное"), notificationsPage);
-    notificationsLayout->addWidget(markNotificationReadButton, 0, Qt::AlignRight);
-    ui->contentStack->addWidget(notificationsPage);
+    prepareManagementTable(notifications.table);
+    notificationsLayout->addWidget(notifications.table);
+    notifications.markReadButton = new QPushButton(QStringLiteral("Отметить как прочитанное"), notifications.page);
+    notificationsLayout->addWidget(notifications.markReadButton, 0, Qt::AlignRight);
+    ui->contentStack->addWidget(notifications.page);
 
-    const QString managementPageStyle = QStringLiteral(R"(
-        QWidget#tasksPage, QWidget#usersPage, QWidget#calendarPage,
-        QWidget#financePage, QWidget#reportsPage, QWidget#notificationsPage {
+    const auto managementPageStyle = QStringLiteral(R"(
+        QWidget#tasks.page, QWidget#users.page, QWidget#calendar.page,
+        QWidget#finance.page, QWidget#reports.page, QWidget#notifications.page {
             background-color: #4d1b7b;
             border: 1px solid #673888;
             border-radius: 12px;
@@ -487,21 +791,21 @@ void MainWindow::initializeManagementPages()
             alternate-background-color: #4d1b7b;
         }
     )");
-    for (QWidget* page : {tasksPage, usersPage, calendarPage, financePage, reportsPage, notificationsPage})
+    for (QWidget* page : {tasks.page, users.page, calendar.page, finance.page, reports.page, notifications.page})
         page->setStyleSheet(managementPageStyle);
 
-    accountStatusLabel = new QLabel(this);
-    changePasswordButton = new QPushButton(QStringLiteral("Сменить пароль"), this);
-    logoutButton = new QPushButton(QStringLiteral("Выйти"), this);
-    ui->statusbar->addPermanentWidget(accountStatusLabel);
-    ui->statusbar->addPermanentWidget(changePasswordButton);
-    ui->statusbar->addPermanentWidget(logoutButton);
+    account.statusLabel = new QLabel(&window);
+    account.changePasswordButton = new QPushButton(QStringLiteral("Сменить пароль"), &window);
+    account.logoutButton = new QPushButton(QStringLiteral("Выйти"), &window);
+    ui->statusbar->addPermanentWidget(account.statusLabel);
+    ui->statusbar->addPermanentWidget(account.changePasswordButton);
+    ui->statusbar->addPermanentWidget(account.logoutButton);
 
     if (auto* clientsGrid = ui->clientsPage->findChild<QGridLayout*>(QStringLiteral("gridLayout_2")))
     {
-        addClientInteractionButton = new QPushButton(QStringLiteral("История контактов"), ui->clientsPage);
-        addClientInteractionButton->setObjectName(QStringLiteral("clientInteractionsButton"));
-        clientsGrid->addWidget(addClientInteractionButton, 0, 5);
+        account.addClientInteractionButton = std::make_unique<QPushButton>(QStringLiteral("История контактов"), ui->clientsPage).release();
+        account.addClientInteractionButton->setObjectName(QStringLiteral("clientInteractionsButton"));
+        clientsGrid->addWidget(account.addClientInteractionButton, 0, 5);
     }
 
     refreshTasks();
@@ -512,15 +816,15 @@ void MainWindow::initializeManagementPages()
     refreshReports();
 }
 
-void MainWindow::requireCurrentPermission(Permission permission) const
+void MainWindowManagementController::requireCurrentPermission(Permission permission) const
 {
-    const User* actor = agency.getUserManager().findUserById(currentSession.getUserId());
+    const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
     if (actor == nullptr || !currentSession.isValid())
-        throw std::runtime_error("No authenticated user session is active");
+        throw AuthorizationException("No authenticated user session is active");
     AuthorizationManager::requirePermission(*actor, permission);
 }
 
-void MainWindow::configureRoleAccess()
+void MainWindowManagementController::configureRoleAccess()
 {
     const bool administrator = currentSession.getRole() == Role::Admin;
     const bool manager = administrator || currentSession.getRole() == Role::Manager;
@@ -529,14 +833,14 @@ void MainWindow::configureRoleAccess()
     ui->specialistsButton->setVisible(manager);
     ui->campaignsButton->setVisible(manager);
     ui->projectsButton->setVisible(manager);
-    tasksButton->setVisible(true);
-    financeButton->setVisible(manager);
-    usersButton->setVisible(administrator);
-    calendarButton->setVisible(true);
-    notificationsButton->setVisible(true);
-    reportsButton->setVisible(manager);
-    if (addClientInteractionButton)
-        addClientInteractionButton->setVisible(manager);
+    tasks.navigationButton->setVisible(true);
+    finance.navigationButton->setVisible(manager);
+    users.navigationButton->setVisible(administrator);
+    calendar.navigationButton->setVisible(true);
+    notifications.navigationButton->setVisible(true);
+    reports.navigationButton->setVisible(manager);
+    if (account.addClientInteractionButton)
+        account.addClientInteractionButton->setVisible(manager);
 
     ui->saveButton->setVisible(true);
 
@@ -547,126 +851,126 @@ void MainWindow::configureRoleAccess()
                          ui->removeProjectButton})
         button->setEnabled(manager);
 
-    addTaskButton->setVisible(manager);
-    editTaskButton->setVisible(manager);
-    assignTaskButton->setVisible(manager);
-    startTaskButton->setVisible(!manager);
-    submitTaskButton->setVisible(!manager);
-    blockTaskButton->setVisible(true);
-    acceptTaskButton->setVisible(manager);
-    returnTaskButton->setVisible(manager);
-    cancelTaskButton->setVisible(manager);
-    commentTaskButton->setVisible(true);
-    timeTaskButton->setVisible(currentSession.getRole() == Role::Specialist);
+    tasks.addButton->setVisible(manager);
+    tasks.editButton->setVisible(manager);
+    tasks.assignButton->setVisible(manager);
+    tasks.startButton->setVisible(!manager);
+    tasks.submitButton->setVisible(!manager);
+    tasks.blockButton->setVisible(true);
+    tasks.acceptButton->setVisible(manager);
+    tasks.returnButton->setVisible(manager);
+    tasks.cancelButton->setVisible(manager);
+    tasks.commentButton->setVisible(true);
+    tasks.timeButton->setVisible(currentSession.getRole() == Role::Specialist);
 
-    addUserButton->setVisible(administrator);
-    changeUserRoleButton->setVisible(administrator);
-    resetUserPasswordButton->setVisible(administrator);
-    toggleUserButton->setVisible(administrator);
-    viewAuditLogButton->setVisible(administrator);
-    accountStatusLabel->setText(QStringLiteral("%1 — %2")
+    users.addButton->setVisible(administrator);
+    users.changeRoleButton->setVisible(administrator);
+    users.resetPasswordButton->setVisible(administrator);
+    users.toggleButton->setVisible(administrator);
+    account.viewAuditLogButton->setVisible(administrator);
+    account.statusLabel->setText(QStringLiteral("%1 — %2")
         .arg(QString::fromUtf8(currentSession.getUsername().data(),
                                static_cast<qsizetype>(currentSession.getUsername().size())))
         .arg(roleText(currentSession.getRole())));
     if (!manager)
     {
-        ui->contentStack->setCurrentWidget(tasksPage);
+        ui->contentStack->setCurrentWidget(tasks.page);
         ui->pageTitleLabel->setText(QStringLiteral("Задачи"));
     }
 }
 
-void MainWindow::connectManagementActions()
+void MainWindowManagementController::connectManagementActions()
 {
-    connect(tasksButton, &QPushButton::clicked, this, [this]
+    QObject::connect(tasks.navigationButton, &QPushButton::clicked, &window, [this]
     {
-        ui->contentStack->setCurrentWidget(tasksPage);
+        ui->contentStack->setCurrentWidget(tasks.page);
         ui->pageTitleLabel->setText(QStringLiteral("Задачи"));
         refreshTasks();
     });
-    connect(usersButton, &QPushButton::clicked, this, [this]
+    QObject::connect(users.navigationButton, &QPushButton::clicked, &window, [this]
     {
-        ui->contentStack->setCurrentWidget(usersPage);
+        ui->contentStack->setCurrentWidget(users.page);
         ui->pageTitleLabel->setText(QStringLiteral("Пользователи"));
         refreshUsers();
     });
-    connect(financeButton, &QPushButton::clicked, this, [this]
+    QObject::connect(finance.navigationButton, &QPushButton::clicked, &window, [this]
     {
-        ui->contentStack->setCurrentWidget(financePage);
+        ui->contentStack->setCurrentWidget(finance.page);
         ui->pageTitleLabel->setText(QStringLiteral("Финансы"));
         refreshFinance();
     });
-    connect(calendarButton, &QPushButton::clicked, this, [this]
+    QObject::connect(calendar.navigationButton, &QPushButton::clicked, &window, [this]
     {
-        ui->contentStack->setCurrentWidget(calendarPage);
+        ui->contentStack->setCurrentWidget(calendar.page);
         ui->pageTitleLabel->setText(QStringLiteral("Календарь"));
         refreshCalendar();
     });
-    connect(reportsButton, &QPushButton::clicked, this, [this]
+    QObject::connect(reports.navigationButton, &QPushButton::clicked, &window, [this]
     {
-        ui->contentStack->setCurrentWidget(reportsPage);
+        ui->contentStack->setCurrentWidget(reports.page);
         ui->pageTitleLabel->setText(QStringLiteral("Отчёты"));
         refreshReports();
     });
-    connect(notificationsButton, &QPushButton::clicked, this, [this]
+    QObject::connect(notifications.navigationButton, &QPushButton::clicked, &window, [this]
     {
-        ui->contentStack->setCurrentWidget(notificationsPage);
+        ui->contentStack->setCurrentWidget(notifications.page);
         ui->pageTitleLabel->setText(QStringLiteral("Уведомления"));
         refreshNotifications();
     });
-    if (calendarWidget)
-        connect(calendarWidget, &QCalendarWidget::selectionChanged, this, [this] { refreshCalendar(); });
-    connect(markNotificationReadButton, &QPushButton::clicked, this, [this]
+    if (calendar.calendar)
+        QObject::connect(calendar.calendar, &QCalendarWidget::selectionChanged, &window, [this] { refreshCalendar(); });
+    QObject::connect(notifications.markReadButton, &QPushButton::clicked, &window, [this]
     {
-        runSafely(QStringLiteral("Изменение уведомления"), [this] { markSelectedNotificationRead(); });
+        window.runSafely(QStringLiteral("Изменение уведомления"), [this] { markSelectedNotificationRead(); });
     });
-    connect(exportReportButton, &QPushButton::clicked, this, [this]
+    QObject::connect(reports.exportButton, &QPushButton::clicked, &window, [this]
     {
-        runSafely(QStringLiteral("Экспорт отчёта"), [this] { exportReport(); });
+        window.runSafely(QStringLiteral("Экспорт отчёта"), [this] { exportReport(); });
     });
-    if (addClientInteractionButton)
-        connect(addClientInteractionButton, &QPushButton::clicked, this, [this]
+    if (account.addClientInteractionButton)
+        QObject::connect(account.addClientInteractionButton, &QPushButton::clicked, &window, [this]
         {
-            runSafely(QStringLiteral("История взаимодействия с клиентом"), [this] { addClientInteraction(); });
+            window.runSafely(QStringLiteral("История взаимодействия с клиентом"), [this] { addClientInteraction(); });
         });
-    connect(addTaskButton, &QPushButton::clicked, this, [this] { runSafely(QStringLiteral("Создание задачи"), [this] { addTask(); }); });
-    connect(editTaskButton, &QPushButton::clicked, this, [this] { runSafely(QStringLiteral("Изменение задачи"), [this] { editSelectedTask(); }); });
-    connect(assignTaskButton, &QPushButton::clicked, this, [this] { runSafely(QStringLiteral("Назначение исполнителя"), [this] { assignSelectedTask(); }); });
-    connect(startTaskButton, &QPushButton::clicked, this, [this] { runSafely(QStringLiteral("Начало выполнения задачи"), [this] { changeSelectedTaskStatus(TaskStatus::InProgress); }); });
-    connect(submitTaskButton, &QPushButton::clicked, this, [this] { runSafely(QStringLiteral("Передача задачи на проверку"), [this] { changeSelectedTaskStatus(TaskStatus::OnReview); }); });
-    connect(blockTaskButton, &QPushButton::clicked, this, [this] { runSafely(QStringLiteral("Блокировка задачи"), [this] { changeSelectedTaskStatus(TaskStatus::Blocked); }); });
-    connect(acceptTaskButton, &QPushButton::clicked, this, [this] { runSafely(QStringLiteral("Приём результата задачи"), [this] { changeSelectedTaskStatus(TaskStatus::Completed); }); });
-    connect(returnTaskButton, &QPushButton::clicked, this, [this] { runSafely(QStringLiteral("Возврат задачи на доработку"), [this] { changeSelectedTaskStatus(TaskStatus::InProgress); }); });
-    connect(cancelTaskButton, &QPushButton::clicked, this, [this] { runSafely(QStringLiteral("Отмена задачи"), [this] { changeSelectedTaskStatus(TaskStatus::Cancelled); }); });
-    connect(commentTaskButton, &QPushButton::clicked, this, [this] { runSafely(QStringLiteral("Добавление комментария"), [this] { addCommentToSelectedTask(); }); });
-    connect(timeTaskButton, &QPushButton::clicked, this, [this] { runSafely(QStringLiteral("Учёт времени"), [this] { recordTimeForSelectedTask(); }); });
-    connect(addUserButton, &QPushButton::clicked, this, [this] { runSafely(QStringLiteral("Создание пользователя"), [this] { addUser(); }); });
-    connect(toggleUserButton, &QPushButton::clicked, this, [this] { runSafely(QStringLiteral("Изменение состояния пользователя"), [this] { toggleSelectedUser(); }); });
-    connect(changeUserRoleButton, &QPushButton::clicked, this, [this] { runSafely(QStringLiteral("Изменение роли пользователя"), [this] { changeSelectedUserRole(); }); });
-    connect(resetUserPasswordButton, &QPushButton::clicked, this, [this] { runSafely(QStringLiteral("Сброс пароля пользователя"), [this] { resetSelectedUserPassword(); }); });
-    connect(viewAuditLogButton, &QPushButton::clicked, this, [this] { runSafely(QStringLiteral("Просмотр журнала действий"), [this] { viewAuditLog(); }); });
-    connect(changePasswordButton, &QPushButton::clicked, this, [this] { runSafely(QStringLiteral("Изменение собственного пароля"), [this] { changeOwnPassword(); }); });
-    connect(logoutButton, &QPushButton::clicked, this, [this] { runSafely(QStringLiteral("Выход из учётной записи"), [this] { logout(); }); });
-    connect(tasksTable, &QTableWidget::itemDoubleClicked, this, [this]
+    QObject::connect(tasks.addButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Создание задачи"), [this] { addTask(); }); });
+    QObject::connect(tasks.editButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Изменение задачи"), [this] { editSelectedTask(); }); });
+    QObject::connect(tasks.assignButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Назначение исполнителя"), [this] { assignSelectedTask(); }); });
+    QObject::connect(tasks.startButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Начало выполнения задачи"), [this] { changeSelectedTaskStatus(TaskStatus::InProgress); }); });
+    QObject::connect(tasks.submitButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Передача задачи на проверку"), [this] { changeSelectedTaskStatus(TaskStatus::OnReview); }); });
+    QObject::connect(tasks.blockButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Блокировка задачи"), [this] { changeSelectedTaskStatus(TaskStatus::Blocked); }); });
+    QObject::connect(tasks.acceptButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Приём результата задачи"), [this] { changeSelectedTaskStatus(TaskStatus::Completed); }); });
+    QObject::connect(tasks.returnButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Возврат задачи на доработку"), [this] { changeSelectedTaskStatus(TaskStatus::InProgress); }); });
+    QObject::connect(tasks.cancelButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Отмена задачи"), [this] { changeSelectedTaskStatus(TaskStatus::Cancelled); }); });
+    QObject::connect(tasks.commentButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Добавление комментария"), [this] { addCommentToSelectedTask(); }); });
+    QObject::connect(tasks.timeButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Учёт времени"), [this] { recordTimeForSelectedTask(); }); });
+    QObject::connect(users.addButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Создание пользователя"), [this] { addUser(); }); });
+    QObject::connect(users.toggleButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Изменение состояния пользователя"), [this] { toggleSelectedUser(); }); });
+    QObject::connect(users.changeRoleButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Изменение роли пользователя"), [this] { changeSelectedUserRole(); }); });
+    QObject::connect(users.resetPasswordButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Сброс пароля пользователя"), [this] { resetSelectedUserPassword(); }); });
+    QObject::connect(account.viewAuditLogButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Просмотр журнала действий"), [this] { viewAuditLog(); }); });
+    QObject::connect(account.changePasswordButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Изменение собственного пароля"), [this] { changeOwnPassword(); }); });
+    QObject::connect(account.logoutButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Выход из учётной записи"), [this] { logout(); }); });
+    QObject::connect(tasks.table, &QTableWidget::itemDoubleClicked, &window, [this]
     {
-        runSafely(QStringLiteral("Просмотр задачи"), [this] { showSelectedTaskDetails(); });
+        window.runSafely(QStringLiteral("Просмотр задачи"), [this] { showSelectedTaskDetails(); });
     });
 }
 
-void MainWindow::refreshTasks()
+void MainWindowManagementController::refreshTasks()
 {
-    if (!tasksTable)
+    if (!tasks.table)
         return;
 
-    if (tasksSummaryLabel)
+    if (tasks.summaryLabel)
     {
-        if (currentSession.getRole() == Role::Specialist && currentSession.getSpecialistId())
+        if (currentSession.getRole() == Role::Specialist && currentSession.getSpecialistId().has_value())
         {
             const QDate today = QDate::currentDate();
             const QDate weekStart = today.addDays(1 - today.dayOfWeek());
             const QDate weekEnd = weekStart.addDays(6);
-            const auto workload = agency.getWorkloadService().calculateWorkload(
+            const auto workload = agency.getServices().workloadService.calculateWorkload(
                 *currentSession.getSpecialistId(), fromQDate(weekStart), fromQDate(weekEnd), fromQDate(today));
-            tasksSummaryLabel->setText(QStringLiteral(
+            tasks.summaryLabel->setText(QStringLiteral(
                 "Моя загрузка за текущую неделю: активных задач — %1, выполнено — %2, просрочено — %3. "
                 "Планируемое время — %4 ч., фактическое — %5 ч., расчётная загрузка — %6 %%. "
                 "План учитывает полную оценку задач, сроки которых пересекаются с выбранной неделей.")
@@ -676,109 +980,82 @@ void MainWindow::refreshTasks()
                 .arg(static_cast<double>(workload.estimatedMinutes) / 60.0, 0, 'f', 1)
                 .arg(static_cast<double>(workload.recordedMinutes) / 60.0, 0, 'f', 1)
                 .arg(workload.utilizationPercent, 0, 'f', 1));
-            tasksSummaryLabel->show();
+            tasks.summaryLabel->show();
         }
         else
         {
-            tasksSummaryLabel->clear();
-            tasksSummaryLabel->hide();
+            tasks.summaryLabel->clear();
+            tasks.summaryLabel->hide();
         }
     }
 
-    tasksTable->setSortingEnabled(false);
-    tasksTable->setRowCount(0);
-    for (const auto& task : agency.getTaskManager().getTasks())
+    tasks.table->setSortingEnabled(false);
+    tasks.table->setRowCount(0);
+    for (const auto& task : agency.getData().tasks)
     {
         if (currentSession.getRole() == Role::Specialist &&
             task.getAssignedSpecialistId() != currentSession.getSpecialistId())
             continue;
 
-        const Project* project = agency.getProjectManager().findProjectById(task.getProjectId());
-        const Specialist* specialist = task.getAssignedSpecialistId()
-            ? agency.getSpecialistManager().findSpecialistById(*task.getAssignedSpecialistId()) : nullptr;
-        const int row = tasksTable->rowCount();
-        tasksTable->insertRow(row);
-        tasksTable->setItem(row, 0, makeCell(QString::number(task.getId()), task.getId()));
-        tasksTable->setItem(row, 1, makeCell(QString::fromUtf8(task.getTitle().data(), static_cast<qsizetype>(task.getTitle().size()))));
-        tasksTable->setItem(row, 2, makeCell(project ? QString::fromUtf8(project->getName().data(), static_cast<qsizetype>(project->getName().size())) : QStringLiteral("—")));
-        tasksTable->setItem(row, 3, makeCell(specialist ? QString::fromUtf8(specialist->getName().data(), static_cast<qsizetype>(specialist->getName().size())) : QStringLiteral("Не назначен")));
-        tasksTable->setItem(row, 4, makeCell(toQDateValue(task.getDueDate()).toString(QStringLiteral("dd.MM.yyyy"))));
-        tasksTable->setItem(row, 5, makeCell(taskPriorityText(task.getPriority())));
-        tasksTable->setItem(row, 6, makeCell(taskStatusText(task.getStatus())));
+        const Project* project = agency.getManagers().projectManager.findProjectById(task.getProjectId());
+        const Specialist* specialist = task.getAssignedSpecialistId().has_value()
+            ? agency.getManagers().specialistManager.findSpecialistById(*task.getAssignedSpecialistId()) : nullptr;
+        const int row = tasks.table->rowCount();
+        tasks.table->insertRow(row);
+        tasks.table->setItem(row, 0, makeCell(QString::number(task.getId()), task.getId()));
+        tasks.table->setItem(row, 1, makeCell(QString::fromUtf8(task.getTitle().data(), static_cast<qsizetype>(task.getTitle().size()))));
+        tasks.table->setItem(row, 2, makeCell(project ? QString::fromUtf8(project->getName().data(), static_cast<qsizetype>(project->getName().size())) : QStringLiteral("—")));
+        tasks.table->setItem(row, 3, makeCell(specialist ? QString::fromUtf8(specialist->getName().data(), static_cast<qsizetype>(specialist->getName().size())) : QStringLiteral("Не назначен")));
+        tasks.table->setItem(row, 4, makeCell(toQDateValue(task.getDueDate()).toString(QStringLiteral("dd.MM.yyyy"))));
+        tasks.table->setItem(row, 5, makeCell(taskPriorityText(task.getPriority())));
+        tasks.table->setItem(row, 6, makeCell(taskStatusText(task.getStatus())));
     }
-    tasksTable->setSortingEnabled(true);
+    tasks.table->setSortingEnabled(true);
     refreshCalendar();
 }
 
-void MainWindow::refreshUsers()
+void MainWindowManagementController::refreshUsers()
 {
     if (!currentSession.isValid() || currentSession.getRole() != Role::Admin)
         return;
-    if (!usersTable)
+    if (!users.table)
         return;
-    usersTable->setSortingEnabled(false);
-    usersTable->setRowCount(0);
-    for (const auto& user : agency.getUsers())
+    users.table->setSortingEnabled(false);
+    users.table->setRowCount(0);
+    for (const auto& user : agency.getData().users)
     {
-        const Specialist* specialist = user.getSpecialistId()
-            ? agency.getSpecialistManager().findSpecialistById(*user.getSpecialistId()) : nullptr;
-        const int row = usersTable->rowCount();
-        usersTable->insertRow(row);
-        usersTable->setItem(row, 0, makeCell(QString::number(user.getId()), user.getId()));
-        usersTable->setItem(row, 1, makeCell(QString::fromUtf8(user.getUsername().data(), static_cast<qsizetype>(user.getUsername().size()))));
-        usersTable->setItem(row, 2, makeCell(roleText(user.getRole())));
-        usersTable->setItem(row, 3, makeCell(specialist ? QString::fromUtf8(specialist->getName().data(), static_cast<qsizetype>(specialist->getName().size())) : QStringLiteral("—")));
+        const Specialist* specialist = user.getSpecialistId().has_value()
+            ? agency.getManagers().specialistManager.findSpecialistById(*user.getSpecialistId()) : nullptr;
+        const int row = users.table->rowCount();
+        users.table->insertRow(row);
+        users.table->setItem(row, 0, makeCell(QString::number(user.getId()), user.getId()));
+        users.table->setItem(row, 1, makeCell(QString::fromUtf8(user.getUsername().data(), static_cast<qsizetype>(user.getUsername().size()))));
+        users.table->setItem(row, 2, makeCell(roleText(user.getRole())));
+        users.table->setItem(row, 3, makeCell(specialist ? QString::fromUtf8(specialist->getName().data(), static_cast<qsizetype>(specialist->getName().size())) : QStringLiteral("—")));
         QString accountState = user.isActive() ? QStringLiteral("Активна") : QStringLiteral("Заблокирована");
         if (user.isActive() && user.getRole() == Role::Specialist && (!specialist || !specialist->isActive()))
             accountState = QStringLiteral("Профиль специалиста неактивен");
-        usersTable->setItem(row, 4, makeCell(accountState));
+        users.table->setItem(row, 4, makeCell(accountState));
     }
-    usersTable->setSortingEnabled(true);
+    users.table->setSortingEnabled(true);
 }
 
-void MainWindow::createDeadlineNotifications()
+void MainWindowManagementController::createDeadlineNotifications()
 {
     const QDate today = QDate::currentDate();
     const Date currentDate = fromQDate(today);
     bool hasNewNotifications = false;
 
-    auto hasNotification = [this, &today](int userId, NotificationType type, int taskId)
+    for (const auto& task : agency.getData().tasks)
     {
-        for (const auto& notification : agency.getNotificationManager().getNotifications())
-        {
-            if (notification.getRecipientUserId() == userId &&
-                notification.getType() == type && notification.getRelatedTaskId() == taskId &&
-                toQDateValue(notification.getCreatedDate()) == today)
-                return true;
-        }
-        return false;
-    };
-
-    auto addForManagers = [this, &hasNotification, &hasNewNotifications, &currentDate](NotificationType type,
-                                                                                       const std::string& message,
-                                                                                       int taskId)
-    {
-        for (const auto& user : agency.getUsers())
-        {
-            if (!user.isActive() || (user.getRole() != Role::Admin && user.getRole() != Role::Manager))
-                continue;
-            if (hasNotification(user.getId(), type, taskId))
-                continue;
-            agency.getNotificationManager().addNotification(user.getId(), type, message, currentDate, taskId);
-            hasNewNotifications = true;
-        }
-    };
-
-    for (const auto& task : agency.getTaskManager().getTasks())
-    {
-        if (!task.getAssignedSpecialistId() || task.getStatus() == TaskStatus::Completed ||
-            task.getStatus() == TaskStatus::Cancelled)
+        if (!task.getAssignedSpecialistId().has_value())
+            continue;
+        if (task.getStatus() == TaskStatus::Completed || task.getStatus() == TaskStatus::Cancelled)
             continue;
 
         NotificationType type{};
         std::string message;
-        const QDate dueDate = toQDateValue(task.getDueDate());
-        if (dueDate < today)
+        if (const QDate dueDate = toQDateValue(task.getDueDate()); dueDate < today)
         {
             type = NotificationType::TaskOverdue;
             message = "Срок выполнения задачи истёк";
@@ -789,176 +1066,124 @@ void MainWindow::createDeadlineNotifications()
             message = "До окончания срока выполнения задачи осталось два дня";
         }
         else
-            continue;
-
-        for (const auto& user : agency.getUsers())
         {
-            if (user.isActive() && user.getSpecialistId() == task.getAssignedSpecialistId() &&
-                !hasNotification(user.getId(), type, task.getId()))
-            {
-                agency.getNotificationManager().addNotification(user.getId(), type, message,
-                                                                 currentDate, task.getId());
-                hasNewNotifications = true;
-            }
+            continue;
         }
-        addForManagers(type, message, task.getId());
+
+        notifyAssignedSpecialist(agency, *task.getAssignedSpecialistId(), type,
+                                 message, currentDate, task.getId(), today, hasNewNotifications);
+        notifyManagersAboutDeadline(agency, type, message, currentDate,
+                                    task.getId(), today, hasNewNotifications);
     }
 
     if (hasNewNotifications)
-        persistData();
+        window.persistData();
 }
 
-void MainWindow::refreshCalendar()
+void MainWindowManagementController::refreshCalendar()
 {
-    if (!calendarTasksTable || !calendarWidget)
+    if (!calendar.tasksTable || !calendar.calendar)
         return;
 
-    const QDate selectedDate = calendarWidget->selectedDate();
+    const QDate selectedDate = calendar.calendar->selectedDate();
     const bool specialistView = currentSession.getRole() == Role::Specialist;
-    calendarTasksTable->setSortingEnabled(false);
-    calendarTasksTable->setRowCount(0);
+    calendar.tasksTable->setSortingEnabled(false);
+    calendar.tasksTable->setRowCount(0);
 
-    auto addEvent = [this](const QString& type, const QString& event, const QString& name,
-                           const QString& responsible, const QString& status)
-    {
-        const int row = calendarTasksTable->rowCount();
-        calendarTasksTable->insertRow(row);
-        calendarTasksTable->setItem(row, 0, makeCell(type));
-        calendarTasksTable->setItem(row, 1, makeCell(event));
-        calendarTasksTable->setItem(row, 2, makeCell(name));
-        calendarTasksTable->setItem(row, 3, makeCell(responsible));
-        calendarTasksTable->setItem(row, 4, makeCell(status));
-    };
-
-    for (const auto& task : agency.getTaskManager().getTasks())
-    {
-        if (toQDateValue(task.getDueDate()) != selectedDate)
-            continue;
-        if (specialistView && task.getAssignedSpecialistId() != currentSession.getSpecialistId())
-            continue;
-
-        const Project* project = agency.getProjectManager().findProjectById(task.getProjectId());
-        const Specialist* specialist = task.getAssignedSpecialistId()
-            ? agency.getSpecialistManager().findSpecialistById(*task.getAssignedSpecialistId()) : nullptr;
-        addEvent(QStringLiteral("Задача"), QStringLiteral("Срок выполнения"),
-            QString::fromUtf8(task.getTitle().data(), static_cast<qsizetype>(task.getTitle().size())),
-            specialist ? QString::fromUtf8(specialist->getName().data(), static_cast<qsizetype>(specialist->getName().size()))
-                       : QStringLiteral("Не назначен"), taskStatusText(task.getStatus()));
-    }
+    appendTaskCalendarEvents(agency, calendar.tasksTable, selectedDate,
+                             specialistView, currentSession.getSpecialistId());
 
     if (!specialistView)
     {
-        for (const auto& project : agency.getProjectManager().getProjects())
-        {
-            const QString name = QString::fromUtf8(project.getName().data(), static_cast<qsizetype>(project.getName().size()));
-            if (toQDateValue(project.getStartDate()) == selectedDate)
-                addEvent(QStringLiteral("Проект"), QStringLiteral("Начало проекта"), name,
-                         QStringLiteral("—"), projectStatusText(project.getStatus()));
-            if (toQDateValue(project.getPlannedEndDate()) == selectedDate)
-                addEvent(QStringLiteral("Проект"), QStringLiteral("Плановый срок завершения"), name,
-                         QStringLiteral("—"), projectStatusText(project.getStatus()));
-            if (project.getActualEndDate() && toQDateValue(*project.getActualEndDate()) == selectedDate)
-                addEvent(QStringLiteral("Проект"), QStringLiteral("Фактическое завершение"), name,
-                         QStringLiteral("—"), projectStatusText(project.getStatus()));
-        }
-
-        for (const auto& campaign : agency.getCampaignManager().getCampaigns())
-        {
-            const QString name = QString::fromUtf8(campaign.getName().data(), static_cast<qsizetype>(campaign.getName().size()));
-            if (toQDateValue(campaign.getStartDate()) == selectedDate)
-                addEvent(QStringLiteral("Кампания"), QStringLiteral("Начало кампании"), name,
-                         QStringLiteral("—"), campaignStatusText(campaign.getStatus()));
-            if (toQDateValue(campaign.getEndDate()) == selectedDate)
-                addEvent(QStringLiteral("Кампания"), QStringLiteral("Завершение кампании"), name,
-                         QStringLiteral("—"), campaignStatusText(campaign.getStatus()));
-        }
+        appendProjectCalendarEvents(agency, calendar.tasksTable, selectedDate);
+        appendCampaignCalendarEvents(agency, calendar.tasksTable, selectedDate);
     }
 
-    calendarTasksTable->setSortingEnabled(true);
+    calendar.tasksTable->setSortingEnabled(true);
 }
 
-void MainWindow::refreshFinance()
+void MainWindowManagementController::refreshFinance()
 {
-    if (!financeTable || !financeSummaryLabel || !currentSession.isValid() ||
+    if (!finance.table || !finance.summaryLabel || !currentSession.isValid() ||
         !AuthorizationManager::hasPermission(currentSession.getRole(), Permission::ViewAgencyReports))
         return;
 
     double allocatedTotal = 0.0;
     double spentTotal = 0.0;
-    for (const auto& campaign : agency.getCampaignManager().getCampaigns())
+    for (const auto& campaign : agency.getManagers().campaignManager.getCampaigns())
     {
         allocatedTotal += campaign.getBudget().getAllocatedAmount();
         spentTotal += campaign.getBudget().getSpentAmount();
     }
-    financeSummaryLabel->setText(QStringLiteral(
+    finance.summaryLabel->setText(QStringLiteral(
         "Выделенный бюджет: %1 BYN    Фактические расходы: %2 BYN    Остаток: %3 BYN")
         .arg(allocatedTotal, 0, 'f', 2)
         .arg(spentTotal, 0, 'f', 2)
         .arg(allocatedTotal - spentTotal, 0, 'f', 2));
 
-    financeTable->setSortingEnabled(false);
-    financeTable->setRowCount(0);
-    for (const auto& expense : agency.getCampaignExpenseManager().getExpenses())
+    finance.table->setSortingEnabled(false);
+    finance.table->setRowCount(0);
+    for (const auto& expense : agency.getManagers().campaignExpenseManager.getExpenses())
     {
-        const AdvertisingCampaign* campaign = agency.getCampaignManager().findCampaignById(expense.getCampaignId());
-        const User* author = agency.getUserManager().findUserById(expense.getCreatedByUserId());
-        const int row = financeTable->rowCount();
-        financeTable->insertRow(row);
-        financeTable->setItem(row, 0, makeCell(QString::number(expense.getId()), expense.getId()));
-        financeTable->setItem(row, 1, makeCell(toQDateValue(expense.getDate()).toString(QStringLiteral("dd.MM.yyyy"))));
-        financeTable->setItem(row, 2, makeCell(campaign ? QString::fromUtf8(campaign->getName().data(),
+        const AdvertisingCampaign* campaign = agency.getManagers().campaignManager.findCampaignById(expense.getCampaignId());
+        const User* author = agency.getManagers().userManager.findUserById(expense.getCreatedByUserId());
+        const int row = finance.table->rowCount();
+        finance.table->insertRow(row);
+        finance.table->setItem(row, 0, makeCell(QString::number(expense.getId()), expense.getId()));
+        finance.table->setItem(row, 1, makeCell(toQDateValue(expense.getDate()).toString(QStringLiteral("dd.MM.yyyy"))));
+        finance.table->setItem(row, 2, makeCell(campaign ? QString::fromUtf8(campaign->getName().data(),
             static_cast<qsizetype>(campaign->getName().size())) : QStringLiteral("Неизвестная кампания")));
-        financeTable->setItem(row, 3, makeCell(expenseCategoryText(expense.getCategory())));
-        financeTable->setItem(row, 4, makeCell(QString::fromUtf8(expense.getDescription().data(),
+        finance.table->setItem(row, 3, makeCell(expenseCategoryText(expense.getCategory())));
+        finance.table->setItem(row, 4, makeCell(QString::fromUtf8(expense.getDescription().data(),
             static_cast<qsizetype>(expense.getDescription().size()))));
-        financeTable->setItem(row, 5, makeCell(QString::number(expense.getAmount(), 'f', 2)));
-        financeTable->setItem(row, 6, makeCell(author ? QString::fromUtf8(author->getUsername().data(),
+        finance.table->setItem(row, 5, makeCell(QString::number(expense.getAmount(), 'f', 2)));
+        finance.table->setItem(row, 6, makeCell(author ? QString::fromUtf8(author->getUsername().data(),
             static_cast<qsizetype>(author->getUsername().size())) : QStringLiteral("Неизвестный пользователь")));
     }
-    financeTable->setSortingEnabled(true);
+    finance.table->setSortingEnabled(true);
 }
 
-void MainWindow::refreshNotifications()
+void MainWindowManagementController::refreshNotifications()
 {
-    if (!notificationsTable || !currentSession.isValid())
+    if (!notifications.table || !currentSession.isValid())
         return;
 
     createDeadlineNotifications();
-    notificationsTable->setSortingEnabled(false);
-    notificationsTable->setRowCount(0);
+    notifications.table->setSortingEnabled(false);
+    notifications.table->setRowCount(0);
     int unreadCount = 0;
-    for (const auto& notification : agency.getNotificationManager().getNotifications())
+    for (const auto& notification : agency.getManagers().notificationManager.getNotifications())
     {
         if (notification.getRecipientUserId() != currentSession.getUserId())
             continue;
         if (!notification.isRead())
             ++unreadCount;
 
-        const int row = notificationsTable->rowCount();
-        notificationsTable->insertRow(row);
-        notificationsTable->setItem(row, 0, makeCell(QString::number(notification.getId()), notification.getId()));
-        notificationsTable->setItem(row, 1, makeCell(toQDateValue(notification.getCreatedDate()).toString(QStringLiteral("dd.MM.yyyy"))));
-        notificationsTable->setItem(row, 2, makeCell(notificationTypeText(notification.getType())));
-        notificationsTable->setItem(row, 3, makeCell(QString::fromUtf8(notification.getMessage().data(),
+        const int row = notifications.table->rowCount();
+        notifications.table->insertRow(row);
+        notifications.table->setItem(row, 0, makeCell(QString::number(notification.getId()), notification.getId()));
+        notifications.table->setItem(row, 1, makeCell(toQDateValue(notification.getCreatedDate()).toString(QStringLiteral("dd.MM.yyyy"))));
+        notifications.table->setItem(row, 2, makeCell(notificationTypeText(notification.getType())));
+        notifications.table->setItem(row, 3, makeCell(QString::fromUtf8(notification.getMessage().data(),
             static_cast<qsizetype>(notification.getMessage().size()))));
-        notificationsTable->setItem(row, 4, makeCell(notification.isRead() ? QStringLiteral("Прочитано") : QStringLiteral("Новое")));
+        notifications.table->setItem(row, 4, makeCell(notification.isRead() ? QStringLiteral("Прочитано") : QStringLiteral("Новое")));
     }
-    notificationsTable->setSortingEnabled(true);
-    notificationsButton->setText(unreadCount > 0
+    notifications.table->setSortingEnabled(true);
+    notifications.navigationButton->setText(unreadCount > 0
         ? QStringLiteral("Уведомления (%1)").arg(unreadCount)
         : QStringLiteral("Уведомления"));
 }
 
-void MainWindow::refreshReports()
+void MainWindowManagementController::refreshReports()
 {
     if (!currentSession.isValid() || !AuthorizationManager::hasPermission(currentSession.getRole(), Permission::ViewAgencyReports))
         return;
-    if (!reportSummaryLabel || !workloadTable)
+    if (!reports.summaryLabel || !reports.workloadTable)
         return;
 
     const Date today = fromQDate(QDate::currentDate());
-    const AgencyReport report = agency.getReportService().buildAgencyReport(today);
-    reportSummaryLabel->setText(
+    const AgencyReport report = agency.getServices().reportService.buildAgencyReport(today);
+    reports.summaryLabel->setText(
         QStringLiteral("Клиенты: %1    Специалисты: %2    Кампании: %3 (активных: %4)\n"
                        "Проекты: %5 (активных: %6)    Задачи: %7 (активных: %8, выполненных: %9, просроченных: %10)\n"
                        "Выделенный бюджет: %11 BYN    Расходы: %12 BYN    Остаток: %13 BYN")
@@ -974,54 +1199,54 @@ void MainWindow::refreshReports()
     const QDate todayDate = QDate::currentDate();
     const QDate weekStart = todayDate.addDays(1 - todayDate.dayOfWeek());
     const QDate weekEnd = weekStart.addDays(6);
-    workloadTable->setSortingEnabled(false);
-    workloadTable->setRowCount(0);
-    for (const auto& specialist : agency.getSpecialistManager().getSpecialists())
+    reports.workloadTable->setSortingEnabled(false);
+    reports.workloadTable->setRowCount(0);
+    for (const auto& specialist : agency.getManagers().specialistManager.getSpecialists())
     {
         if (!specialist.isActive())
             continue;
-        const SpecialistWorkload workload = agency.getWorkloadService().calculateWorkload(
+        const SpecialistWorkload workload = agency.getServices().workloadService.calculateWorkload(
             specialist.getId(), fromQDate(weekStart), fromQDate(weekEnd), today);
-        const int row = workloadTable->rowCount();
-        workloadTable->insertRow(row);
-        workloadTable->setItem(row, 0, makeCell(QString::fromUtf8(specialist.getName().data(),
+        const int row = reports.workloadTable->rowCount();
+        reports.workloadTable->insertRow(row);
+        reports.workloadTable->setItem(row, 0, makeCell(QString::fromUtf8(specialist.getName().data(),
             static_cast<qsizetype>(specialist.getName().size()))));
-        workloadTable->setItem(row, 1, makeCell(QString::number(workload.activeTaskCount)));
-        workloadTable->setItem(row, 2, makeCell(QString::number(workload.completedTaskCount)));
-        workloadTable->setItem(row, 3, makeCell(QString::number(workload.overdueTaskCount)));
-        workloadTable->setItem(row, 4, makeCell(QString::number(workload.estimatedMinutes / 60.0, 'f', 1)));
-        workloadTable->setItem(row, 5, makeCell(QString::number(workload.recordedMinutes / 60.0, 'f', 1)));
-        workloadTable->setItem(row, 6, makeCell(QString::number(workload.utilizationPercent, 'f', 1)));
+        reports.workloadTable->setItem(row, 1, makeCell(QString::number(workload.activeTaskCount)));
+        reports.workloadTable->setItem(row, 2, makeCell(QString::number(workload.completedTaskCount)));
+        reports.workloadTable->setItem(row, 3, makeCell(QString::number(workload.overdueTaskCount)));
+        reports.workloadTable->setItem(row, 4, makeCell(QString::number(workload.estimatedMinutes / 60.0, 'f', 1)));
+        reports.workloadTable->setItem(row, 5, makeCell(QString::number(workload.recordedMinutes / 60.0, 'f', 1)));
+        reports.workloadTable->setItem(row, 6, makeCell(QString::number(workload.utilizationPercent, 'f', 1)));
     }
-    workloadTable->setSortingEnabled(true);
+    reports.workloadTable->setSortingEnabled(true);
 }
 
-void MainWindow::markSelectedNotificationRead()
+void MainWindowManagementController::markSelectedNotificationRead()
 {
-    const int notificationId = selectedId(notificationsTable);
+    const int notificationId = window.selectedId(notifications.table);
     if (notificationId <= 0)
         return;
-    const User* actor = agency.getUserManager().findUserById(currentSession.getUserId());
+    const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
     if (!actor)
-        throw std::runtime_error("Current user account was not found");
-    agency.getNotificationManager().markAsRead(notificationId, *actor);
+        throw AuthorizationException("Current user account was not found");
+    agency.getManagers().notificationManager.markAsRead(notificationId, *actor);
     agency.recordAudit(currentSession.getUserId(), "READ", "NOTIFICATION", notificationId,
                        "Notification marked as read");
-    persistData();
+    window.persistData();
     refreshNotifications();
 }
 
-void MainWindow::exportReport()
+void MainWindowManagementController::exportReport()
 {
     requireCurrentPermission(Permission::ViewAgencyReports);
     const QString fileName = QFileDialog::getSaveFileName(
-        this, QStringLiteral("Экспорт отчёта"), QStringLiteral("agency-report.csv"),
+        &window, QStringLiteral("Экспорт отчёта"), QStringLiteral("agency-report.csv"),
         QStringLiteral("CSV-файлы (*.csv)"));
     if (fileName.isEmpty())
         return;
 
     const Date today = fromQDate(QDate::currentDate());
-    const AgencyReport report = agency.getReportService().buildAgencyReport(today);
+    const AgencyReport report = agency.getServices().reportService.buildAgencyReport(today);
     std::vector<std::vector<std::string>> rows{
         {"Показатель", "Значение"},
         {"Клиенты", std::to_string(report.clientsCount)},
@@ -1038,18 +1263,21 @@ void MainWindow::exportReport()
         {"Фактические расходы", std::to_string(report.spentBudget)},
         {"Остаток бюджета", std::to_string(report.remainingBudget)}
     };
-    rows.push_back({});
-    rows.push_back({"Специалист", "Активные задачи", "Выполненные", "Просроченные", "Планируемое время, мин.", "Фактическое время, мин.", "Загрузка, %"});
+    rows.emplace_back();
+    rows.emplace_back(std::initializer_list<std::string>{
+        "Специалист", "Активные задачи", "Выполненные", "Просроченные",
+        "Планируемое время, мин.", "Фактическое время, мин.", "Загрузка, %"});
     const QDate todayDate = QDate::currentDate();
     const QDate weekStart = todayDate.addDays(1 - todayDate.dayOfWeek());
     const QDate weekEnd = weekStart.addDays(6);
-    for (const auto& specialist : agency.getSpecialistManager().getSpecialists())
+    for (const auto& specialist : agency.getManagers().specialistManager.getSpecialists())
     {
         if (!specialist.isActive())
             continue;
-        const auto workload = agency.getWorkloadService().calculateWorkload(
+        const auto workload = agency.getServices().workloadService.calculateWorkload(
             specialist.getId(), fromQDate(weekStart), fromQDate(weekEnd), today);
-        rows.push_back({std::string(specialist.getName()), std::to_string(workload.activeTaskCount),
+        rows.emplace_back(std::initializer_list<std::string>{
+            std::string(specialist.getName()), std::to_string(workload.activeTaskCount),
             std::to_string(workload.completedTaskCount), std::to_string(workload.overdueTaskCount),
             std::to_string(workload.estimatedMinutes), std::to_string(workload.recordedMinutes),
             std::to_string(workload.utilizationPercent)});
@@ -1057,33 +1285,33 @@ void MainWindow::exportReport()
 
     CsvExporter::write(pathFromQString(fileName), rows);
     agency.recordAudit(currentSession.getUserId(), "EXPORT", "REPORT", 0, "Agency report exported to CSV");
-    QMessageBox::information(this, QStringLiteral("Экспорт завершён"),
+    QMessageBox::information(&window, QStringLiteral("Экспорт завершён"),
                              QStringLiteral("Отчёт сохранён в выбранный файл."));
 }
 
-void MainWindow::addClientInteraction()
+void MainWindowManagementController::addClientInteraction()
 {
     requireCurrentPermission(Permission::ManageClients);
-    const int clientId = selectedId(ui->clientsTable);
-    const Client* client = agency.getClientManager().findClientById(clientId);
-    if (!client)
+    const int clientId = window.selectedId(ui->clientsTable);
+    const Client* client = agency.getManagers().clientManager.findClientById(clientId);
+    if (client == nullptr)
     {
-        QMessageBox::information(this, QStringLiteral("История контактов"),
+        QMessageBox::information(&window, QStringLiteral("История контактов"),
                                  QStringLiteral("Сначала выберите клиента в таблице."));
         return;
     }
 
-    QDialog dialog(this);
+    QDialog dialog(&window);
     dialog.setWindowTitle(QStringLiteral("История взаимодействия с клиентом"));
     dialog.setMinimumWidth(540);
-    auto* layout = new QVBoxLayout(&dialog);
+    auto* layout = std::make_unique<QVBoxLayout>(&dialog).release();
     auto* history = new QTextEdit(&dialog);
     history->setReadOnly(true);
     QString historyText;
-    const auto interactions = agency.getClientInteractionManager().findByClient(clientId);
+    const auto interactions = agency.getManagers().clientInteractionManager.findByClient(clientId);
     for (const ClientInteraction* interaction : interactions)
     {
-        const User* author = agency.getUserManager().findUserById(interaction->getUserId());
+        const User* author = agency.getManagers().userManager.findUserById(interaction->getUserId());
         historyText += QStringLiteral("%1 — %2\n%3\nАвтор: %4\n\n")
             .arg(toQDateValue(interaction->getDate()).toString(QStringLiteral("dd.MM.yyyy")))
             .arg(interactionTypeText(interaction->getType()))
@@ -1096,13 +1324,13 @@ void MainWindow::addClientInteraction()
     history->setPlainText(historyText.isEmpty() ? QStringLiteral("Записей пока нет.") : historyText);
     layout->addWidget(history);
 
-    auto* form = new QFormLayout;
+    auto* form = std::make_unique<QFormLayout>().release();
     auto* typeCombo = new QComboBox(&dialog);
-    typeCombo->addItem(QStringLiteral("Звонок"), static_cast<int>(InteractionType::PhoneCall));
-    typeCombo->addItem(QStringLiteral("Встреча"), static_cast<int>(InteractionType::Meeting));
-    typeCombo->addItem(QStringLiteral("Электронное письмо"), static_cast<int>(InteractionType::Email));
-    typeCombo->addItem(QStringLiteral("Переговоры"), static_cast<int>(InteractionType::Negotiation));
-    typeCombo->addItem(QStringLiteral("Примечание"), static_cast<int>(InteractionType::Note));
+    typeCombo->addItem(QStringLiteral("Звонок"), std::to_underlying(InteractionType::PhoneCall));
+    typeCombo->addItem(QStringLiteral("Встреча"), std::to_underlying(InteractionType::Meeting));
+    typeCombo->addItem(QStringLiteral("Электронное письмо"), std::to_underlying(InteractionType::Email));
+    typeCombo->addItem(QStringLiteral("Переговоры"), std::to_underlying(InteractionType::Negotiation));
+    typeCombo->addItem(QStringLiteral("Примечание"), std::to_underlying(InteractionType::Note));
     auto* description = new QTextEdit(&dialog);
     description->setMaximumHeight(70);
     auto* interactionDate = new QDateEdit(QDate::currentDate(), &dialog);
@@ -1111,7 +1339,7 @@ void MainWindow::addClientInteraction()
     auto* nextContactDate = new QDateEdit(QDate::currentDate().addDays(7), &dialog);
     nextContactDate->setCalendarPopup(true);
     nextContactDate->setEnabled(false);
-    connect(hasNextContact, &QCheckBox::toggled, nextContactDate, &QDateEdit::setEnabled);
+    QObject::connect(hasNextContact, &QCheckBox::toggled, nextContactDate, &QDateEdit::setEnabled);
     form->addRow(QStringLiteral("Тип взаимодействия:"), typeCombo);
     form->addRow(QStringLiteral("Дата:"), interactionDate);
     form->addRow(QStringLiteral("Описание:"), description);
@@ -1121,169 +1349,90 @@ void MainWindow::addClientInteraction()
 
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Close, &dialog);
     layout->addWidget(buttons);
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     if (dialog.exec() != QDialog::Accepted)
         return;
 
     const QString descriptionText = description->toPlainText().trimmed();
     if (descriptionText.isEmpty())
-        throw std::runtime_error("Interaction description cannot be empty");
-    const User* actor = agency.getUserManager().findUserById(currentSession.getUserId());
-    if (!actor)
-        throw std::runtime_error("Current user account was not found");
+        throw ValidationException("Interaction description cannot be empty");
+    const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
+    if (actor == nullptr)
+        throw AuthorizationException("Current user account was not found");
     const std::optional<Date> nextDate = hasNextContact->isChecked()
         ? std::optional<Date>(fromQDate(nextContactDate->date())) : std::nullopt;
-    const int interactionId = agency.getClientInteractionManager().addInteraction(
+    const int interactionId = agency.getManagers().clientInteractionManager.addInteraction(
         clientId, *actor, static_cast<InteractionType>(typeCombo->currentData().toInt()),
         fromQDate(interactionDate->date()), descriptionText.toUtf8().toStdString(), nextDate);
     agency.recordAudit(currentSession.getUserId(), "CREATE", "CLIENT_INTERACTION", interactionId,
                        descriptionText.toUtf8().toStdString());
-    persistData();
-    QMessageBox::information(this, QStringLiteral("История контактов"),
+    window.persistData();
+    QMessageBox::information(&window, QStringLiteral("История контактов"),
                              QStringLiteral("Запись о взаимодействии добавлена."));
 }
 
-void MainWindow::addTask()
+void MainWindowManagementController::addTask()
 {
     requireCurrentPermission(Permission::ManageTasks);
-    const auto& projects = agency.getProjectManager().getProjects();
-    if (projects.empty())
+    if (agency.getManagers().projectManager.getProjects().empty())
     {
-        QMessageBox::information(this, QStringLiteral("Создание задачи"),
+        QMessageBox::information(&window, QStringLiteral("Создание задачи"),
                                  QStringLiteral("Сначала необходимо создать проект."));
         return;
     }
 
-    QDialog dialog(this);
-    dialog.setWindowTitle(QStringLiteral("Новая задача"));
-    dialog.setMinimumWidth(470);
-    auto* form = new QFormLayout(&dialog);
-    auto* projectCombo = new QComboBox(&dialog);
-    for (const auto& project : projects)
-        projectCombo->addItem(QString::fromUtf8(project.getName().data(), static_cast<qsizetype>(project.getName().size())), project.getId());
-    auto* serviceCombo = new QComboBox(&dialog);
-    serviceCombo->addItem(QStringLiteral("Без привязки к услуге"), -1);
-    auto fillServices = [this, serviceCombo, projectCombo]
-    {
-        serviceCombo->clear();
-        serviceCombo->addItem(QStringLiteral("Без привязки к услуге"), -1);
-        const Project* project = agency.getProjectManager().findProjectById(projectCombo->currentData().toInt());
-        if (!project) return;
-        for (const auto& service : project->getServices())
-            serviceCombo->addItem(QString::fromUtf8(service->getName().data(), static_cast<qsizetype>(service->getName().size())), service->getId());
-    };
-    connect(projectCombo, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, [fillServices](int) { fillServices(); });
-    fillServices();
-
-    auto* titleEdit = new QLineEdit(&dialog);
-    auto* descriptionEdit = new QTextEdit(&dialog);
-    descriptionEdit->setMaximumHeight(90);
-    auto* priorityCombo = new QComboBox(&dialog);
-    priorityCombo->addItem(QStringLiteral("Низкий"), static_cast<int>(TaskPriority::Low));
-    priorityCombo->addItem(QStringLiteral("Обычный"), static_cast<int>(TaskPriority::Normal));
-    priorityCombo->addItem(QStringLiteral("Высокий"), static_cast<int>(TaskPriority::High));
-    priorityCombo->addItem(QStringLiteral("Срочный"), static_cast<int>(TaskPriority::Urgent));
-    auto* startDate = new QDateEdit(QDate::currentDate(), &dialog);
-    auto* dueDate = new QDateEdit(QDate::currentDate().addDays(7), &dialog);
-    startDate->setCalendarPopup(true);
-    dueDate->setCalendarPopup(true);
-    auto* estimate = new QSpinBox(&dialog);
-    estimate->setRange(15, 100000);
-    estimate->setSingleStep(30);
-    estimate->setValue(480);
-    auto* assigneeCombo = new QComboBox(&dialog);
-    assigneeCombo->addItem(QStringLiteral("Не назначен"), -1);
-    for (const auto& specialist : agency.getSpecialistManager().getSpecialists())
-    {
-        if (specialist.isActive() && hasActiveSpecialistAccount(agency, specialist.getId()))
-            assigneeCombo->addItem(QString::fromUtf8(specialist.getName().data(), static_cast<qsizetype>(specialist.getName().size())), specialist.getId());
-    }
-
-    form->addRow(QStringLiteral("Проект:"), projectCombo);
-    form->addRow(QStringLiteral("Услуга:"), serviceCombo);
-    form->addRow(QStringLiteral("Название:"), titleEdit);
-    form->addRow(QStringLiteral("Описание:"), descriptionEdit);
-    form->addRow(QStringLiteral("Приоритет:"), priorityCombo);
-    form->addRow(QStringLiteral("Дата начала:"), startDate);
-    form->addRow(QStringLiteral("Срок выполнения:"), dueDate);
-    form->addRow(QStringLiteral("Планируемое время (мин.):"), estimate);
-    form->addRow(QStringLiteral("Исполнитель:"), assigneeCombo);
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
-    form->addRow(buttons);
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-
-    if (dialog.exec() != QDialog::Accepted)
+    auto request = showNewTaskDialog(&window, agency, currentSession.getUserId());
+    if (!request.has_value())
         return;
 
-    const int projectId = projectCombo->currentData().toInt();
-    const int serviceValue = serviceCombo->currentData().toInt();
-    const std::optional<int> serviceId = serviceValue > 0 ? std::optional<int>(serviceValue) : std::nullopt;
-    const std::string titleValue = titleEdit->text().trimmed().toUtf8().toStdString();
-    const std::string descriptionValue = descriptionEdit->toPlainText().toUtf8().toStdString();
-    const auto priority = static_cast<TaskPriority>(priorityCombo->currentData().toInt());
-    const Date start = fromQDate(startDate->date());
-    const Date due = fromQDate(dueDate->date());
-    const int estimatedMinutes = estimate->value();
-    const int assigneeId = assigneeCombo->currentData().toInt();
     int taskId = 0;
-    if (!runSafely(QStringLiteral("Сохранение задачи"), [this, &taskId, projectId, serviceId, &titleValue,
-          &descriptionValue, priority, start, due, estimatedMinutes]
+    const Task::CreateData taskData = request->taskData;
+    if (!window.runSafely(QStringLiteral("Сохранение задачи"), [this, &taskId, &taskData]
     {
-        const User* actor = agency.getUserManager().findUserById(currentSession.getUserId());
-        if (!actor)
-            throw std::runtime_error("Current user account was not found");
-        taskId = agency.getTaskManager().addTask(projectId, serviceId, titleValue, descriptionValue,
-                                                 *actor, priority, start, due, estimatedMinutes);
-        agency.recordAudit(currentSession.getUserId(), "CREATE", "TASK", taskId, titleValue);
+        const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
+        if (actor == nullptr)
+            throw AuthorizationException("Current user account was not found");
+        taskId = agency.getManagers().taskManager.addTask(taskData, *actor);
+        agency.recordAudit(currentSession.getUserId(), "CREATE", "TASK", taskId, taskData.title);
     }))
         return;
 
-    if (assigneeId > 0)
+    const int assigneeId = request->assigneeId;
+    if (assigneeId > 0 && !window.runSafely(QStringLiteral("Назначение исполнителя"), [this, taskId, assigneeId]
     {
-        if (runSafely(QStringLiteral("Назначение исполнителя"), [this, taskId, assigneeId]
-        {
-            const User* actor = agency.getUserManager().findUserById(currentSession.getUserId());
-            if (!actor)
-                throw std::runtime_error("Current user account was not found");
-            agency.getTaskManager().assignSpecialist(taskId, assigneeId, *actor);
-            agency.recordAudit(currentSession.getUserId(), "ASSIGN", "TASK", taskId,
-                               std::format("specialistId={}", assigneeId));
-            for (const auto& user : agency.getUsers())
-            {
-                if (user.isActive() && user.getSpecialistId() == assigneeId)
-                {
-                    agency.getNotificationManager().addNotification(user.getId(), NotificationType::TaskAssigned,
-                        "Вам назначена новая задача", fromQDate(QDate::currentDate()), taskId);
-                    break;
-                }
-            }
-        }))
-            agency.logWarning("The task was created but its assignee could not be set");
-    }
-    persistData();
+        const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
+        if (actor == nullptr)
+            throw AuthorizationException("Current user account was not found");
+        agency.getManagers().taskManager.assignSpecialist(taskId, assigneeId, *actor);
+        agency.recordAudit(currentSession.getUserId(), "ASSIGN", "TASK", taskId,
+                           std::format("specialistId={}", assigneeId));
+        notifyAssignedTask(agency, assigneeId, taskId);
+    }))
+        agency.logWarning("The task was created but its assignee could not be set");
+
+    window.persistData();
     refreshTasks();
 }
 
-void MainWindow::editSelectedTask()
+void MainWindowManagementController::editSelectedTask()
 {
     requireCurrentPermission(Permission::ManageTasks);
-    const int taskId = selectedId(tasksTable);
-    const Task* existing = agency.getTaskManager().findTaskById(taskId);
+    const int taskId = window.selectedId(tasks.table);
+    const Task* existing = agency.getManagers().taskManager.findTaskById(taskId);
     if (!existing)
         return;
     if (existing->getStatus() == TaskStatus::Completed || existing->getStatus() == TaskStatus::Cancelled)
     {
-        QMessageBox::information(this, QStringLiteral("Изменение задачи"),
+        QMessageBox::information(&window, QStringLiteral("Изменение задачи"),
                                  QStringLiteral("Завершённую или отменённую задачу нельзя редактировать."));
         return;
     }
 
-    QDialog dialog(this);
+    QDialog dialog(&window);
     dialog.setWindowTitle(QStringLiteral("Изменение задачи"));
     dialog.setMinimumWidth(470);
-    auto* form = new QFormLayout(&dialog);
+    auto* form = std::make_unique<QFormLayout>(&dialog).release();
     auto* titleEdit = new QLineEdit(QString::fromUtf8(existing->getTitle().data(),
         static_cast<qsizetype>(existing->getTitle().size())), &dialog);
     auto* descriptionEdit = new QTextEdit(&dialog);
@@ -1291,11 +1440,11 @@ void MainWindow::editSelectedTask()
         static_cast<qsizetype>(existing->getDescription().size())));
     descriptionEdit->setMaximumHeight(90);
     auto* priorityCombo = new QComboBox(&dialog);
-    priorityCombo->addItem(QStringLiteral("Низкий"), static_cast<int>(TaskPriority::Low));
-    priorityCombo->addItem(QStringLiteral("Обычный"), static_cast<int>(TaskPriority::Normal));
-    priorityCombo->addItem(QStringLiteral("Высокий"), static_cast<int>(TaskPriority::High));
-    priorityCombo->addItem(QStringLiteral("Срочный"), static_cast<int>(TaskPriority::Urgent));
-    priorityCombo->setCurrentIndex(priorityCombo->findData(static_cast<int>(existing->getPriority())));
+    priorityCombo->addItem(QStringLiteral("Низкий"), std::to_underlying(TaskPriority::Low));
+    priorityCombo->addItem(QStringLiteral("Обычный"), std::to_underlying(TaskPriority::Normal));
+    priorityCombo->addItem(QStringLiteral("Высокий"), std::to_underlying(TaskPriority::High));
+    priorityCombo->addItem(QStringLiteral("Срочный"), std::to_underlying(TaskPriority::Urgent));
+    priorityCombo->setCurrentIndex(priorityCombo->findData(std::to_underlying(existing->getPriority())));
     auto* startDate = new QDateEdit(toQDateValue(existing->getStartDate()), &dialog);
     auto* dueDate = new QDateEdit(toQDateValue(existing->getDueDate()), &dialog);
     startDate->setCalendarPopup(true);
@@ -1313,29 +1462,28 @@ void MainWindow::editSelectedTask()
     form->addRow(QStringLiteral("Планируемое время (мин.):"), estimate);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
     form->addRow(buttons);
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
 
     if (dialog.exec() != QDialog::Accepted)
         return;
 
     const std::string title = titleEdit->text().trimmed().toUtf8().toStdString();
     const std::string description = descriptionEdit->toPlainText().toUtf8().toStdString();
-    const TaskPriority priority = static_cast<TaskPriority>(priorityCombo->currentData().toInt());
+    const auto priority = static_cast<TaskPriority>(priorityCombo->currentData().toInt());
     const Date start = fromQDate(startDate->date());
     const Date due = fromQDate(dueDate->date());
-    const int estimatedMinutes = estimate->value();
-
-    if (!runSafely(QStringLiteral("Сохранение изменений задачи"), [this, taskId, &title, &description,
-        priority, start, due, estimatedMinutes]
+    if (const int estimatedMinutes = estimate->value();
+        !window.runSafely(QStringLiteral("Сохранение изменений задачи"), [this, taskId, &title, &description,
+            priority, start, due, estimatedMinutes]
     {
-        const User* actor = agency.getUserManager().findUserById(currentSession.getUserId());
+        const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
         if (!actor)
-            throw std::runtime_error("Current user account was not found");
-        agency.getTaskManager().updateTask(taskId, title, description, priority, start, due,
-                                           estimatedMinutes, *actor);
+            throw AuthorizationException("Current user account was not found");
+        agency.getManagers().taskManager.updateTask(
+            taskId, Task::UpdateData{title, description, priority, start, due, estimatedMinutes}, *actor);
         agency.recordAudit(currentSession.getUserId(), "UPDATE", "TASK", taskId, title);
-        persistData();
+        window.persistData();
     }))
         return;
 
@@ -1344,21 +1492,21 @@ void MainWindow::editSelectedTask()
     refreshReports();
 }
 
-void MainWindow::showSelectedTaskDetails()
+void MainWindowManagementController::showSelectedTaskDetails()
 {
-    const int taskId = selectedId(tasksTable);
-    const Task* task = agency.getTaskManager().findTaskById(taskId);
+    const int taskId = window.selectedId(tasks.table);
+    const Task* task = agency.getManagers().taskManager.findTaskById(taskId);
     if (!task)
         return;
 
-    QDialog dialog(this);
+    QDialog dialog(&window);
     dialog.setWindowTitle(QStringLiteral("Информация о задаче №%1").arg(taskId));
     dialog.resize(620, 520);
-    auto* layout = new QVBoxLayout(&dialog);
+    auto* layout = std::make_unique<QVBoxLayout>(&dialog).release();
 
-    const Project* project = agency.getProjectManager().findProjectById(task->getProjectId());
-    const Specialist* specialist = task->getAssignedSpecialistId()
-        ? agency.getSpecialistManager().findSpecialistById(*task->getAssignedSpecialistId()) : nullptr;
+    const Project* project = agency.getManagers().projectManager.findProjectById(task->getProjectId());
+    const Specialist* specialist = task->getAssignedSpecialistId().has_value()
+        ? agency.getManagers().specialistManager.findSpecialistById(*task->getAssignedSpecialistId()) : nullptr;
 
     auto* details = new QLabel(&dialog);
     details->setWordWrap(true);
@@ -1375,29 +1523,29 @@ void MainWindow::showSelectedTaskDetails()
         .arg(toQDateValue(task->getStartDate()).toString(QStringLiteral("dd.MM.yyyy")))
         .arg(toQDateValue(task->getDueDate()).toString(QStringLiteral("dd.MM.yyyy")))
         .arg(static_cast<double>(task->getEstimatedMinutes()) / 60.0, 0, 'f', 1)
-        .arg(static_cast<double>(agency.getTimeEntryManager().getTaskRecordedMinutes(taskId)) / 60.0, 0, 'f', 1)
+        .arg(static_cast<double>(agency.getManagers().timeEntryManager.getTaskRecordedMinutes(taskId)) / 60.0, 0, 'f', 1)
         .arg(QString::fromUtf8(task->getDescription().data(), static_cast<qsizetype>(task->getDescription().size()))));
     layout->addWidget(details);
 
     auto* history = new QTextEdit(&dialog);
     history->setReadOnly(true);
     QString historyText;
-    for (const auto& comment : agency.getTaskCommentManager().getComments())
+    for (const auto& comment : agency.getManagers().taskCommentManager.getComments())
     {
         if (comment.getTaskId() != taskId)
             continue;
-        const User* author = agency.getUserManager().findUserById(comment.getAuthorUserId());
+        const User* author = agency.getManagers().userManager.findUserById(comment.getAuthorUserId());
         historyText += QStringLiteral("[%1] %2: %3\n")
             .arg(toQDateValue(comment.getCreatedDate()).toString(QStringLiteral("dd.MM.yyyy")))
             .arg(author ? QString::fromUtf8(author->getUsername().data(), static_cast<qsizetype>(author->getUsername().size()))
                         : QStringLiteral("Неизвестный пользователь"))
             .arg(QString::fromUtf8(comment.getText().data(), static_cast<qsizetype>(comment.getText().size())));
     }
-    for (const auto& entry : agency.getTimeEntryManager().getEntries())
+    for (const auto& entry : agency.getManagers().timeEntryManager.getEntries())
     {
         if (entry.getTaskId() != taskId)
             continue;
-        const Specialist* author = agency.getSpecialistManager().findSpecialistById(entry.getSpecialistId());
+        const Specialist* author = agency.getManagers().specialistManager.findSpecialistById(entry.getSpecialistId());
         historyText += QStringLiteral("[%1] Учёт времени: %2 ч. — %3 (%4)\n")
             .arg(toQDateValue(entry.getWorkDate()).toString(QStringLiteral("dd.MM.yyyy")))
             .arg(static_cast<double>(entry.getDurationMinutes()) / 60.0, 0, 'f', 1)
@@ -1410,20 +1558,20 @@ void MainWindow::showSelectedTaskDetails()
 
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
     layout->addWidget(buttons);
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     dialog.exec();
 }
 
-void MainWindow::assignSelectedTask()
+void MainWindowManagementController::assignSelectedTask()
 {
     requireCurrentPermission(Permission::ManageTasks);
-    const int taskId = selectedId(tasksTable);
+    const int taskId = window.selectedId(tasks.table);
     if (taskId <= 0)
         return;
     QStringList specialistNames;
     std::vector<int> specialistIds;
-    for (const auto& specialist : agency.getSpecialistManager().getSpecialists())
+    for (const auto& specialist : agency.getManagers().specialistManager.getSpecialists())
     {
         if (!specialist.isActive() || !hasActiveSpecialistAccount(agency, specialist.getId())) continue;
         specialistNames.append(QString::fromUtf8(specialist.getName().data(), static_cast<qsizetype>(specialist.getName().size())));
@@ -1431,160 +1579,136 @@ void MainWindow::assignSelectedTask()
     }
     if (specialistNames.isEmpty())
     {
-        QMessageBox::information(this, QStringLiteral("Назначение задачи"),
+        QMessageBox::information(&window, QStringLiteral("Назначение задачи"),
             QStringLiteral("Нет активных специалистов с действующими учётными записями. Сначала создайте учётную запись специалиста."));
         return;
     }
     bool accepted = false;
-    const QString selected = QInputDialog::getItem(this, QStringLiteral("Исполнитель"),
+    const QString selected = QInputDialog::getItem(&window, QStringLiteral("Исполнитель"),
         QStringLiteral("Выберите специалиста:"), specialistNames, 0, false, &accepted);
     if (!accepted) return;
     const int index = specialistNames.indexOf(selected);
     if (index < 0) return;
 
-    if (!runSafely(QStringLiteral("Назначение задачи"), [this, taskId, specialistId = specialistIds[static_cast<std::size_t>(index)]]
+    if (!window.runSafely(QStringLiteral("Назначение задачи"), [this, taskId, specialistId = specialistIds[static_cast<std::size_t>(index)]]
     {
-        const User* actor = agency.getUserManager().findUserById(currentSession.getUserId());
+        const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
         if (!actor)
-            throw std::runtime_error("Current user account was not found");
-        agency.getTaskManager().assignSpecialist(taskId, specialistId, *actor);
+            throw AuthorizationException("Current user account was not found");
+        agency.getManagers().taskManager.assignSpecialist(taskId, specialistId, *actor);
         agency.recordAudit(currentSession.getUserId(), "ASSIGN", "TASK", taskId,
                            std::format("specialistId={}", specialistId));
-        for (const auto& user : agency.getUsers())
-        {
-            if (user.isActive() && user.getSpecialistId() == specialistId)
-            {
-                agency.getNotificationManager().addNotification(user.getId(), NotificationType::TaskAssigned,
-                    "Вам назначена новая задача", fromQDate(QDate::currentDate()), taskId);
-                break;
-            }
-        }
-        persistData();
+        notifyAssignedTask(agency, specialistId, taskId);
+        window.persistData();
     }))
         return;
     refreshTasks();
 }
 
-void MainWindow::changeSelectedTaskStatus(TaskStatus status)
+void MainWindowManagementController::changeSelectedTaskStatus(TaskStatus status)
 {
-    const int taskId = selectedId(tasksTable);
+    const int taskId = window.selectedId(tasks.table);
     if (taskId <= 0)
         return;
-    const Task* task = agency.getTaskManager().findTaskById(taskId);
-    if (!task) return;
-    const TaskStatus previousStatus = task->getStatus();
-    if (!runSafely(QStringLiteral("Изменение состояния задачи"), [this, taskId, status, previousStatus]
+
+    const Task* task = agency.getManagers().taskManager.findTaskById(taskId);
+    if (task == nullptr)
+        return;
+
+    if (const TaskStatus previousStatus = task->getStatus();
+        !window.runSafely(QStringLiteral("Изменение состояния задачи"),
+        [this, taskId, status, previousStatus]
     {
-        const User* actor = agency.getUserManager().findUserById(currentSession.getUserId());
+        const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
         if (!actor)
-            throw std::runtime_error("Current user account was not found");
-        agency.getTaskManager().changeStatus(taskId, status, *actor);
+            throw AuthorizationException("Current user account was not found");
+
+        agency.getManagers().taskManager.changeStatus(taskId, status, *actor);
         agency.recordAudit(currentSession.getUserId(), "STATUS", "TASK", taskId,
-                           std::format("status={}", static_cast<int>(status)));
-        const Task* updated = agency.getTaskManager().findTaskById(taskId);
-        if (!updated) return;
-        if (updated->getAssignedSpecialistId())
-        {
-            for (const auto& user : agency.getUsers())
-            {
-                if (user.getSpecialistId() == updated->getAssignedSpecialistId() && user.isActive())
-                {
-                    const NotificationType notificationType =
-                        status == TaskStatus::InProgress && previousStatus == TaskStatus::OnReview
-                            ? NotificationType::TaskReturned : NotificationType::TaskUpdated;
-                    const std::string notificationMessage =
-                        status == TaskStatus::Completed ? "Результат задачи принят" :
-                        status == TaskStatus::InProgress && previousStatus == TaskStatus::OnReview
-                            ? "Задача возвращена на доработку" : "Статус вашей задачи изменён";
-                    agency.getNotificationManager().addNotification(user.getId(), notificationType,
-                        notificationMessage, fromQDate(QDate::currentDate()), taskId);
-                    break;
-                }
-            }
-        }
+                           std::format("status={}", std::to_underlying(status)));
+
+        const Task* updated = agency.getManagers().taskManager.findTaskById(taskId);
+        if (updated == nullptr)
+            return;
+
+        notifyTaskStatusChanged(agency, *updated, status, previousStatus);
         if (status == TaskStatus::OnReview)
-        {
-            for (const auto& user : agency.getUsers())
-            {
-                if (user.isActive() && (user.getRole() == Role::Admin || user.getRole() == Role::Manager))
-                    agency.getNotificationManager().addNotification(user.getId(), NotificationType::TaskSubmitted,
-                        "Задача передана на проверку", fromQDate(QDate::currentDate()), taskId);
-            }
-        }
-        persistData();
+            notifyManagersAboutReview(agency, taskId);
+        window.persistData();
     }))
         return;
+
     refreshTasks();
 }
 
-void MainWindow::addCommentToSelectedTask()
+void MainWindowManagementController::addCommentToSelectedTask()
 {
-    const int taskId = selectedId(tasksTable);
+    const int taskId = window.selectedId(tasks.table);
     if (taskId <= 0) return;
     bool accepted = false;
-    const QString text = QInputDialog::getMultiLineText(this, QStringLiteral("Комментарий"),
+    const QString text = QInputDialog::getMultiLineText(&window, QStringLiteral("Комментарий"),
         QStringLiteral("Введите комментарий к задаче:"), {}, &accepted);
     if (!accepted || text.trimmed().isEmpty()) return;
-    if (!runSafely(QStringLiteral("Добавление комментария"), [this, taskId, text]
+    if (!window.runSafely(QStringLiteral("Добавление комментария"), [this, taskId, text]
     {
-        const User* author = agency.getUserManager().findUserById(currentSession.getUserId());
+        const User* author = agency.getManagers().userManager.findUserById(currentSession.getUserId());
         if (!author)
-            throw std::runtime_error("Current user account was not found");
-        agency.getTaskCommentManager().addComment(taskId, *author, fromQDate(QDate::currentDate()),
+            throw AuthorizationException("Current user account was not found");
+        agency.getManagers().taskCommentManager.addComment(taskId, *author, fromQDate(QDate::currentDate()),
                                                   text.toUtf8().toStdString());
         agency.recordAudit(currentSession.getUserId(), "COMMENT", "TASK", taskId, "Task comment added");
-        persistData();
+        window.persistData();
     }))
         return;
 }
 
-void MainWindow::recordTimeForSelectedTask()
+void MainWindowManagementController::recordTimeForSelectedTask()
 {
-    const int taskId = selectedId(tasksTable);
+    const int taskId = window.selectedId(tasks.table);
     if (taskId <= 0) return;
     bool accepted = false;
-    const int minutes = QInputDialog::getInt(this, QStringLiteral("Учёт времени"),
+    const int minutes = QInputDialog::getInt(&window, QStringLiteral("Учёт времени"),
         QStringLiteral("Сколько минут было затрачено?"), 60, 1, 1440, 15, &accepted);
     if (!accepted) return;
-    const QString description = QInputDialog::getText(this, QStringLiteral("Учёт времени"),
+    const QString description = QInputDialog::getText(&window, QStringLiteral("Учёт времени"),
         QStringLiteral("Кратко опишите выполненную работу:"), QLineEdit::Normal, {}, &accepted);
     if (!accepted) return;
-    if (!runSafely(QStringLiteral("Запись рабочего времени"), [this, taskId, minutes, description]
+    if (!window.runSafely(QStringLiteral("Запись рабочего времени"), [this, taskId, minutes, description]
     {
-        const User* actor = agency.getUserManager().findUserById(currentSession.getUserId());
+        const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
         if (!actor)
-            throw std::runtime_error("Current user account was not found");
-        agency.getTimeEntryManager().addEntry(taskId, *actor, fromQDate(QDate::currentDate()),
+            throw AuthorizationException("Current user account was not found");
+        agency.getManagers().timeEntryManager.addEntry(taskId, *actor, fromQDate(QDate::currentDate()),
                                               minutes, description.toUtf8().toStdString());
         agency.recordAudit(currentSession.getUserId(), "TIME", "TASK", taskId,
                            std::format("minutes={}", minutes));
-        persistData();
+        window.persistData();
     }))
         return;
 }
 
-void MainWindow::addUser()
+void MainWindowManagementController::addUser()
 {
-    QDialog dialog(this);
+    QDialog dialog(&window);
     dialog.setWindowTitle(QStringLiteral("Новая учётная запись"));
     dialog.setMinimumWidth(420);
-    auto* form = new QFormLayout(&dialog);
+    auto* form = std::make_unique<QFormLayout>(&dialog).release();
     auto* usernameEdit = new QLineEdit(&dialog);
     auto* passwordEdit = new QLineEdit(&dialog);
     passwordEdit->setEchoMode(QLineEdit::Password);
     auto* roleCombo = new QComboBox(&dialog);
-    roleCombo->addItem(QStringLiteral("Администратор"), static_cast<int>(Role::Admin));
-    roleCombo->addItem(QStringLiteral("Менеджер"), static_cast<int>(Role::Manager));
-    roleCombo->addItem(QStringLiteral("Специалист"), static_cast<int>(Role::Specialist));
+    roleCombo->addItem(QStringLiteral("Администратор"), std::to_underlying(Role::Admin));
+    roleCombo->addItem(QStringLiteral("Менеджер"), std::to_underlying(Role::Manager));
+    roleCombo->addItem(QStringLiteral("Специалист"), std::to_underlying(Role::Specialist));
     auto* specialistCombo = new QComboBox(&dialog);
     specialistCombo->addItem(QStringLiteral("Выберите специалиста"), -1);
-    for (const auto& specialist : agency.getSpecialistManager().getSpecialists())
+    for (const auto& specialist : agency.getManagers().specialistManager.getSpecialists())
         if (specialist.isActive())
             specialistCombo->addItem(QString::fromUtf8(specialist.getName().data(), static_cast<qsizetype>(specialist.getName().size())), specialist.getId());
     specialistCombo->setEnabled(false);
-    connect(roleCombo, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, [roleCombo, specialistCombo](int)
+    QObject::connect(roleCombo, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, [roleCombo, specialistCombo](int)
     {
-        specialistCombo->setEnabled(roleCombo->currentData().toInt() == static_cast<int>(Role::Specialist));
+        specialistCombo->setEnabled(roleCombo->currentData().toInt() == std::to_underlying(Role::Specialist));
     });
     form->addRow(QStringLiteral("Логин:"), usernameEdit);
     form->addRow(QStringLiteral("Пароль:"), passwordEdit);
@@ -1592,8 +1716,8 @@ void MainWindow::addUser()
     form->addRow(QStringLiteral("Профиль специалиста:"), specialistCombo);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
     form->addRow(buttons);
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     if (dialog.exec() != QDialog::Accepted) return;
 
     const auto role = static_cast<Role>(roleCombo->currentData().toInt());
@@ -1602,111 +1726,111 @@ void MainWindow::addUser()
         ? std::optional<int>(specialistValue) : std::nullopt;
     const std::string username = usernameEdit->text().trimmed().toUtf8().toStdString();
     const std::string password = passwordEdit->text().toUtf8().toStdString();
-    int userId = 0;
-    if (!runSafely(QStringLiteral("Создание пользователя"), [this, &userId, &username, &password, role, specialistId]
+    if (int userId = 0;
+        !window.runSafely(QStringLiteral("Создание пользователя"), [this, &userId, &username, &password, role, specialistId]
     {
-        const User* actor = agency.getUserManager().findUserById(currentSession.getUserId());
+        const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
         if (!actor)
-            throw std::runtime_error("Current user account was not found");
-        userId = agency.getUserManager().createUser(username, password, role, *actor, specialistId);
+            throw AuthorizationException("Current user account was not found");
+        userId = agency.getManagers().userManager.createUser(username, password, role, *actor, specialistId);
         agency.recordAudit(currentSession.getUserId(), "CREATE", "USER", userId,
                            std::format("role={}", roleToString(role)));
-        persistData();
+        window.persistData();
     }))
         return;
     refreshUsers();
 }
 
-void MainWindow::toggleSelectedUser()
+void MainWindowManagementController::toggleSelectedUser()
 {
-    const int userId = selectedId(usersTable);
+    const int userId = window.selectedId(users.table);
     if (userId <= 0) return;
-    const User* user = agency.getUserManager().findUserById(userId);
+    const User* user = agency.getManagers().userManager.findUserById(userId);
     if (!user) return;
-    const bool newActive = !user->isActive();
-    if (!runSafely(QStringLiteral("Изменение состояния пользователя"), [this, userId, newActive]
+    if (const bool newActive = !user->isActive();
+        !window.runSafely(QStringLiteral("Изменение состояния пользователя"), [this, userId, newActive]
     {
-        const User* actor = agency.getUserManager().findUserById(currentSession.getUserId());
+        const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
         if (!actor)
-            throw std::runtime_error("Current user account was not found");
-        agency.getUserManager().setActive(userId, newActive, *actor);
+            throw AuthorizationException("Current user account was not found");
+        agency.getManagers().userManager.setActive(userId, newActive, *actor);
         agency.recordAudit(currentSession.getUserId(), newActive ? "UNBLOCK" : "BLOCK", "USER", userId, {});
-        persistData();
+        window.persistData();
     }))
         return;
     refreshUsers();
 }
 
-void MainWindow::changeSelectedUserRole()
+void MainWindowManagementController::changeSelectedUserRole()
 {
-    const int userId = selectedId(usersTable);
-    const User* existing = agency.getUserManager().findUserById(userId);
+    const int userId = window.selectedId(users.table);
+    const User* existing = agency.getManagers().userManager.findUserById(userId);
     if (!existing)
         return;
     if (userId == currentSession.getUserId())
     {
-        QMessageBox::information(this, QStringLiteral("Изменение роли"),
+        QMessageBox::information(&window, QStringLiteral("Изменение роли"),
                                  QStringLiteral("Нельзя изменить роль текущей учётной записи."));
         return;
     }
 
-    QDialog dialog(this);
+    QDialog dialog(&window);
     dialog.setWindowTitle(QStringLiteral("Изменение роли пользователя"));
-    auto* form = new QFormLayout(&dialog);
+    auto* form = std::make_unique<QFormLayout>(&dialog).release();
     auto* roleCombo = new QComboBox(&dialog);
-    roleCombo->addItem(QStringLiteral("Администратор"), static_cast<int>(Role::Admin));
-    roleCombo->addItem(QStringLiteral("Менеджер"), static_cast<int>(Role::Manager));
-    roleCombo->addItem(QStringLiteral("Специалист"), static_cast<int>(Role::Specialist));
-    roleCombo->setCurrentIndex(roleCombo->findData(static_cast<int>(existing->getRole())));
+    roleCombo->addItem(QStringLiteral("Администратор"), std::to_underlying(Role::Admin));
+    roleCombo->addItem(QStringLiteral("Менеджер"), std::to_underlying(Role::Manager));
+    roleCombo->addItem(QStringLiteral("Специалист"), std::to_underlying(Role::Specialist));
+    roleCombo->setCurrentIndex(roleCombo->findData(std::to_underlying(existing->getRole())));
     auto* specialistCombo = new QComboBox(&dialog);
     specialistCombo->addItem(QStringLiteral("Выберите специалиста"), -1);
-    for (const auto& specialist : agency.getSpecialistManager().getSpecialists())
+    for (const auto& specialist : agency.getManagers().specialistManager.getSpecialists())
     {
         if (specialist.isActive())
             specialistCombo->addItem(QString::fromUtf8(specialist.getName().data(),
                 static_cast<qsizetype>(specialist.getName().size())), specialist.getId());
     }
-    if (existing->getSpecialistId())
+    if (existing->getSpecialistId().has_value())
         specialistCombo->setCurrentIndex(specialistCombo->findData(*existing->getSpecialistId()));
     specialistCombo->setEnabled(existing->getRole() == Role::Specialist);
-    connect(roleCombo, qOverload<int>(&QComboBox::currentIndexChanged), &dialog,
+    QObject::connect(roleCombo, qOverload<int>(&QComboBox::currentIndexChanged), &dialog,
             [roleCombo, specialistCombo](int)
     {
-        specialistCombo->setEnabled(roleCombo->currentData().toInt() == static_cast<int>(Role::Specialist));
+        specialistCombo->setEnabled(roleCombo->currentData().toInt() == std::to_underlying(Role::Specialist));
     });
     form->addRow(QStringLiteral("Новая роль:"), roleCombo);
     form->addRow(QStringLiteral("Профиль специалиста:"), specialistCombo);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
     form->addRow(buttons);
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     if (dialog.exec() != QDialog::Accepted)
         return;
 
-    const Role role = static_cast<Role>(roleCombo->currentData().toInt());
+    const auto role = static_cast<Role>(roleCombo->currentData().toInt());
     const int specialistValue = specialistCombo->currentData().toInt();
     const std::optional<int> specialistId = role == Role::Specialist && specialistValue > 0
         ? std::optional<int>(specialistValue) : std::nullopt;
-    const User* actor = agency.getUserManager().findUserById(currentSession.getUserId());
+    const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
     if (!actor)
-        throw std::runtime_error("Current user account was not found");
-    agency.getUserManager().setRole(userId, role, *actor, specialistId);
+        throw AuthorizationException("Current user account was not found");
+    agency.getManagers().userManager.setRole(userId, role, *actor, specialistId);
     agency.recordAudit(currentSession.getUserId(), "ROLE", "USER", userId, roleToString(role));
-    persistData();
+    window.persistData();
     refreshUsers();
 }
 
-void MainWindow::viewAuditLog()
+void MainWindowManagementController::viewAuditLog()
 {
-    const User* actor = agency.getUserManager().findUserById(currentSession.getUserId());
+    const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
     if (!actor)
-        throw std::runtime_error("Current user account was not found");
+        throw AuthorizationException("Current user account was not found");
     AuthorizationManager::requirePermission(*actor, Permission::ViewAuditLog);
 
-    QDialog dialog(this);
+    QDialog dialog(&window);
     dialog.setWindowTitle(QStringLiteral("Журнал действий пользователей"));
     dialog.resize(760, 520);
-    auto* layout = new QVBoxLayout(&dialog);
+    auto* layout = std::make_unique<QVBoxLayout>(&dialog).release();
     auto* entries = new QTextEdit(&dialog);
     entries->setReadOnly(true);
     const auto lines = agency.getAuditManager().readRecentEntries(200);
@@ -1717,16 +1841,16 @@ void MainWindow::viewAuditLog()
     layout->addWidget(entries);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
     layout->addWidget(buttons);
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     dialog.exec();
 }
 
-void MainWindow::changeOwnPassword()
+void MainWindowManagementController::changeOwnPassword()
 {
-    QDialog dialog(this);
+    QDialog dialog(&window);
     dialog.setWindowTitle(QStringLiteral("Смена пароля"));
     dialog.setMinimumWidth(390);
-    auto* form = new QFormLayout(&dialog);
+    auto* form = std::make_unique<QFormLayout>(&dialog).release();
     auto* oldPassword = new QLineEdit(&dialog);
     auto* newPassword = new QLineEdit(&dialog);
     auto* confirmPassword = new QLineEdit(&dialog);
@@ -1738,74 +1862,74 @@ void MainWindow::changeOwnPassword()
     form->addRow(QStringLiteral("Повторите пароль:"), confirmPassword);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
     form->addRow(buttons);
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     if (dialog.exec() != QDialog::Accepted)
         return;
 
     if (newPassword->text() != confirmPassword->text())
-        throw std::runtime_error("The new passwords do not match");
+        throw ValidationException("The new passwords do not match");
 
     const std::string currentPassword = oldPassword->text().toUtf8().toStdString();
-    const UserSession verifiedSession = agency.getAuthManager().authenticate(currentSession.getUsername(), currentPassword);
-    if (!verifiedSession.isValid() || verifiedSession.getUserId() != currentSession.getUserId())
-        throw std::runtime_error("The current password is incorrect");
+    if (const UserSession verifiedSession = agency.getAuthManager().authenticate(currentSession.getUsername(), currentPassword);
+        !verifiedSession.isValid() || verifiedSession.getUserId() != currentSession.getUserId())
+        throw AuthenticationException("The current password is incorrect");
 
-    const User* actor = agency.getUserManager().findUserById(currentSession.getUserId());
+    const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
     if (!actor)
-        throw std::runtime_error("Current user account was not found");
-    agency.getUserManager().changePassword(currentSession.getUserId(),
+        throw AuthorizationException("Current user account was not found");
+    agency.getManagers().userManager.changePassword(currentSession.getUserId(),
         newPassword->text().toUtf8().toStdString(), *actor);
     agency.recordAudit(currentSession.getUserId(), "PASSWORD", "USER", currentSession.getUserId(),
                        "User changed their own password");
-    persistData();
-    QMessageBox::information(this, QStringLiteral("Смена пароля"),
+    window.persistData();
+    QMessageBox::information(&window, QStringLiteral("Смена пароля"),
                              QStringLiteral("Пароль успешно изменён."));
 }
 
-void MainWindow::logout()
+void MainWindowManagementController::logout()
 {
-    const auto answer = QMessageBox::question(this, QStringLiteral("Выход из системы"),
-        QStringLiteral("Завершить текущий сеанс?"), QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-    if (answer != QMessageBox::Yes)
+    if (const auto answer = QMessageBox::question(&window, QStringLiteral("Выход из системы"),
+            QStringLiteral("Завершить текущий сеанс?"), QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+        answer != QMessageBox::Yes)
         return;
 
-    if (!saveData())
+    if (!window.saveData())
         return;
     agency.recordAudit(currentSession.getUserId(), "LOGOUT", "USER", currentSession.getUserId(),
                        "User session ended");
-    if (!runSafely(QStringLiteral("Сохранение журнала выхода"), [this] { persistData(); }))
+    if (!window.runSafely(QStringLiteral("Сохранение журнала выхода"), [this] { window.persistData(); }))
         return;
     currentSession.clear();
     if (!initializeUsersAndAuthenticate())
     {
-        close();
+        window.close();
         return;
     }
 
-    setDataActionsEnabled(dataLoaded);
+    window.setDataActionsEnabled(dataLoaded);
     configureRoleAccess();
-    refreshAll();
+    window.refreshAll();
 }
 
-void MainWindow::resetSelectedUserPassword()
+void MainWindowManagementController::resetSelectedUserPassword()
 {
-    const int userId = selectedId(usersTable);
-    if (userId <= 0 || !agency.getUserManager().findUserById(userId))
+    const int userId = window.selectedId(users.table);
+    if (userId <= 0 || !agency.getManagers().userManager.findUserById(userId))
         return;
 
     bool accepted = false;
-    const QString password = QInputDialog::getText(this, QStringLiteral("Сброс пароля"),
+    const QString password = QInputDialog::getText(&window, QStringLiteral("Сброс пароля"),
         QStringLiteral("Введите новый пароль (не менее 10 символов):"), QLineEdit::Password, {}, &accepted);
     if (!accepted)
         return;
 
-    const User* actor = agency.getUserManager().findUserById(currentSession.getUserId());
+    const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
     if (!actor)
-        throw std::runtime_error("Current user account was not found");
-    agency.getUserManager().changePassword(userId, password.toUtf8().toStdString(), *actor);
+        throw AuthorizationException("Current user account was not found");
+    agency.getManagers().userManager.changePassword(userId, password.toUtf8().toStdString(), *actor);
     agency.recordAudit(currentSession.getUserId(), "PASSWORD", "USER", userId, "Administrator reset the password");
-    persistData();
-    QMessageBox::information(this, QStringLiteral("Сброс пароля"),
+    window.persistData();
+    QMessageBox::information(&window, QStringLiteral("Сброс пароля"),
                              QStringLiteral("Пароль пользователя успешно изменён."));
 }

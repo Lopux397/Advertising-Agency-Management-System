@@ -8,6 +8,7 @@ bool AuthorizationManager::hasPermission(const User& user, Permission permission
 
 bool AuthorizationManager::hasPermission(Role role, Permission permission) noexcept
 {
+    using enum Permission;
     if (role == Role::Admin)
         return true;
 
@@ -15,26 +16,26 @@ bool AuthorizationManager::hasPermission(Role role, Permission permission) noexc
     {
         switch (permission)
         {
-        case Permission::ManageClients:
-        case Permission::ManageSpecialists:
-        case Permission::ManageCampaigns:
-        case Permission::ManageBudgets:
-        case Permission::ManageProjects:
-        case Permission::ManageTasks:
-        case Permission::ViewAgencyReports:
-        case Permission::ViewOwnWorkload:
+        case ManageClients:
+        case ManageSpecialists:
+        case ManageCampaigns:
+        case ManageBudgets:
+        case ManageProjects:
+        case ManageTasks:
+        case ViewAgencyReports:
+        case ViewOwnWorkload:
             return true;
-        case Permission::ManageUsers:
-        case Permission::UpdateAssignedTasks:
-        case Permission::ViewAuditLog:
+        case ManageUsers:
+        case UpdateAssignedTasks:
+        case ViewAuditLog:
             return false;
         }
     }
 
     if (role == Role::Specialist)
     {
-        return permission == Permission::UpdateAssignedTasks ||
-               permission == Permission::ViewOwnWorkload;
+        return permission == UpdateAssignedTasks ||
+               permission == ViewOwnWorkload;
     }
 
     return false;

@@ -11,9 +11,9 @@ void MainWindow::refreshProjects(const QString& filter)
     TableRefreshGuard tableUpdate(table);
     table->setRowCount(0);
     const QString needle = filter.trimmed();
-    for (const auto& project : agency.getProjectManager().getProjects())
+    for (const auto& project : agency.getManagers().projectManager.getProjects())
     {
-        const auto* campaign = agency.getCampaignManager().findCampaignById(project.getCampaignId());
+        const auto* campaign = agency.getManagers().campaignManager.findCampaignById(project.getCampaignId());
         const QString name = fromUtf8(project.getName());
         const QString description = fromUtf8(project.getDescription());
         const QString campaignName = campaign ? fromUtf8(campaign->getName()) : QStringLiteral("—");
@@ -43,7 +43,7 @@ void MainWindow::removeSelectedProject()
         return;
     runSafely(QStringLiteral("Удаление проекта"), [this, id]
     {
-        agency.getProjectManager().removeProject(id);
+        agency.getManagers().projectManager.removeProject(id);
         agency.recordAudit(currentSession.getUserId(), "DELETE", "PROJECT", id, "Project removed");
         saveData();
         refreshAll();

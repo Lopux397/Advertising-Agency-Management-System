@@ -7,15 +7,16 @@
 
 bool isValidTaskStatus(TaskStatus status) noexcept
 {
+    using enum TaskStatus;
     switch (status)
     {
-    case TaskStatus::New:
-    case TaskStatus::Assigned:
-    case TaskStatus::InProgress:
-    case TaskStatus::OnReview:
-    case TaskStatus::Completed:
-    case TaskStatus::Blocked:
-    case TaskStatus::Cancelled:
+    case New:
+    case Assigned:
+    case InProgress:
+    case OnReview:
+    case Completed:
+    case Blocked:
+    case Cancelled:
         return true;
     }
     return false;
@@ -23,12 +24,13 @@ bool isValidTaskStatus(TaskStatus status) noexcept
 
 bool isValidTaskPriority(TaskPriority priority) noexcept
 {
+    using enum TaskPriority;
     switch (priority)
     {
-    case TaskPriority::Low:
-    case TaskPriority::Normal:
-    case TaskPriority::High:
-    case TaskPriority::Urgent:
+    case Low:
+    case Normal:
+    case High:
+    case Urgent:
         return true;
     }
     return false;
@@ -36,35 +38,31 @@ bool isValidTaskPriority(TaskPriority priority) noexcept
 
 namespace
 {
-void validateTaskData(int projectId, const std::optional<int>& serviceId,
-                      std::string_view title, int createdByUserId,
-                      TaskStatus status, TaskPriority priority,
-                      const Date& startDate, const Date& dueDate, int estimatedMinutes)
+void validateTaskData(const Task::CreateData& data, TaskStatus status)
 {
-    if (projectId <= 0 || (serviceId && *serviceId <= 0) || createdByUserId <= 0)
+    if (data.projectId <= 0 ||
+        (data.serviceId.has_value() && *data.serviceId <= 0) ||
+        data.createdByUserId <= 0)
         throw ValidationException("Invalid task relationship ID");
-    if (ValidationUtils::isBlank(title))
+    if (ValidationUtils::isBlank(data.title))
         throw ValidationException("Task title cannot be empty");
-    if (!isValidTaskStatus(status) || !isValidTaskPriority(priority))
+    if (!isValidTaskStatus(status) || !isValidTaskPriority(data.priority))
         throw ValidationException("Invalid task status or priority");
-    if (dueDate < startDate)
+    if (data.dueDate < data.startDate)
         throw ValidationException("Task due date cannot be earlier than start date");
-    if (estimatedMinutes <= 0)
+    if (data.estimatedMinutes <= 0)
         throw ValidationException("Estimated task duration must be positive");
 }
 }
 
-Task::Task(int projectIdTemp, std::optional<int> serviceIdTemp,
-           std::string_view titleTemp, std::string_view descriptionTemp,
-           int createdByUserIdTemp, TaskPriority priorityTemp,
-           const Date& startDateTemp, const Date& dueDateTemp, int estimatedMinutesTemp)
-    : id(nextId++), projectId(projectIdTemp), serviceId(serviceIdTemp), title(titleTemp),
-      description(descriptionTemp), createdByUserId(createdByUserIdTemp),
-      priority(priorityTemp), startDate(startDateTemp), dueDate(dueDateTemp),
-      estimatedMinutes(estimatedMinutesTemp)
+Task::Task(CreateData data)
+    : id(nextId++), projectId(data.projectId), serviceId(data.serviceId),
+      title(data.title), description(data.description),
+      createdByUserId(data.createdByUserId), priority(data.priority),
+      startDate(data.startDate), dueDate(data.dueDate),
+      estimatedMinutes(data.estimatedMinutes)
 {
-    validateTaskData(projectId, serviceId, title, createdByUserId, status, priority,
-                     startDate, dueDate, estimatedMinutes);
+    validateTaskData(data, status);
 }
 
 Task::Task(RestoreData data)
@@ -74,13 +72,14 @@ Task::Task(RestoreData data)
       status(data.status), priority(data.priority), startDate(data.startDate),
       dueDate(data.dueDate), estimatedMinutes(data.estimatedMinutes)
 {
-    if (id <= 0 || (assignedSpecialistId && *assignedSpecialistId <= 0))
+    using enum TaskStatus;
+    if (id <= 0 || (assignedSpecialistId.has_value() && *assignedSpecialistId <= 0))
         throw ValidationException("Invalid task ID or assigned specialist ID");
-    validateTaskData(projectId, serviceId, title, createdByUserId, status, priority,
-                     startDate, dueDate, estimatedMinutes);
-    if ((status == TaskStatus::New) && assignedSpecialistId)
+    validateTaskData({projectId, serviceId, title, description, createdByUserId,
+                      priority, startDate, dueDate, estimatedMinutes}, status);
+    if ((status == New) && assignedSpecialistId.has_value())
         throw ValidationException("A new task cannot already have an assigned specialist");
-    if (status != TaskStatus::New && status != TaskStatus::Cancelled && !assignedSpecialistId)
+    if (status != New && status != Cancelled && !assignedSpecialistId.has_value())
         throw ValidationException("An active task must have an assigned specialist");
     if (id >= nextId)
         nextId = id + 1;
@@ -127,24 +126,26 @@ void Task::setEstimatedMinutes(int estimatedMinutesTemp)
 }
 void Task::assignSpecialist(std::optional<int> specialistId)
 {
-    if (specialistId && *specialistId <= 0)
+    using enum TaskStatus;
+    if (specialistId.has_value() && *specialistId <= 0)
         throw ValidationException("Invalid specialist ID");
     if (assignedSpecialistId == specialistId)
         return;
 
     assignedSpecialistId = specialistId;
-    if (specialistId && status != TaskStatus::Completed && status != TaskStatus::Cancelled)
-        status = TaskStatus::Assigned;
-    else if (!specialistId && status != TaskStatus::Cancelled)
-        status = TaskStatus::New;
+    if (specialistId.has_value() && status != Completed && status != Cancelled)
+        status = Assigned;
+    else if (!specialistId.has_value() && status != Cancelled)
+        status = New;
 }
 void Task::setStatus(TaskStatus statusTemp)
 {
+    using enum TaskStatus;
     if (!isValidTaskStatus(statusTemp))
         throw ValidationException("Invalid task status");
-    if (statusTemp != TaskStatus::New && statusTemp != TaskStatus::Cancelled && !assignedSpecialistId)
+    if (statusTemp != New && statusTemp != Cancelled && !assignedSpecialistId.has_value())
         throw ValidationException("A task must have an assigned specialist before work can begin");
-    if (statusTemp == TaskStatus::New && assignedSpecialistId)
+    if (statusTemp == New && assignedSpecialistId.has_value())
         throw ValidationException("Remove the task assignee before returning it to the new status");
     status = statusTemp;
 }
@@ -157,12 +158,12 @@ bool Task::isOverdue(const Date& currentDate) const
 void Task::save(std::ostream& os) const
 {
     os << "TASK#" << id << '#' << projectId << '#';
-    if (serviceId) os << *serviceId; else os << '-';
+    if (serviceId.has_value()) os << *serviceId; else os << '-';
     os << '#' << TextFieldCodec::encode(title) << '#'
        << TextFieldCodec::encode(description) << '#';
-    if (assignedSpecialistId) os << *assignedSpecialistId; else os << '-';
-    os << '#' << createdByUserId << '#' << static_cast<int>(status) << '#'
-       << static_cast<int>(priority) << '#';
+    if (assignedSpecialistId.has_value()) os << *assignedSpecialistId; else os << '-';
+    os << '#' << createdByUserId << '#' << std::to_underlying(status) << '#'
+       << std::to_underlying(priority) << '#';
     startDate.save(os);
     os << '#';
     dueDate.save(os);

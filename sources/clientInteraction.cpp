@@ -5,13 +5,14 @@
 
 bool isValidInteractionType(InteractionType type) noexcept
 {
+    using enum InteractionType;
     switch (type)
     {
-    case InteractionType::PhoneCall:
-    case InteractionType::Meeting:
-    case InteractionType::Email:
-    case InteractionType::Negotiation:
-    case InteractionType::Note: return true;
+    case PhoneCall:
+    case Meeting:
+    case Email:
+    case Negotiation:
+    case Note: return true;
     }
     return false;
 }
@@ -46,7 +47,7 @@ const std::optional<Date>& ClientInteraction::getNextContactDate() const noexcep
 void ClientInteraction::save(std::ostream& os) const
 {
     os << "CLIENT_INTERACTION#" << id << '#' << clientId << '#' << userId << '#'
-       << static_cast<int>(type) << '#';
+       << std::to_underlying(type) << '#';
     date.save(os);
     os << '#' << TextFieldCodec::encode(description) << '#';
     if (nextContactDate) nextContactDate->save(os); else os << "-#-#-";

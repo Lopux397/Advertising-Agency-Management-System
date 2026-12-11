@@ -1,6 +1,7 @@
 #include "../headers/mainwindow.h"
 #include "../headers/mainwindowUtils.h"
 #include "../headers/projectReadinessChecker.h"
+#include "../exceptions/authorizationException.h"
 #include "ui_mainwindow.h"
 #include "ui_addCampaignDialog.h"
 #include "ui_addCampaignExpenseDialog.h"
@@ -17,6 +18,7 @@
 #include <utility>
 #include <format>
 #include <stdexcept>
+#include <memory>
 
 using namespace MainWindowUtils;
 
@@ -54,6 +56,24 @@ void populateCampaignDialog(Ui::AddCampaignDialog& form,
     form.campaignBudgetSpinBox->setValue(existing->getBudget().getAllocatedAmount());
     form.clientComboBox->setCurrentIndex(form.clientComboBox->findData(existing->getClientId()));
     form.campaignStatusComboBox->setCurrentIndex(std::to_underlying(existing->getStatus()));
+}
+
+bool validateCampaignExpenseInput(QDialog& dialog, const Ui::AddCampaignExpenseDialog& form,
+                                  const QLineEdit& descriptionEdit)
+{
+    if (form.expenseAmountSpinBox->value() <= 0.0)
+    {
+        QMessageBox::warning(&dialog, QStringLiteral("Проверка суммы"),
+                             QStringLiteral("Сумма расхода должна быть положительной."));
+        return false;
+    }
+    if (descriptionEdit.text().trimmed().isEmpty())
+    {
+        QMessageBox::warning(&dialog, QStringLiteral("Проверка данных"),
+                             QStringLiteral("Укажите описание расхода."));
+        return false;
+    }
+    return true;
 }
 
 bool validateCampaignForm(QWidget* parent, const Ui::AddCampaignDialog& form)
@@ -105,25 +125,25 @@ int applyCampaignForm(AgencySystem& agency,
 
     if (editing)
     {
-        agency.getCampaignManager().updateCampaignDetails(campaignId, CampaignUpdateData{
+        agency.getManagers().campaignManager.updateCampaignDetails(campaignId, CampaignUpdateData{
             clientId, name, description, startDate, endDate, status, allocated
         });
         return campaignId;
     }
 
     Budget budget(allocated, 0.0);
-    return agency.getCampaignManager().addCampaign(clientId, budget, name, description,
+    return agency.getManagers().campaignManager.addCampaign(clientId, budget, name, description,
                                                    startDate, endDate, status);
 }
 
 bool campaignCostsExceedBudget(const AgencySystem& agency, int campaignId)
 {
-    const auto* campaign = agency.getCampaignManager().findCampaignById(campaignId);
+    const auto* campaign = agency.getManagers().campaignManager.findCampaignById(campaignId);
     if (!campaign)
         return false;
 
     return ProjectReadinessUtils::recordedExpensesExceedBudget(campaign->getBudget()) ||
-           ProjectReadinessUtils::projectCostsExceedBudget(agency.getProjectManager().getProjects(),
+           ProjectReadinessUtils::projectCostsExceedBudget(agency.getManagers().projectManager.getProjects(),
                                                            campaignId, campaign->getBudget());
 }
 
@@ -143,9 +163,9 @@ void MainWindow::refreshCampaigns(const QString& filter)
     TableRefreshGuard tableUpdate(table);
     table->setRowCount(0);
     const QString needle = filter.trimmed();
-    for (const auto& campaign : agency.getCampaignManager().getCampaigns())
+    for (const auto& campaign : agency.getManagers().campaignManager.getCampaigns())
     {
-        const auto* client = agency.getClientManager().findClientById(campaign.getClientId());
+        const auto* client = agency.getManagers().clientManager.findClientById(campaign.getClientId());
         const QString name = fromUtf8(campaign.getName());
         const QString description = fromUtf8(campaign.getDescription());
         const QString clientName = client ? fromUtf8(client->getName()) : QStringLiteral("—");
@@ -170,13 +190,13 @@ void MainWindow::addOrEditCampaign(bool edit)
 {
     requireCurrentPermission(Permission::ManageCampaigns);
     const int id = edit ? selectedId(ui->campaignsTable) : -1;
-    const AdvertisingCampaign* existing = edit ? agency.getCampaignManager().findCampaignById(id) : nullptr;
+    const AdvertisingCampaign* existing = edit ? agency.getManagers().campaignManager.findCampaignById(id) : nullptr;
     if (edit && !existing)
     {
         QMessageBox::information(this, QStringLiteral("Кампании"), QStringLiteral("Сначала выберите кампанию в таблице."));
         return;
     }
-    const auto& clients = agency.getClientManager().getClients();
+    const auto& clients = agency.getManagers().clientManager.getClients();
     if (clients.empty())
     {
         QMessageBox::information(this, QStringLiteral("Кампании"), QStringLiteral("Сначала добавьте хотя бы одного клиента."));
@@ -195,7 +215,7 @@ void MainWindow::addOrEditCampaign(bool edit)
     runSafely(QStringLiteral("Рекламные кампании"), [this, edit, id, &form]
     {
         const int savedCampaignId = applyCampaignForm(agency, edit, id, form);
-        const auto* savedCampaign = agency.getCampaignManager().findCampaignById(savedCampaignId);
+        const auto* savedCampaign = agency.getManagers().campaignManager.findCampaignById(savedCampaignId);
         const std::string details = savedCampaign ? std::string(savedCampaign->getName()) : std::string{};
         agency.recordAudit(currentSession.getUserId(), edit ? "UPDATE" : "CREATE", "CAMPAIGN",
                            savedCampaignId, details);
@@ -208,7 +228,7 @@ void MainWindow::addOrEditCampaign(bool edit)
 void MainWindow::addCampaignExpense()
 {
     const int id = selectedId(ui->campaignsTable);
-    const AdvertisingCampaign* campaign = agency.getCampaignManager().findCampaignById(id);
+    const AdvertisingCampaign* campaign = agency.getManagers().campaignManager.findCampaignById(id);
     if (!campaign)
     {
         QMessageBox::information(this, QStringLiteral("Расход кампании"),
@@ -226,13 +246,13 @@ void MainWindow::addCampaignExpense()
     form.expenseAmountSpinBox->setMinimum(0.01);
     form.expenseAmountSpinBox->setValue(0.01);
 
-    auto* detailsForm = new QFormLayout;
+    auto* detailsForm = std::make_unique<QFormLayout>().release();
     auto* categoryCombo = new QComboBox(&dialog);
-    categoryCombo->addItem(QStringLiteral("Размещение рекламы"), static_cast<int>(ExpenseCategory::AdvertisingPlacement));
-    categoryCombo->addItem(QStringLiteral("Производство материалов"), static_cast<int>(ExpenseCategory::Production));
-    categoryCombo->addItem(QStringLiteral("Оплата подрядчиков"), static_cast<int>(ExpenseCategory::Contractor));
-    categoryCombo->addItem(QStringLiteral("Продвижение"), static_cast<int>(ExpenseCategory::Promotion));
-    categoryCombo->addItem(QStringLiteral("Прочие расходы"), static_cast<int>(ExpenseCategory::Other));
+    categoryCombo->addItem(QStringLiteral("Размещение рекламы"), std::to_underlying(ExpenseCategory::AdvertisingPlacement));
+    categoryCombo->addItem(QStringLiteral("Производство материалов"), std::to_underlying(ExpenseCategory::Production));
+    categoryCombo->addItem(QStringLiteral("Оплата подрядчиков"), std::to_underlying(ExpenseCategory::Contractor));
+    categoryCombo->addItem(QStringLiteral("Продвижение"), std::to_underlying(ExpenseCategory::Promotion));
+    categoryCombo->addItem(QStringLiteral("Прочие расходы"), std::to_underlying(ExpenseCategory::Other));
     auto* expenseDate = new QDateEdit(QDate::currentDate(), &dialog);
     expenseDate->setCalendarPopup(true);
     auto* descriptionEdit = new QLineEdit(&dialog);
@@ -247,19 +267,8 @@ void MainWindow::addCampaignExpense()
     {
         runSafely(QStringLiteral("Проверка суммы расхода"), [&]()
         {
-            if (form.expenseAmountSpinBox->value() <= 0.0)
-            {
-                QMessageBox::warning(&dialog, QStringLiteral("Проверка суммы"),
-                                     QStringLiteral("Сумма расхода должна быть положительной."));
-                return;
-            }
-            if (descriptionEdit->text().trimmed().isEmpty())
-            {
-                QMessageBox::warning(&dialog, QStringLiteral("Проверка данных"),
-                                     QStringLiteral("Укажите описание расхода."));
-                return;
-            }
-            dialog.accept();
+            if (validateCampaignExpenseInput(dialog, form, *descriptionEdit))
+                dialog.accept();
         });
     });
 
@@ -268,20 +277,20 @@ void MainWindow::addCampaignExpense()
 
     runSafely(QStringLiteral("Добавление расхода"), [this, id, &form, categoryCombo, expenseDate, descriptionEdit]
     {
-        const User* actor = agency.getUserManager().findUserById(currentSession.getUserId());
+        const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
         if (!actor)
-            throw std::runtime_error("Current user account was not found");
+            throw AuthorizationException("Current user account was not found");
 
-        const int expenseId = agency.getCampaignExpenseManager().addExpense(
+        const int expenseId = agency.getManagers().campaignExpenseManager.addExpense(
             id, form.expenseAmountSpinBox->value(),
             static_cast<ExpenseCategory>(categoryCombo->currentData().toInt()),
             descriptionEdit->text().trimmed().toUtf8().toStdString(), toDate(expenseDate->date()), *actor);
         agency.recordAudit(currentSession.getUserId(), "CREATE", "CAMPAIGN_EXPENSE", expenseId,
                            std::format("campaignId={}, amount={}", id, form.expenseAmountSpinBox->value()));
         saveData();
-        const auto* updated = agency.getCampaignManager().findCampaignById(id);
+        const auto* updated = agency.getManagers().campaignManager.findCampaignById(id);
         if (updated && (ProjectReadinessUtils::recordedExpensesExceedBudget(updated->getBudget()) ||
-                        ProjectReadinessUtils::projectCostsExceedBudget(agency.getProjectManager().getProjects(), id, updated->getBudget())))
+                        ProjectReadinessUtils::projectCostsExceedBudget(agency.getManagers().projectManager.getProjects(), id, updated->getBudget())))
         {
             QMessageBox::warning(this, QStringLiteral("Превышен бюджет"),
                                  QStringLiteral("Фактические расходы или суммарная стоимость проектов превышают выделенный бюджет кампании."));
@@ -299,7 +308,7 @@ void MainWindow::removeSelectedCampaign()
         return;
     runSafely(QStringLiteral("Удаление кампании"), [this, id]
     {
-        agency.getCampaignManager().removeCampaign(id);
+        agency.getManagers().campaignManager.removeCampaign(id);
         agency.recordAudit(currentSession.getUserId(), "DELETE", "CAMPAIGN", id, "Campaign removed");
         saveData();
         refreshAll();

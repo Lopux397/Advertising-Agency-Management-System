@@ -13,6 +13,7 @@
 #include <QTableWidget>
 #include <utility>
 #include <algorithm>
+#include <memory>
 
 using namespace MainWindowUtils;
 void MainWindow::refreshSpecialists(const QString& filter)
@@ -25,7 +26,7 @@ void MainWindow::refreshSpecialists(const QString& filter)
         QStringLiteral("Состояние")});
     table->setRowCount(0);
     const QString needle = filter.trimmed();
-    for (const auto& specialist : agency.getSpecialistManager().getSpecialists())
+    for (const auto& specialist : agency.getManagers().specialistManager.getSpecialists())
     {
         const QString name = fromUtf8(specialist.getName());
         const QString type = specialistTypeText(specialist.getSpecialization());
@@ -51,7 +52,7 @@ void MainWindow::addOrEditSpecialist(bool edit)
 {
     requireCurrentPermission(Permission::ManageSpecialists);
     const int id = edit ? selectedId(ui->specialistsTable) : -1;
-    const Specialist* existing = edit ? agency.getSpecialistManager().findSpecialistById(id) : nullptr;
+    const Specialist* existing = edit ? agency.getManagers().specialistManager.findSpecialistById(id) : nullptr;
     if (edit && !existing)
     {
         QMessageBox::information(this, QStringLiteral("Специалисты"), QStringLiteral("Сначала выберите специалиста в таблице."));
@@ -65,7 +66,7 @@ void MainWindow::addOrEditSpecialist(bool edit)
     dialog.setWindowTitle(edit ? QStringLiteral("Редактирование специалиста") : QStringLiteral("Новый специалист"));
     form.addButton->setText(edit ? QStringLiteral("Сохранить") : QStringLiteral("Добавить"));
 
-    auto* capacityForm = new QFormLayout;
+    auto* capacityForm = std::make_unique<QFormLayout>().release();
     auto* weeklyCapacity = new QSpinBox(&dialog);
     weeklyCapacity->setRange(1, 280);
     weeklyCapacity->setSuffix(QStringLiteral(" ч/нед."));
@@ -110,10 +111,10 @@ void MainWindow::addOrEditSpecialist(bool edit)
         const auto email = toStdString(form.emailEdit->text());
         const auto type = static_cast<SpecialistType>(form.specializationComboBox->currentIndex());
         const int weeklyCapacityMinutes = weeklyCapacity->value() * 60;
-        const int savedId = edit ? id : agency.getSpecialistManager().addSpecialist(
+        const int savedId = edit ? id : agency.getManagers().specialistManager.addSpecialist(
             name, type, phone, email, weeklyCapacityMinutes);
         if (edit)
-            agency.getSpecialistManager().updateSpecialist(id, name, type, phone, email,
+            agency.getManagers().specialistManager.updateSpecialist(id, name, type, phone, email,
                                                            weeklyCapacityMinutes, activeCheck->isChecked());
         agency.recordAudit(currentSession.getUserId(), edit ? "UPDATE" : "CREATE", "SPECIALIST", savedId,
                            activeCheck->isChecked() ? "Specialist profile saved as active" : "Specialist profile saved as inactive");
@@ -134,7 +135,7 @@ void MainWindow::removeSelectedSpecialist()
         return;
     runSafely(QStringLiteral("Деактивация специалиста"), [this, id]
     {
-        agency.getSpecialistManager().removeSpecialist(id);
+        agency.getManagers().specialistManager.removeSpecialist(id);
         agency.recordAudit(currentSession.getUserId(), "DEACTIVATE", "SPECIALIST", id, "Specialist profile deactivated");
         saveData();
         refreshAll();

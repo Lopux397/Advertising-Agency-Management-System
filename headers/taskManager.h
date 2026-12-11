@@ -20,17 +20,17 @@ private:
     const Collection<User>& users;
     Logger& logger;
 
+    void validateSpecialistTransition(const Task& task, TaskStatus current,
+                                      TaskStatus target, const User& actor) const;
+    void validateManagerTransition(TaskStatus current, TaskStatus target, const User& actor) const;
+
 public:
     TaskManager(Collection<Task>& tasksTemp, const Collection<Project>& projectsTemp,
                 const Collection<Specialist>& specialistsTemp, const Collection<User>& usersTemp, Logger& loggerTemp)
         : tasks(tasksTemp), projects(projectsTemp), specialists(specialistsTemp), users(usersTemp), logger(loggerTemp) {}
 
-    int addTask(int projectId, std::optional<int> serviceId, std::string_view title,
-                std::string_view description, const User& actor, TaskPriority priority,
-                const Date& startDate, const Date& dueDate, int estimatedMinutes);
-    void updateTask(int taskId, std::string_view title, std::string_view description,
-                    TaskPriority priority, const Date& startDate, const Date& dueDate,
-                    int estimatedMinutes, const User& actor);
+    int addTask(const Task::CreateData& data, const User& actor);
+    void updateTask(int taskId, const Task::UpdateData& data, const User& actor);
     void assignSpecialist(int taskId, int specialistId, const User& actor);
     void removeAssignee(int taskId, const User& actor);
     void changeStatus(int taskId, TaskStatus status, const User& actor);

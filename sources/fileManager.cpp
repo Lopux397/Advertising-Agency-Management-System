@@ -21,6 +21,7 @@
 #include <format>
 #include <fstream>
 #include <optional>
+#include <ranges>
 #include <system_error>
 #include <unordered_map>
 #include <utility>
@@ -103,13 +104,7 @@ void FileManager::setFilePath(const std::filesystem::path& filePathTemp)
     filePath = filePathTemp;
 }
 
-void FileManager::writeRecords(const std::filesystem::path& path,
-                               const Collection<Client>& clients, const Collection<Specialist>& specialists,
-                               const Collection<AdvertisingCampaign>& campaigns, const Collection<Project>& projects,
-                               const Collection<User>& users, const Collection<ClientInteraction>& interactions,
-                               const Collection<CampaignExpense>& expenses, const Collection<Task>& tasks,
-                               const Collection<TaskComment>& comments, const Collection<TimeEntry>& timeEntries,
-                               const Collection<Notification>& notifications) const
+void FileManager::writeRecords(const std::filesystem::path& path, const CollectionsView& data) const
 {
     std::ofstream out(path, std::ios::out | std::ios::trunc);
 
@@ -120,61 +115,61 @@ void FileManager::writeRecords(const std::filesystem::path& path,
     out << "FORMAT#2\n";
 
     // Порядок записей важен при загрузке: запись может ссылаться только на уже прочитанные сущности.
-    for (const auto& client : clients)
+    for (const auto& client : data.clients)
     {
         client.save(out);
         out << '\n';
     }
 
-    for (const auto& specialist : specialists)
+    for (const auto& specialist : data.specialists)
     {
         specialist.save(out);
         out << '\n';
     }
 
-    for (const auto& campaign : campaigns)
+    for (const auto& campaign : data.campaigns)
     {
         campaign.save(out);
         out << '\n';
     }
 
-    for (const auto& project : projects)
+    for (const auto& project : data.projects)
     {
         project.save(out);
         out << '\n';
     }
 
-    for (const auto& user : users)
+    for (const auto& user : data.users)
     {
         user.save(out);
         out << '\n';
     }
-    for (const auto& interaction : interactions)
+    for (const auto& interaction : data.interactions)
     {
         interaction.save(out);
         out << '\n';
     }
-    for (const auto& expense : expenses)
+    for (const auto& expense : data.expenses)
     {
         expense.save(out);
         out << '\n';
     }
-    for (const auto& task : tasks)
+    for (const auto& task : data.tasks)
     {
         task.save(out);
         out << '\n';
     }
-    for (const auto& comment : comments)
+    for (const auto& comment : data.comments)
     {
         comment.save(out);
         out << '\n';
     }
-    for (const auto& entry : timeEntries)
+    for (const auto& entry : data.timeEntries)
     {
         entry.save(out);
         out << '\n';
     }
-    for (const auto& notification : notifications)
+    for (const auto& notification : data.notifications)
     {
         notification.save(out);
         out << '\n';
@@ -199,16 +194,11 @@ void FileManager::save(const Collection<Client>& clients, const Collection<Speci
     const Collection<TaskComment> comments;
     const Collection<TimeEntry> timeEntries;
     const Collection<Notification> notifications;
-    save(clients, specialists, campaigns, projects, users, interactions, expenses,
-         tasks, comments, timeEntries, notifications);
+    save({clients, specialists, campaigns, projects, users, interactions, expenses,
+          tasks, comments, timeEntries, notifications});
 }
 
-void FileManager::save(const Collection<Client>& clients, const Collection<Specialist>& specialists,
-                       const Collection<AdvertisingCampaign>& campaigns, const Collection<Project>& projects,
-                       const Collection<User>& users, const Collection<ClientInteraction>& interactions,
-                       const Collection<CampaignExpense>& expenses, const Collection<Task>& tasks,
-                       const Collection<TaskComment>& comments, const Collection<TimeEntry>& timeEntries,
-                       const Collection<Notification>& notifications) const
+void FileManager::save(const CollectionsView& data) const
 {
     std::filesystem::path tempPath = filePath;
     tempPath += ".tmp";
@@ -218,8 +208,7 @@ void FileManager::save(const Collection<Client>& clients, const Collection<Speci
     const TemporaryFileCleanup cleanupTemporaryFile(tempPath);
 
     // Сначала всё записывается во временный файл: ошибка записи не повреждает существующие данные.
-    writeRecords(tempPath, clients, specialists, campaigns, projects, users, interactions,
-                 expenses, tasks, comments, timeEntries, notifications);
+    writeRecords(tempPath, data);
 
     bool backupCreated = false;
 
@@ -264,16 +253,11 @@ bool FileManager::load(Collection<Client>& clients, Collection<Specialist>& spec
     Collection<TaskComment> comments;
     Collection<TimeEntry> timeEntries;
     Collection<Notification> notifications;
-    return load(clients, specialists, campaigns, projects, users, interactions, expenses,
-                tasks, comments, timeEntries, notifications);
+    return load({clients, specialists, campaigns, projects, users, interactions, expenses,
+                 tasks, comments, timeEntries, notifications});
 }
 
-bool FileManager::load(Collection<Client>& clients, Collection<Specialist>& specialists,
-                       Collection<AdvertisingCampaign>& campaigns, Collection<Project>& projects,
-                       Collection<User>& users, Collection<ClientInteraction>& interactions,
-                       Collection<CampaignExpense>& expenses, Collection<Task>& tasks,
-                       Collection<TaskComment>& comments, Collection<TimeEntry>& timeEntries,
-                       Collection<Notification>& notifications) const
+bool FileManager::load(MutableCollectionsView data) const
 {
     std::error_code error;
     const bool exists = std::filesystem::exists(filePath, error);
@@ -284,17 +268,17 @@ bool FileManager::load(Collection<Client>& clients, Collection<Specialist>& spec
     if (!exists)
     {
         // Первый запуск: сохранённых данных ещё нет, это не ошибка.
-        clients.clear();
-        specialists.clear();
-        campaigns.clear();
-        projects.clear();
-        users.clear();
-        interactions.clear();
-        expenses.clear();
-        tasks.clear();
-        comments.clear();
-        timeEntries.clear();
-        notifications.clear();
+        data.clients.clear();
+        data.specialists.clear();
+        data.campaigns.clear();
+        data.projects.clear();
+        data.users.clear();
+        data.interactions.clear();
+        data.expenses.clear();
+        data.tasks.clear();
+        data.comments.clear();
+        data.timeEntries.clear();
+        data.notifications.clear();
         return false;
     }
 
@@ -337,17 +321,17 @@ bool FileManager::load(Collection<Client>& clients, Collection<Specialist>& spec
     in.close();
     validateExtendedRelations(state, lineNumber);
 
-    clients = std::move(state.clients);
-    specialists = std::move(state.specialists);
-    campaigns = std::move(state.campaigns);
-    projects = std::move(state.projects);
-    users = std::move(state.users);
-    interactions = std::move(state.clientInteractions);
-    expenses = std::move(state.campaignExpenses);
-    tasks = std::move(state.tasks);
-    comments = std::move(state.taskComments);
-    timeEntries = std::move(state.timeEntries);
-    notifications = std::move(state.notifications);
+    data.clients = std::move(state.clients);
+    data.specialists = std::move(state.specialists);
+    data.campaigns = std::move(state.campaigns);
+    data.projects = std::move(state.projects);
+    data.users = std::move(state.users);
+    data.interactions = std::move(state.clientInteractions);
+    data.expenses = std::move(state.campaignExpenses);
+    data.tasks = std::move(state.tasks);
+    data.comments = std::move(state.taskComments);
+    data.timeEntries = std::move(state.timeEntries);
+    data.notifications = std::move(state.notifications);
 
     return true;
 }
@@ -632,7 +616,7 @@ void FileManager::loadUser(LoadState& state, const std::vector<std::string>& fie
     std::optional<int> specialistId;
     if (fields[5] != "-")
         specialistId = parseInt(fields[5], lineNumber, "specialist id");
-    const Role role = static_cast<Role>(roleValue);
+    const auto role = static_cast<Role>(roleValue);
     if ((role == Role::Specialist) != specialistId.has_value())
         throw InputFormatException(std::format("Line {}: user role and specialist link are inconsistent", lineNumber));
     if (!state.usernames.insert(fields[1]).second)
@@ -753,17 +737,23 @@ void FileManager::loadNotification(LoadState& state, const std::vector<std::stri
 
 void FileManager::validateExtendedRelations(const LoadState& state, int lineNumber) const
 {
+    validateUsers(state, lineNumber);
+    validateClientInteractions(state, lineNumber);
+    validateCampaignExpenses(state, lineNumber);
+    validateTasks(state, lineNumber);
+    validateTaskComments(state, lineNumber);
+    validateTimeEntries(state, lineNumber);
+    validateNotifications(state, lineNumber);
+}
+
+void FileManager::validateUsers(const LoadState& state, int lineNumber) const
+{
     if (!state.users.empty())
     {
-        bool hasActiveAdministrator = false;
-        for (const auto& user : state.users)
+        const bool hasActiveAdministrator = std::ranges::any_of(state.users, [](const User& user)
         {
-            if (user.getRole() == Role::Admin && user.isActive())
-            {
-                hasActiveAdministrator = true;
-                break;
-            }
-        }
+            return user.getRole() == Role::Admin && user.isActive();
+        });
         if (!hasActiveAdministrator)
             throw InputFormatException(std::format(
                 "Line {}: the data file must contain at least one active administrator", lineNumber));
@@ -772,26 +762,41 @@ void FileManager::validateExtendedRelations(const LoadState& state, int lineNumb
     std::unordered_set<int> linkedSpecialists;
     for (const auto& user : state.users)
     {
-        if (user.getSpecialistId())
-        {
-            if (state.specialists.findById(*user.getSpecialistId()) == nullptr)
-                throw InputFormatException(std::format("Line {}: user {} references a missing specialist", lineNumber, user.getId()));
-            if (!linkedSpecialists.insert(*user.getSpecialistId()).second)
-                throw InputFormatException(std::format("Line {}: multiple accounts reference the same specialist", lineNumber));
-        }
-    }
+        if (!user.getSpecialistId().has_value())
+            continue;
 
+        const int specialistId = *user.getSpecialistId();
+        if (state.specialists.findById(specialistId) == nullptr)
+            throw InputFormatException(std::format(
+                "Line {}: user {} references a missing specialist", lineNumber, user.getId()));
+        if (!linkedSpecialists.insert(specialistId).second)
+            throw InputFormatException(std::format(
+                "Line {}: multiple accounts reference the same specialist", lineNumber));
+    }
+}
+
+void FileManager::validateClientInteractions(const LoadState& state, int lineNumber) const
+{
     for (const auto& interaction : state.clientInteractions)
     {
-        if (state.clients.findById(interaction.getClientId()) == nullptr || state.users.findById(interaction.getUserId()) == nullptr)
-            throw InputFormatException(std::format("Line {}: client interaction references a missing client or user", lineNumber));
+        const bool clientExists = state.clients.findById(interaction.getClientId()) != nullptr;
+        const bool userExists = state.users.findById(interaction.getUserId()) != nullptr;
+        if (!clientExists || !userExists)
+            throw InputFormatException(std::format(
+                "Line {}: client interaction references a missing client or user", lineNumber));
     }
+}
 
+void FileManager::validateCampaignExpenses(const LoadState& state, int lineNumber) const
+{
     std::unordered_map<int, double> expensesByCampaign;
     for (const auto& expense : state.campaignExpenses)
     {
-        if (state.campaigns.findById(expense.getCampaignId()) == nullptr || state.users.findById(expense.getCreatedByUserId()) == nullptr)
-            throw InputFormatException(std::format("Line {}: campaign expense references a missing campaign or user", lineNumber));
+        const bool campaignExists = state.campaigns.findById(expense.getCampaignId()) != nullptr;
+        const bool authorExists = state.users.findById(expense.getCreatedByUserId()) != nullptr;
+        if (!campaignExists || !authorExists)
+            throw InputFormatException(std::format(
+                "Line {}: campaign expense references a missing campaign or user", lineNumber));
         expensesByCampaign[expense.getCampaignId()] += expense.getAmount();
     }
 
@@ -799,44 +804,73 @@ void FileManager::validateExtendedRelations(const LoadState& state, int lineNumb
     {
         const AdvertisingCampaign& campaign = state.campaigns.getById(campaignId);
         const double recordedAmount = campaign.getBudget().getSpentAmount();
-        const double tolerance = 0.01;
+        constexpr double tolerance = 0.01;
         if (totalExpenses - recordedAmount > tolerance)
             throw InputFormatException(std::format(
                 "Line {}: detailed expenses exceed the recorded campaign expenses for campaign {}",
                 lineNumber, campaignId));
     }
+}
 
+void FileManager::validateTasks(const LoadState& state, int lineNumber) const
+{
     for (const auto& task : state.tasks)
     {
         const Project* project = state.projects.findById(task.getProjectId());
-        if (project == nullptr || state.users.findById(task.getCreatedByUserId()) == nullptr)
-            throw InputFormatException(std::format("Line {}: task references a missing project or author", lineNumber));
-        if (task.getServiceId() && project->findServiceById(*task.getServiceId()) == nullptr)
-            throw InputFormatException(std::format("Line {}: task references a service outside its project", lineNumber));
-        if (task.getAssignedSpecialistId() && state.specialists.findById(*task.getAssignedSpecialistId()) == nullptr)
-            throw InputFormatException(std::format("Line {}: task references a missing specialist", lineNumber));
-    }
+        const bool authorExists = state.users.findById(task.getCreatedByUserId()) != nullptr;
+        if (project == nullptr || !authorExists)
+            throw InputFormatException(std::format(
+                "Line {}: task references a missing project or author", lineNumber));
 
+        if (task.getServiceId().has_value() &&
+            project->findServiceById(*task.getServiceId()) == nullptr)
+            throw InputFormatException(std::format(
+                "Line {}: task references a service outside its project", lineNumber));
+
+        if (task.getAssignedSpecialistId().has_value() &&
+            state.specialists.findById(*task.getAssignedSpecialistId()) == nullptr)
+            throw InputFormatException(std::format(
+                "Line {}: task references a missing specialist", lineNumber));
+    }
+}
+
+void FileManager::validateTaskComments(const LoadState& state, int lineNumber) const
+{
     for (const auto& comment : state.taskComments)
     {
-        if (state.tasks.findById(comment.getTaskId()) == nullptr || state.users.findById(comment.getAuthorUserId()) == nullptr)
-            throw InputFormatException(std::format("Line {}: task comment references a missing task or user", lineNumber));
+        const bool taskExists = state.tasks.findById(comment.getTaskId()) != nullptr;
+        const bool authorExists = state.users.findById(comment.getAuthorUserId()) != nullptr;
+        if (!taskExists || !authorExists)
+            throw InputFormatException(std::format(
+                "Line {}: task comment references a missing task or user", lineNumber));
     }
+}
 
+void FileManager::validateTimeEntries(const LoadState& state, int lineNumber) const
+{
     for (const auto& entry : state.timeEntries)
     {
         const Task* task = state.tasks.findById(entry.getTaskId());
         // Запись времени является исторической: исполнитель задачи может измениться позднее.
         if (task == nullptr || state.specialists.findById(entry.getSpecialistId()) == nullptr)
-            throw InputFormatException(std::format("Line {}: time entry references a missing task or specialist", lineNumber));
+            throw InputFormatException(std::format(
+                "Line {}: time entry references a missing task or specialist", lineNumber));
     }
+}
 
+void FileManager::validateNotifications(const LoadState& state, int lineNumber) const
+{
     for (const auto& notification : state.notifications)
     {
-        if (state.users.findById(notification.getRecipientUserId()) == nullptr)
-            throw InputFormatException(std::format("Line {}: notification references a missing user", lineNumber));
-        if (notification.getRelatedTaskId() > 0 && state.tasks.findById(notification.getRelatedTaskId()) == nullptr)
-            throw InputFormatException(std::format("Line {}: notification references a missing task", lineNumber));
+        const bool recipientExists = state.users.findById(notification.getRecipientUserId()) != nullptr;
+        if (!recipientExists)
+            throw InputFormatException(std::format(
+                "Line {}: notification references a missing user", lineNumber));
+
+        const int taskId = notification.getRelatedTaskId();
+        if (taskId > 0 && state.tasks.findById(taskId) == nullptr)
+            throw InputFormatException(std::format(
+                "Line {}: notification references a missing task", lineNumber));
     }
 }
 

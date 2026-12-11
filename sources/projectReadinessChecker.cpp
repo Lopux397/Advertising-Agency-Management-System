@@ -26,6 +26,83 @@ const std::vector<std::string>& ProjectReadinessChecker::getIssues() const{ retu
 
 bool ProjectReadinessChecker::isReady() const { return issues.empty(); }
 
+const AdvertisingCampaign* ProjectReadinessChecker::findCampaign(
+    const Project& project, const Collection<AdvertisingCampaign>& campaigns)
+{
+    const AdvertisingCampaign* campaign = campaigns.findById(project.getCampaignId());
+    if (campaign == nullptr)
+        issues.emplace_back("The project's advertising campaign was not found");
+    else if (campaign->getStatus() != CampaignStatus::Active)
+        issues.emplace_back("The advertising campaign must be active before the project can start");
+    return campaign;
+}
+
+void ProjectReadinessChecker::checkTask(
+    const Project& project, const Task& task, const Collection<Specialist>& specialists,
+    const Collection<User>& users, std::unordered_set<int>& coveredServiceIds, bool& hasActiveTasks)
+{
+    if (task.getProjectId() != project.getId() || task.getStatus() == TaskStatus::Cancelled)
+        return;
+
+    if (task.getServiceId().has_value())
+    {
+        if (project.findServiceById(*task.getServiceId()) == nullptr)
+            issues.emplace_back("A task refers to a service that does not belong to the project");
+        else
+            coveredServiceIds.insert(*task.getServiceId());
+    }
+
+    if (task.getStatus() == TaskStatus::Completed)
+        return;
+
+    hasActiveTasks = true;
+    if (!task.getAssignedSpecialistId().has_value())
+    {
+        issues.emplace_back("A task has no assigned specialist");
+        return;
+    }
+
+    const Specialist* specialist = specialists.findById(*task.getAssignedSpecialistId());
+    if (specialist == nullptr)
+    {
+        issues.emplace_back("A task contains a non-existent specialist");
+        return;
+    }
+    if (!specialist->isActive())
+    {
+        issues.emplace_back("A task is assigned to an inactive specialist");
+        return;
+    }
+
+    if (const bool hasActiveAccount = !users.findIf([specialistId = specialist->getId()](const User& user)
+        {
+            return user.isActive() && user.getRole() == Role::Specialist &&
+                   user.getSpecialistId() == specialistId;
+        }).empty(); !hasActiveAccount)
+        issues.emplace_back("The assigned specialist has no active user account");
+}
+
+void ProjectReadinessChecker::checkTasks(
+    const Project& project, const Collection<Task>& tasks, const Collection<Specialist>& specialists,
+    const Collection<User>& users, std::unordered_set<int>& coveredServiceIds, bool& hasActiveTasks)
+{
+    for (const auto& task : tasks)
+        checkTask(project, task, specialists, users, coveredServiceIds, hasActiveTasks);
+}
+
+void ProjectReadinessChecker::checkBudget(
+    const Project& project, const AdvertisingCampaign* campaign,
+    const Collection<Project>& projects, bool checkBudgetLimits)
+{
+    if (campaign == nullptr || !checkBudgetLimits)
+        return;
+
+    if (ProjectReadinessUtils::recordedExpensesExceedBudget(campaign->getBudget()))
+        issues.emplace_back("Recorded campaign expenses exceed the allocated campaign budget");
+    if (ProjectReadinessUtils::projectCostsExceedBudget(projects, project.getCampaignId(), campaign->getBudget()))
+        issues.emplace_back("Total costs of the campaign projects exceed the allocated campaign budget");
+}
+
 void ProjectReadinessChecker::checkProject(const Project& project,
                                            const Collection<AdvertisingCampaign>& campaigns,
                                            const Collection<Project>& projects,
@@ -35,61 +112,14 @@ void ProjectReadinessChecker::checkProject(const Project& project,
                                            bool checkBudgetLimits)
 {
     issues.clear();
-
-    const AdvertisingCampaign* campaign = campaigns.findById(project.getCampaignId());
-    if (campaign == nullptr)
-        issues.emplace_back("The project's advertising campaign was not found");
-    else if (campaign->getStatus() != CampaignStatus::Active)
-        issues.emplace_back("The advertising campaign must be active before the project can start");
+    const AdvertisingCampaign* campaign = findCampaign(project, campaigns);
 
     if (project.getServices().empty())
         issues.emplace_back("The project contains no services");
 
-    bool hasActiveTasks = false;
     std::unordered_set<int> coveredServiceIds;
-    for (const auto& task : tasks)
-    {
-        if (task.getProjectId() != project.getId() || task.getStatus() == TaskStatus::Cancelled)
-            continue;
-
-        if (task.getServiceId())
-        {
-            if (project.findServiceById(*task.getServiceId()) == nullptr)
-                issues.emplace_back("A task refers to a service that does not belong to the project");
-            else
-                coveredServiceIds.insert(*task.getServiceId());
-        }
-
-        if (task.getStatus() == TaskStatus::Completed)
-            continue;
-
-        hasActiveTasks = true;
-        if (!task.getAssignedSpecialistId())
-        {
-            issues.emplace_back("A task has no assigned specialist");
-            continue;
-        }
-
-        const Specialist* specialist = specialists.findById(*task.getAssignedSpecialistId());
-        if (specialist == nullptr)
-        {
-            issues.emplace_back("A task contains a non-existent specialist");
-            continue;
-        }
-        if (!specialist->isActive())
-        {
-            issues.emplace_back("A task is assigned to an inactive specialist");
-            continue;
-        }
-
-        const bool hasActiveAccount = !users.findIf([specialistId = specialist->getId()](const User& user)
-        {
-            return user.isActive() && user.getRole() == Role::Specialist &&
-                   user.getSpecialistId() == specialistId;
-        }).empty();
-        if (!hasActiveAccount)
-            issues.emplace_back("The assigned specialist has no active user account");
-    }
+    bool hasActiveTasks = false;
+    checkTasks(project, tasks, specialists, users, coveredServiceIds, hasActiveTasks);
 
     if (!hasActiveTasks)
         issues.emplace_back("The project contains no active tasks");
@@ -100,11 +130,5 @@ void ProjectReadinessChecker::checkProject(const Project& project,
             issues.emplace_back("A project service has no associated task");
     }
 
-    if (campaign != nullptr && checkBudgetLimits)
-    {
-        if (ProjectReadinessUtils::recordedExpensesExceedBudget(campaign->getBudget()))
-            issues.emplace_back("Recorded campaign expenses exceed the allocated campaign budget");
-        if (ProjectReadinessUtils::projectCostsExceedBudget(projects, project.getCampaignId(), campaign->getBudget()))
-            issues.emplace_back("Total costs of the campaign projects exceed the allocated campaign budget");
-    }
+    checkBudget(project, campaign, projects, checkBudgetLimits);
 }

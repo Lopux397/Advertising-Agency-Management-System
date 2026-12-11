@@ -33,9 +33,8 @@
 
 #include <filesystem>
 
-class AgencySystem
+struct AgencyData
 {
-private:
     Collection<Client> clients;
     Collection<Specialist> specialists;
     Collection<AdvertisingCampaign> campaigns;
@@ -47,26 +46,60 @@ private:
     Collection<TaskComment> taskComments;
     Collection<TimeEntry> timeEntries;
     Collection<Notification> notifications;
+};
 
-    // Пути задаются относительно корневого каталога проекта и папки data, найденных при запуске.
-    // Благодаря этому проект можно переносить между компьютерами и каталогами сборки.
+struct AgencyManagers
+{
+    ClientManager clientManager;
+    SpecialistManager specialistManager;
+    CampaignManager campaignManager;
+    ProjectManager projectManager;
+    UserManager userManager;
+    TaskManager taskManager;
+    ClientInteractionManager clientInteractionManager;
+    CampaignExpenseManager campaignExpenseManager;
+    TaskCommentManager taskCommentManager;
+    TimeEntryManager timeEntryManager;
+    NotificationManager notificationManager;
+
+    AgencyManagers(AgencyData& data, Logger& logger)
+        : clientManager(data.clients, data.campaigns, data.clientInteractions, logger),
+          specialistManager(data.specialists, logger),
+          campaignManager(data.campaigns, data.clients, data.projects, data.campaignExpenses, logger),
+          projectManager(data.projects, data.campaigns, data.specialists, data.users, data.tasks, logger),
+          userManager(data.users, data.specialists, logger),
+          taskManager(data.tasks, data.projects, data.specialists, data.users, logger),
+          clientInteractionManager(data.clientInteractions, data.clients, data.users, logger),
+          campaignExpenseManager(data.campaignExpenses, data.campaigns, data.users, logger),
+          taskCommentManager(data.taskComments, data.tasks, data.users, logger),
+          timeEntryManager(data.timeEntries, data.tasks, data.specialists, data.users, logger),
+          notificationManager(data.notifications, data.users, logger)
+    {
+    }
+};
+
+struct AgencyServices
+{
+    WorkloadService workloadService;
+    ReportService reportService;
+
+    explicit AgencyServices(AgencyData& data)
+        : workloadService(data.tasks, data.timeEntries, data.specialists),
+          reportService(data.clients, data.specialists, data.campaigns, data.projects, data.tasks)
+    {
+    }
+};
+
+class AgencySystem
+{
+private:
+    AgencyData data;
     FileManager fileManager{"data/agency.txt"};
     Logger logger{"logs/agency.log"};
-
-    ClientManager clientManager{clients, campaigns, clientInteractions, logger};
-    SpecialistManager specialistManager{specialists, projects, logger};
-    CampaignManager campaignManager{campaigns, clients, projects, campaignExpenses, logger};
-    ProjectManager projectManager{projects, campaigns, specialists, users, tasks, logger};
-    UserManager userManager{users, specialists, logger};
-    TaskManager taskManager{tasks, projects, specialists, users, logger};
-    ClientInteractionManager clientInteractionManager{clientInteractions, clients, users, logger};
-    CampaignExpenseManager campaignExpenseManager{campaignExpenses, campaigns, users, logger};
-    TaskCommentManager taskCommentManager{taskComments, tasks, users, logger};
-    TimeEntryManager timeEntryManager{timeEntries, tasks, specialists, users, logger};
-    NotificationManager notificationManager{notifications, users, logger};
-    WorkloadService workloadService{tasks, timeEntries, specialists};
-    ReportService reportService{clients, specialists, campaigns, projects, tasks};
+    AgencyManagers managers{data, logger};
+    AgencyServices services{data};
     AuditManager auditManager{"logs/audit.log"};
+
 public:
     AgencySystem() = default;
     AgencySystem(const AgencySystem&) = delete;
@@ -74,36 +107,16 @@ public:
     AgencySystem(AgencySystem&&) = delete;
     AgencySystem& operator=(AgencySystem&&) = delete;
 
-    ClientManager& getClientManager() { return clientManager; }
-    const ClientManager& getClientManager() const { return clientManager; }
-    SpecialistManager& getSpecialistManager() { return specialistManager; }
-    const SpecialistManager& getSpecialistManager() const { return specialistManager; }
-    CampaignManager& getCampaignManager() { return campaignManager; }
-    const CampaignManager& getCampaignManager() const { return campaignManager; }
-    ProjectManager& getProjectManager() { return projectManager; }
-    const ProjectManager& getProjectManager() const { return projectManager; }
-    UserManager& getUserManager() { return userManager; }
-    const UserManager& getUserManager() const { return userManager; }
-    TaskManager& getTaskManager() { return taskManager; }
-    const TaskManager& getTaskManager() const { return taskManager; }
-    ClientInteractionManager& getClientInteractionManager() { return clientInteractionManager; }
-    const ClientInteractionManager& getClientInteractionManager() const { return clientInteractionManager; }
-    CampaignExpenseManager& getCampaignExpenseManager() { return campaignExpenseManager; }
-    const CampaignExpenseManager& getCampaignExpenseManager() const { return campaignExpenseManager; }
-    TaskCommentManager& getTaskCommentManager() { return taskCommentManager; }
-    const TaskCommentManager& getTaskCommentManager() const { return taskCommentManager; }
-    TimeEntryManager& getTimeEntryManager() { return timeEntryManager; }
-    const TimeEntryManager& getTimeEntryManager() const { return timeEntryManager; }
-    NotificationManager& getNotificationManager() { return notificationManager; }
-    const NotificationManager& getNotificationManager() const { return notificationManager; }
-    const Collection<User>& getUsers() const { return users; }
-    const Collection<Task>& getTasks() const { return tasks; }
-    const Collection<CampaignExpense>& getCampaignExpenses() const { return campaignExpenses; }
-    const Collection<ClientInteraction>& getClientInteractions() const { return clientInteractions; }
-    const WorkloadService& getWorkloadService() const { return workloadService; }
-    const ReportService& getReportService() const { return reportService; }
-    AuthManager getAuthManager() { return AuthManager(userManager, specialists, logger); }
+    AgencyData& getData() noexcept { return data; }
+    const AgencyData& getData() const noexcept { return data; }
+    AgencyManagers& getManagers() noexcept { return managers; }
+    const AgencyManagers& getManagers() const noexcept { return managers; }
+    AgencyServices& getServices() noexcept { return services; }
+    const AgencyServices& getServices() const noexcept { return services; }
+
+    AuthManager getAuthManager() { return AuthManager(managers.userManager, data.specialists, logger); }
     const AuditManager& getAuditManager() const noexcept { return auditManager; }
+
     void recordAudit(int userId, std::string_view action, std::string_view entityType,
                      int entityId, std::string_view details) const noexcept
     { auditManager.record(userId, action, entityType, entityId, details); }

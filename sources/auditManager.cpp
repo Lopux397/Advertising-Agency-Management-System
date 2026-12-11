@@ -2,6 +2,7 @@
 #include "../headers/textFieldCodec.h"
 
 #include <chrono>
+#include <cstdio>
 #include <ctime>
 #include <filesystem>
 #include <fstream>
@@ -42,9 +43,13 @@ void AuditManager::record(int userId, std::string_view action, std::string_view 
             << entityId << '#'
             << TextFieldCodec::encode(details) << '\n';
     }
+    catch (const std::exception& error)
+    {
+        std::fprintf(stderr, "Audit log write failed: %s\\n", error.what());
+    }
     catch (...)
     {
-        // Аудит не должен скрывать исходную операцию или выбрасывать исключения.
+        std::fputs("Audit log write failed: unknown error\\n", stderr);
     }
 }
 

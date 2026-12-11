@@ -12,7 +12,7 @@ void UserManager::validateSpecialistLink(Role role, std::optional<int> specialis
 {
     if ((role == Role::Specialist) != specialistId.has_value())
         throw ValidationException("Only a specialist account must be linked to a specialist profile");
-    if (!specialistId)
+    if (!specialistId.has_value())
         return;
 
     const Specialist* specialist = specialists.findById(*specialistId);
@@ -59,8 +59,8 @@ int UserManager::createInitialAdmin(std::string_view username, std::string_view 
 
 void UserManager::changePassword(int userId, std::string_view newPassword, const User& actor)
 {
-    const User& authenticatedActor = AuthorizationManager::requireStoredUser(users, actor);
-    if (authenticatedActor.getId() != userId)
+    if (const User& authenticatedActor = AuthorizationManager::requireStoredUser(users, actor);
+        authenticatedActor.getId() != userId)
         AuthorizationManager::requirePermission(authenticatedActor, Permission::ManageUsers);
     User* user = users.findById(userId);
     if (user == nullptr)

@@ -1,4 +1,5 @@
 #include "../headers/mainwindow.h"
+#include "../headers/mainwindowManagementController.h"
 #include "ui_mainwindow.h"
 #include "../headers/mainwindowUtils.h"
 #include <QByteArray>
@@ -31,6 +32,7 @@ MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), ui(std::make_unique<Ui::MainWindow>())
 {
     ui->setupUi(this);
+    managementController = std::make_unique<MainWindowManagementController>(*this);
 
     prepareDataTable(ui->clientsTable);
     prepareDataTable(ui->specialistsTable);
@@ -50,17 +52,17 @@ MainWindow::MainWindow(QWidget *parent)
         return;
     }
 
-    if (!initializeUsersAndAuthenticate())
+    if (!managementController->initializeUsersAndAuthenticate())
     {
         QTimer::singleShot(0, this, &QWidget::close);
         return;
     }
 
-    initializeManagementPages();
+    managementController->initializeManagementPages();
     connectActions();
-    connectManagementActions();
+    managementController->connectManagementActions();
     setDataActionsEnabled(dataLoaded);
-    configureRoleAccess();
+    managementController->configureRoleAccess();
     runSafely(QStringLiteral("Первичное обновление интерфейса"), [this] { refreshAll(); });
     agency.logInfo("Application window started");
 }
@@ -78,12 +80,18 @@ void MainWindow::refreshAll()
     refreshSpecialists(ui->specialistsSearchEdit->text());
     refreshCampaigns(ui->campaignsSearchEdit->text());
     refreshProjects(ui->projectsSearchEdit->text());
-    refreshTasks();
-    refreshUsers();
-    refreshCalendar();
-    refreshFinance();
-    refreshNotifications();
-    refreshReports();
+    managementController->refreshTasks();
+    managementController->refreshUsers();
+    managementController->refreshCalendar();
+    managementController->refreshFinance();
+    managementController->refreshNotifications();
+    managementController->refreshReports();
+}
+
+
+void MainWindow::requireCurrentPermission(Permission permission) const
+{
+    managementController->requireCurrentPermission(permission);
 }
 
 

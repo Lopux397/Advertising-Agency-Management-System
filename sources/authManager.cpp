@@ -16,7 +16,7 @@ UserSession AuthManager::authenticate(std::string_view username, std::string_vie
 
     if (user->getRole() == Role::Specialist)
     {
-        const Specialist* specialist = user->getSpecialistId()
+        const Specialist* specialist = user->getSpecialistId().has_value()
             ? specialists.findById(*user->getSpecialistId()) : nullptr;
         if (specialist == nullptr || !specialist->isActive())
         {

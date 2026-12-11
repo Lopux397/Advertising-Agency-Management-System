@@ -9,6 +9,8 @@
 #include <QList>
 
 #include <algorithm>
+#include <cstddef>
+#include <span>
 
 namespace
 {
@@ -37,11 +39,18 @@ bool constantTimeEquals(const QByteArray& first, const QByteArray& second) noexc
     if (first.size() != second.size())
         return false;
 
-    unsigned char difference = 0;
-    for (qsizetype i = 0; i < first.size(); ++i)
-        difference |= static_cast<unsigned char>(first.at(i) ^ second.at(i));
+    const auto firstBytes = std::as_bytes(std::span{first.constData(), static_cast<std::size_t>(first.size())});
+    const auto secondBytes = std::as_bytes(std::span{second.constData(), static_cast<std::size_t>(second.size())});
 
-    return difference == 0;
+    std::byte difference{};
+    auto secondByte = secondBytes.begin();
+    std::ranges::for_each(firstBytes, [&difference, &secondByte](std::byte firstByte)
+    {
+        difference |= firstByte ^ *secondByte;
+        ++secondByte;
+    });
+
+    return difference == std::byte{};
 }
 }
 
@@ -50,11 +59,11 @@ std::pair<std::string, std::string> PasswordHasher::createHash(std::string_view 
     if (password.size() > 1024)
         throw ValidationException("Password is too long");
     if (utf8CharacterCount(password) < 8)
-        throw ValidationException("Password must contain at least 10 characters");
+        throw ValidationException("Password must contain at least 8 characters");
 
     QByteArray salt(16, Qt::Uninitialized);
-    for (qsizetype i = 0; i < salt.size(); ++i)
-        salt[i] = static_cast<char>(QRandomGenerator::system()->generate() & 0xFFu);
+    for (char& value : salt)
+        value = static_cast<char>(QRandomGenerator::system()->generate() & 0xFFu);
 
     const QByteArray hash = deriveKey(password, salt);
     if (hash.isEmpty())

@@ -17,11 +17,11 @@ void validateUserData(std::string_view username, std::string_view passwordHash,
         throw ValidationException("Password hash and salt cannot be empty");
     if (!isValidRole(role))
         throw ValidationException("Invalid user role");
-    if (specialistId && *specialistId <= 0)
+    if (specialistId.has_value() && *specialistId <= 0)
         throw ValidationException("Invalid specialist ID");
-    if (role == Role::Specialist && !specialistId)
+    if (role == Role::Specialist && !specialistId.has_value())
         throw ValidationException("A specialist account must be linked to a specialist profile");
-    if (role != Role::Specialist && specialistId)
+    if (role != Role::Specialist && specialistId.has_value())
         throw ValidationException("Only a specialist account can be linked to a specialist profile");
 }
 }
@@ -96,8 +96,8 @@ void User::save(std::ostream& os) const
        << TextFieldCodec::encode(username) << '#'
        << TextFieldCodec::encode(passwordHash) << '#'
        << TextFieldCodec::encode(passwordSalt) << '#'
-       << static_cast<int>(role) << '#';
-    if (specialistId)
+       << std::to_underlying(role) << '#';
+    if (specialistId.has_value())
         os << *specialistId;
     else
         os << "-";

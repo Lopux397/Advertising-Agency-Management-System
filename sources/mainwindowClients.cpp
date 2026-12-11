@@ -15,7 +15,7 @@ void MainWindow::refreshClients(const QString& filter)
     TableRefreshGuard tableUpdate(table);
     table->setRowCount(0);
     const QString needle = filter.trimmed();
-    for (const auto& client : agency.getClientManager().getClients())
+    for (const auto& client : agency.getManagers().clientManager.getClients())
     {
         const QString name = fromUtf8(client.getName());
         const QString contact = fromUtf8(client.getContactPerson());
@@ -41,7 +41,7 @@ void MainWindow::addOrEditClient(bool edit)
 {
     requireCurrentPermission(Permission::ManageClients);
     const int id = edit ? selectedId(ui->clientsTable) : -1;
-    const Client* existing = edit ? agency.getClientManager().findClientById(id) : nullptr;
+    const Client* existing = edit ? agency.getManagers().clientManager.findClientById(id) : nullptr;
     if (edit && !existing)
     {
         QMessageBox::information(this, QStringLiteral("Клиенты"), QStringLiteral("Сначала выберите клиента в таблице."));
@@ -86,9 +86,9 @@ void MainWindow::addOrEditClient(bool edit)
         const auto contact = toStdString(form.contactPersonEdit->text());
         const auto phone = toStdString(form.phoneEdit->text());
         const auto email = toStdString(form.emailEdit->text());
-        const int savedId = edit ? id : agency.getClientManager().addClient(name, contact, phone, email);
+        const int savedId = edit ? id : agency.getManagers().clientManager.addClient(name, contact, phone, email);
         if (edit)
-            agency.getClientManager().updateClient(id, name, contact, phone, email);
+            agency.getManagers().clientManager.updateClient(id, name, contact, phone, email);
         agency.recordAudit(currentSession.getUserId(), edit ? "UPDATE" : "CREATE", "CLIENT", savedId, name);
         saveData();
         refreshAll();
@@ -105,7 +105,7 @@ void MainWindow::removeSelectedClient()
         return;
     runSafely(QStringLiteral("Удаление клиента"), [this, id]
     {
-        agency.getClientManager().removeClient(id);
+        agency.getManagers().clientManager.removeClient(id);
         agency.recordAudit(currentSession.getUserId(), "DELETE", "CLIENT", id, "Client removed");
         saveData();
         refreshAll();

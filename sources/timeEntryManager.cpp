@@ -16,7 +16,7 @@ int TimeEntryManager::addEntry(int taskId, const User& actor, const Date& date,
     const User& authenticatedActor = AuthorizationManager::requireStoredUser(users, actor);
     if (task->getStatus() != TaskStatus::InProgress)
         throw ValidationException("Work time can be recorded only while the task is in progress");
-    if (!authenticatedActor.getSpecialistId() || task->getAssignedSpecialistId() != authenticatedActor.getSpecialistId())
+    if (!authenticatedActor.getSpecialistId().has_value() || task->getAssignedSpecialistId() != authenticatedActor.getSpecialistId())
         throw AuthorizationException("Time can be recorded only by the specialist assigned to the task");
     if (authenticatedActor.getRole() != Role::Specialist)
         throw AuthorizationException("Only a specialist can record their own work time");

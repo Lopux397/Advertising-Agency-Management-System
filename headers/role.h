@@ -24,16 +24,18 @@ enum class Permission
 
 inline const char* roleToString(Role role) noexcept
 {
+    using enum Role;
     switch (role)
     {
-    case Role::Admin: return "Admin";
-    case Role::Manager: return "Manager";
-    case Role::Specialist: return "Specialist";
+    case Admin: return "Admin";
+    case Manager: return "Manager";
+    case Specialist: return "Specialist";
     }
     return "Unknown";
 }
 
 inline bool isValidRole(Role role) noexcept
 {
-    return role == Role::Admin || role == Role::Manager || role == Role::Specialist;
+    using enum Role;
+    return role == Admin || role == Manager || role == Specialist;
 }

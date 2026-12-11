@@ -6,13 +6,14 @@
 
 bool isValidExpenseCategory(ExpenseCategory category) noexcept
 {
+    using enum ExpenseCategory;
     switch (category)
     {
-    case ExpenseCategory::AdvertisingPlacement:
-    case ExpenseCategory::Production:
-    case ExpenseCategory::Contractor:
-    case ExpenseCategory::Promotion:
-    case ExpenseCategory::Other: return true;
+    case AdvertisingPlacement:
+    case Production:
+    case Contractor:
+    case Promotion:
+    case Other: return true;
     }
     return false;
 }
@@ -39,7 +40,7 @@ int CampaignExpense::getCreatedByUserId() const noexcept { return createdByUserI
 void CampaignExpense::save(std::ostream& os) const
 {
     os << "CAMPAIGN_EXPENSE#" << id << '#' << campaignId << '#' << amount << '#'
-       << static_cast<int>(category) << '#' << TextFieldCodec::encode(description) << '#';
+       << std::to_underlying(category) << '#' << TextFieldCodec::encode(description) << '#';
     date.save(os);
     os << '#' << createdByUserId;
 }

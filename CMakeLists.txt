@@ -110,6 +110,7 @@ add_executable(Advertising-Agency-Management-System WIN32
     headers/localTime.h
     headers/logger.h
     headers/mainwindow.h
+    headers/mainwindowManagementController.h
     headers/mainwindowUtils.h
     headers/notification.h
     headers/notificationManager.h

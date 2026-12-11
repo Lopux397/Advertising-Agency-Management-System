@@ -10,8 +10,7 @@
 int NotificationManager::addNotification(int userId, NotificationType type, std::string_view message,
                                          const Date& date, int relatedTaskId)
 {
-    const User* user = users.findById(userId);
-    if (user == nullptr || !user->isActive())
+    if (const User* user = users.findById(userId); user == nullptr || !user->isActive())
         throw EntityNotFoundException("Active notification recipient not found");
     Notification notification(userId, type, message, date, relatedTaskId);
     const int id = notification.getId();
@@ -25,8 +24,9 @@ void NotificationManager::markAsRead(int notificationId, const User& actor)
     Notification* notification = notifications.findById(notificationId);
     if (notification == nullptr)
         throw EntityNotFoundException("Notification not found");
-    const User& authenticatedActor = AuthorizationManager::requireStoredUser(users, actor);
-    if (authenticatedActor.getId() != notification->getRecipientUserId() && authenticatedActor.getRole() != Role::Admin)
+    if (const User& authenticatedActor = AuthorizationManager::requireStoredUser(users, actor);
+        authenticatedActor.getId() != notification->getRecipientUserId() &&
+        authenticatedActor.getRole() != Role::Admin)
         throw AuthorizationException("A user can mark only their own notifications as read");
     notification->markRead();
 }

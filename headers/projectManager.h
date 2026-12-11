@@ -12,6 +12,7 @@
 #include <optional>
 #include <string_view>
 #include <vector>
+#include <unordered_set>
 
 class ProjectManager
 {
@@ -23,6 +24,11 @@ private:
     const Collection<Task>& tasks;
     Logger& logger;
     ProjectReadinessChecker readinessChecker;
+
+    void validateProjectCanStart(const Project& replacement, int projectId);
+    void validateProjectCanComplete(const Project& replacement, int projectId) const;
+    std::unordered_set<int> validateReplacementServices(const Project& replacement, int projectId) const;
+    void validateTaskServiceRelations(int projectId, const std::unordered_set<int>& serviceIds) const;
 public:
     ProjectManager(Collection<Project>& projectsTemp, const Collection<AdvertisingCampaign>& campaignsTemp,
                    const Collection<Specialist>& specialistsTemp, const Collection<User>& usersTemp,
