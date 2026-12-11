@@ -1,116 +1,163 @@
-cmake_minimum_required(VERSION 3.19)
+cmake_minimum_required(VERSION 3.16)
 project(Advertising-Agency-Management-System LANGUAGES CXX)
-
-find_package(Qt6 6.5 REQUIRED COMPONENTS Core Widgets)
-
-qt_standard_project_setup()
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-qt_add_executable(Advertising-Agency-Management-System
-    WIN32 MACOSX_BUNDLE
-    sources/main.cpp
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTOUIC ON)
+set(CMAKE_AUTOUIC_SEARCH_PATHS "${CMAKE_CURRENT_SOURCE_DIR}/forms")
 
-    # Главное окно Qt и контроллеры страниц
+find_package(Qt6 REQUIRED COMPONENTS Core Widgets Network)
+
+add_executable(Advertising-Agency-Management-System WIN32
+    # Точка входа и главное окно
+    sources/main.cpp
     sources/mainwindow.cpp
     sources/mainwindowConnections.cpp
-    sources/mainwindowDashboard.cpp
     sources/mainwindowClients.cpp
     sources/mainwindowSpecialists.cpp
     sources/mainwindowCampaigns.cpp
     sources/mainwindowProjects.cpp
+    sources/mainwindowManagement.cpp
     sources/mainwindowProjectDialog.cpp
     sources/projectDialogHelpers.cpp
-    headers/mainwindowUtils.h
-    headers/projectDialogHelpers.h
-    headers/mainwindow.h
 
-    # Модели предметной области и бизнес-логика
-    forms/mainwindow.ui
-    headers/client.h
+    # Классы предметной области и файловая подсистема
     sources/client.cpp
-    headers/specialist.h
     sources/specialist.cpp
-    headers/budget.h
     sources/budget.cpp
-    headers/advertisingCampaign.h
     sources/advertisingCampaign.cpp
-    headers/date.h
     sources/date.cpp
-    headers/service.h
     sources/service.cpp
-    headers/designService.h
     sources/designService.cpp
-    headers/copywritingService.h
     sources/copywritingService.cpp
-    headers/promotionService.h
     sources/promotionService.cpp
-    headers/project.h
     sources/project.cpp
-    headers/collection.h
-    headers/collectionUtils.h
-    headers/projectReadinessChecker.h
     sources/projectReadinessChecker.cpp
-    headers/fileManager.h
-    headers/textFieldCodec.h
-    headers/validationUtils.h
     sources/fileManager.cpp
-    exceptions/entityNotFoundException.h
-    exceptions/duplicateEntityException.h
-    exceptions/validationException.h
-    exceptions/invalidComplexityException.h
-    exceptions/fileOperationException.h
-    exceptions/inputFormatException.h
-    exceptions/outOfRangeException.h
-    exceptions/dateTimeException.h
-    headers/logger.h
     sources/logger.cpp
-    # Сохранение и загрузка данных
-    headers/agencySystem.h
-    headers/projectPaths.h
     sources/agencySystem.cpp
-    headers/clientManager.h
-    headers/specialistManager.h
-    headers/campaignManager.h
-    headers/projectManager.h
+
+    # Менеджеры предметной области
     sources/clientManager.cpp
     sources/specialistManager.cpp
     sources/campaignManager.cpp
     sources/projectManager.cpp
-    # Диалоговые окна Qt Designer
+
+    # Пользователи и авторизация
+    sources/user.cpp
+    sources/userSession.cpp
+    sources/passwordHasher.cpp
+    sources/authManager.cpp
+    sources/authorizationManager.cpp
+    sources/userManager.cpp
+
+    # Задачи, комментарии и учёт времени
+    sources/task.cpp
+    sources/taskManager.cpp
+    sources/taskComment.cpp
+    sources/taskCommentManager.cpp
+    sources/timeEntry.cpp
+    sources/timeEntryManager.cpp
+
+    # Клиенты, расходы, уведомления и аудит
+    sources/clientInteraction.cpp
+    sources/clientInteractionManager.cpp
+    sources/campaignExpense.cpp
+    sources/campaignExpenseManager.cpp
+    sources/notification.cpp
+    sources/notificationManager.cpp
+    sources/auditManager.cpp
+
+    # Аналитика и экспорт
+    sources/workloadService.cpp
+    sources/reportService.cpp
+    sources/csvExporter.cpp
+
+    # Формы Qt Designer
+    forms/mainwindow.ui
     forms/addClientDialog.ui
     forms/addSpecialistDialog.ui
     forms/addCampaignDialog.ui
     forms/addProjectDialog.ui
     forms/addServiceDialog.ui
     forms/addCampaignExpenseDialog.ui
+
+    # Заголовочные файлы
+    headers/advertisingCampaign.h
+    headers/agencySystem.h
+    headers/auditEvent.h
+    headers/auditManager.h
+    headers/authManager.h
+    headers/authorizationManager.h
+    headers/budget.h
+    headers/campaignExpense.h
+    headers/campaignExpenseManager.h
+    headers/campaignManager.h
+    headers/client.h
+    headers/clientInteraction.h
+    headers/clientInteractionManager.h
+    headers/clientManager.h
+    headers/collection.h
+    headers/collectionUtils.h
+    headers/copywritingService.h
+    headers/csvExporter.h
+    headers/date.h
+    headers/designService.h
+    headers/fileManager.h
+    headers/localTime.h
+    headers/logger.h
+    headers/mainwindow.h
+    headers/mainwindowUtils.h
+    headers/notification.h
+    headers/notificationManager.h
+    headers/passwordHasher.h
+    headers/project.h
+    headers/projectDialogHelpers.h
+    headers/projectManager.h
+    headers/projectPaths.h
+    headers/projectReadinessChecker.h
+    headers/promotionService.h
+    headers/reportService.h
+    headers/role.h
+    headers/service.h
+    headers/specialist.h
+    headers/specialistManager.h
+    headers/task.h
+    headers/taskComment.h
+    headers/taskCommentManager.h
+    headers/taskManager.h
+    headers/textFieldCodec.h
+    headers/timeEntry.h
+    headers/timeEntryManager.h
+    headers/user.h
+    headers/userManager.h
+    headers/userSession.h
+    headers/validationUtils.h
+    headers/workloadService.h
+
+    # Заголовочные файлы исключений
+    exceptions/authenticationException.h
+    exceptions/authorizationException.h
+    exceptions/dateTimeException.h
+    exceptions/duplicateEntityException.h
+    exceptions/entityNotFoundException.h
+    exceptions/fileOperationException.h
+    exceptions/inputFormatException.h
+    exceptions/invalidComplexityException.h
+    exceptions/outOfRangeException.h
+    exceptions/validationException.h
 )
 
-set_target_properties(Advertising-Agency-Management-System PROPERTIES
-    AUTOUIC_SEARCH_PATHS "${CMAKE_CURRENT_SOURCE_DIR}/forms"
+target_include_directories(Advertising-Agency-Management-System PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/headers"
+    "${CMAKE_CURRENT_SOURCE_DIR}/exceptions"
 )
 
-target_link_libraries(Advertising-Agency-Management-System
-    PRIVATE
-        Qt::Core
-        Qt::Widgets
+target_link_libraries(Advertising-Agency-Management-System PRIVATE
+    Qt6::Core
+    Qt6::Widgets
+    Qt6::Network
 )
-
-target_compile_definitions(Advertising-Agency-Management-System PRIVATE
-    QT_NEEDS_QMAIN
-)
-
-install(TARGETS Advertising-Agency-Management-System
-    BUNDLE  DESTINATION .
-    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-)
-
-qt_generate_deploy_app_script(
-    TARGET Advertising-Agency-Management-System
-    OUTPUT_SCRIPT deploy_script
-    NO_UNSUPPORTED_PLATFORM_ERROR
-)
-install(SCRIPT ${deploy_script})

@@ -1,0 +1,35 @@
+#include "../headers/campaignExpenseManager.h"
+#include "../headers/authorizationManager.h"
+#include "../exceptions/entityNotFoundException.h"
+#include "../exceptions/duplicateEntityException.h"
+
+#include <format>
+#include <utility>
+
+int CampaignExpenseManager::addExpense(int campaignId, double amount, ExpenseCategory category,
+                                       std::string_view description, const Date& date, const User& actor)
+{
+    AuthorizationManager::requirePermission(users, actor, Permission::ManageBudgets);
+    AdvertisingCampaign* campaign = campaigns.findById(campaignId);
+    if (campaign == nullptr)
+        throw EntityNotFoundException("Campaign not found");
+
+    // Бюджет сначала обновляется в копии. Если запись расхода не удастся
+    // добавить в коллекцию, исходная сумма расходов останется неизменной.
+    Budget updatedBudget = campaign->getBudget();
+    updatedBudget.addExpense(amount);
+    CampaignExpense expense(campaignId, amount, category, description, date, actor.getId());
+    const int id = expense.getId();
+    if (!expenses.add(std::move(expense)))
+        throw DuplicateEntityException("Campaign expense already exists");
+    campaign->getBudget() = std::move(updatedBudget);
+    logger.log(LogLevel::Info, std::format("Campaign expense created: ID = {}, campaign ID = {}, amount = {}", id, campaignId, amount));
+    return id;
+}
+std::vector<const CampaignExpense*> CampaignExpenseManager::findByCampaign(int campaignId) const
+{
+    if (campaigns.findById(campaignId) == nullptr)
+        throw EntityNotFoundException("Campaign not found");
+    return std::as_const(expenses).findIf([campaignId](const CampaignExpense& expense) { return expense.getCampaignId() == campaignId; });
+}
+const Collection<CampaignExpense>& CampaignExpenseManager::getExpenses() const { return expenses; }

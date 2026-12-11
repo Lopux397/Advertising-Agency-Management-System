@@ -3,18 +3,26 @@
 #include "ui_mainwindow.h"
 #include "ui_addSpecialistDialog.h"
 #include <QComboBox>
+#include <QCheckBox>
 #include <QDialog>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QFormLayout>
+#include <QSpinBox>
 #include <QPushButton>
 #include <QTableWidget>
 #include <utility>
+#include <algorithm>
 
 using namespace MainWindowUtils;
 void MainWindow::refreshSpecialists(const QString& filter)
 {
     auto* table = ui->specialistsTable;
     TableRefreshGuard tableUpdate(table);
+    table->setColumnCount(6);
+    table->setHorizontalHeaderLabels({QStringLiteral("ID"), QStringLiteral("Имя"),
+        QStringLiteral("Специализация"), QStringLiteral("Телефон"), QStringLiteral("Электронная почта"),
+        QStringLiteral("Состояние")});
     table->setRowCount(0);
     const QString needle = filter.trimmed();
     for (const auto& specialist : agency.getSpecialistManager().getSpecialists())
@@ -34,12 +42,14 @@ void MainWindow::refreshSpecialists(const QString& filter)
         setCell(table, row, 2, type);
         setCell(table, row, 3, phone);
         setCell(table, row, 4, email);
+        setCell(table, row, 5, specialist.isActive() ? QStringLiteral("Активен") : QStringLiteral("Неактивен"));
     }
 }
 
 
 void MainWindow::addOrEditSpecialist(bool edit)
 {
+    requireCurrentPermission(Permission::ManageSpecialists);
     const int id = edit ? selectedId(ui->specialistsTable) : -1;
     const Specialist* existing = edit ? agency.getSpecialistManager().findSpecialistById(id) : nullptr;
     if (edit && !existing)
@@ -55,12 +65,25 @@ void MainWindow::addOrEditSpecialist(bool edit)
     dialog.setWindowTitle(edit ? QStringLiteral("Редактирование специалиста") : QStringLiteral("Новый специалист"));
     form.addButton->setText(edit ? QStringLiteral("Сохранить") : QStringLiteral("Добавить"));
 
+    auto* capacityForm = new QFormLayout;
+    auto* weeklyCapacity = new QSpinBox(&dialog);
+    weeklyCapacity->setRange(1, 280);
+    weeklyCapacity->setSuffix(QStringLiteral(" ч/нед."));
+    weeklyCapacity->setValue(40);
+    capacityForm->addRow(QStringLiteral("Рабочее время:"), weeklyCapacity);
+    form.verticalLayout->insertLayout(form.verticalLayout->count() - 1, capacityForm);
+    auto* activeCheck = new QCheckBox(QStringLiteral("Специалист активен"), &dialog);
+    activeCheck->setChecked(true);
+    form.verticalLayout->insertWidget(form.verticalLayout->count() - 1, activeCheck);
+
     if (existing)
     {
         form.specialistNameEdit->setText(fromUtf8(existing->getName()));
         form.phoneEdit->setText(fromUtf8(existing->getPhone()));
         form.emailEdit->setText(fromUtf8(existing->getEmail()));
         form.specializationComboBox->setCurrentIndex(std::to_underlying(existing->getSpecialization()));
+        weeklyCapacity->setValue(std::max(1, existing->getWeeklyCapacityMinutes() / 60));
+        activeCheck->setChecked(existing->isActive());
     }
 
     connect(form.cancelButton, &QPushButton::clicked, &dialog, &QDialog::reject);
@@ -80,16 +103,20 @@ void MainWindow::addOrEditSpecialist(bool edit)
     if (dialog.exec() != QDialog::Accepted)
         return;
 
-    runSafely(QStringLiteral("Специалисты"), [this, edit, id, &form]
+    runSafely(QStringLiteral("Специалисты"), [this, edit, id, &form, weeklyCapacity, activeCheck]
     {
         const auto name = toStdString(form.specialistNameEdit->text());
         const auto phone = toStdString(form.phoneEdit->text());
         const auto email = toStdString(form.emailEdit->text());
         const auto type = static_cast<SpecialistType>(form.specializationComboBox->currentIndex());
+        const int weeklyCapacityMinutes = weeklyCapacity->value() * 60;
+        const int savedId = edit ? id : agency.getSpecialistManager().addSpecialist(
+            name, type, phone, email, weeklyCapacityMinutes);
         if (edit)
-            agency.getSpecialistManager().updateSpecialist(id, name, type, phone, email);
-        else
-            agency.getSpecialistManager().addSpecialist(name, type, phone, email);
+            agency.getSpecialistManager().updateSpecialist(id, name, type, phone, email,
+                                                           weeklyCapacityMinutes, activeCheck->isChecked());
+        agency.recordAudit(currentSession.getUserId(), edit ? "UPDATE" : "CREATE", "SPECIALIST", savedId,
+                           activeCheck->isChecked() ? "Specialist profile saved as active" : "Specialist profile saved as inactive");
         saveData();
         refreshAll();
     });
@@ -98,13 +125,17 @@ void MainWindow::addOrEditSpecialist(bool edit)
 
 void MainWindow::removeSelectedSpecialist()
 {
+    requireCurrentPermission(Permission::ManageSpecialists);
     const int id = selectedId(ui->specialistsTable);
     if (id < 0) return;
-    if (QMessageBox::question(this, QStringLiteral("Удаление специалиста"), QStringLiteral("Удалить выбранного специалиста? Назначенного на услугу специалиста удалить нельзя."), QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
+    if (QMessageBox::question(this, QStringLiteral("Деактивация специалиста"),
+        QStringLiteral("Деактивировать выбранного специалиста? Его история и назначения сохранятся. Повторно активировать профиль можно в окне редактирования."),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
         return;
-    runSafely(QStringLiteral("Удаление специалиста"), [this, id]
+    runSafely(QStringLiteral("Деактивация специалиста"), [this, id]
     {
         agency.getSpecialistManager().removeSpecialist(id);
+        agency.recordAudit(currentSession.getUserId(), "DEACTIVATE", "SPECIALIST", id, "Specialist profile deactivated");
         saveData();
         refreshAll();
     });

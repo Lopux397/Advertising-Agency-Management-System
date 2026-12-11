@@ -1,22 +1,37 @@
 #include "../headers/mainwindow.h"
 #include "ui_mainwindow.h"
 #include "../headers/mainwindowUtils.h"
+#include <QByteArray>
+#include <QCloseEvent>
 #include <QMessageBox>
-#include <QPushButton>
 #include <QTableWidget>
 #include <QTableWidgetItem>
 #include <QStatusBar>
-#include <QList>
+#include <QTimer>
 #include <cstdio>
 #include <string>
+#include <filesystem>
 
 using namespace MainWindowUtils;
+
+namespace
+{
+QString filePathToQString(const std::filesystem::path& value)
+{
+#ifdef _WIN32
+    return QString::fromStdWString(value.wstring());
+#else
+    const auto utf8 = value.u8string();
+    return QString::fromUtf8(utf8.data(), static_cast<qsizetype>(utf8.size()));
+#endif
+}
+} // анонимное пространство имён
+
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), ui(std::make_unique<Ui::MainWindow>())
 {
     ui->setupUi(this);
 
-    prepareDataTable(ui->recentProjectsTable);
     prepareDataTable(ui->clientsTable);
     prepareDataTable(ui->specialistsTable);
     prepareDataTable(ui->campaignsTable);
@@ -28,24 +43,24 @@ MainWindow::MainWindow(QWidget *parent)
     });
     if (!dataLoaded)
     {
-        QMessageBox::warning(this, QStringLiteral("Загрузка данных отключена"),
-                             QStringLiteral("Проверьте файл данных data/agency.txt. "
-                                            "Изменения не будут сохраняться, пока данные не будут загружены полностью."));
+        QMessageBox::critical(this, QStringLiteral("Загрузка данных не выполнена"),
+                              QStringLiteral("Файл данных содержит ошибки или не может быть прочитан. "
+                                             "Приложение будет закрыто, чтобы не перезаписать исходные данные."));
+        QTimer::singleShot(0, this, &QWidget::close);
+        return;
     }
 
-    connectActions();
-    if (!dataLoaded)
+    if (!initializeUsersAndAuthenticate())
     {
-        const QList<QPushButton*> mutationButtons = {
-            ui->pushButton,
-            ui->addClientButton, ui->editClientButton, ui->removeClientButton,
-            ui->addSpecialistsButton, ui->editSpecialistButton, ui->removeSpecialistButton,
-            ui->addCampaignsButton, ui->addCampaignExpenseButton, ui->editCampaignButton, ui->removeCampaignButton,
-            ui->addProjectButton, ui->editProjectButton, ui->removeProjectButton
-        };
-        for (QPushButton* button : mutationButtons)
-            button->setEnabled(false);
+        QTimer::singleShot(0, this, &QWidget::close);
+        return;
     }
+
+    initializeManagementPages();
+    connectActions();
+    connectManagementActions();
+    setDataActionsEnabled(dataLoaded);
+    configureRoleAccess();
     runSafely(QStringLiteral("Первичное обновление интерфейса"), [this] { refreshAll(); });
     agency.logInfo("Application window started");
 }
@@ -59,27 +74,90 @@ MainWindow::~MainWindow()
 
 void MainWindow::refreshAll()
 {
-    refreshDashboard();
     refreshClients(ui->clientsSearchEdit->text());
     refreshSpecialists(ui->specialistsSearchEdit->text());
     refreshCampaigns(ui->campaignsSearchEdit->text());
     refreshProjects(ui->projectsSearchEdit->text());
+    refreshTasks();
+    refreshUsers();
+    refreshCalendar();
+    refreshFinance();
+    refreshNotifications();
+    refreshReports();
 }
 
+
+void MainWindow::persistData()
+{
+    agency.saveAll();
+}
 
 bool MainWindow::saveData()
 {
     if (!dataLoaded)
     {
         QMessageBox::warning(this, QStringLiteral("Сохранение недоступно"),
-                             QStringLiteral("Данные не были загружены полностью. Чтобы не перезаписать их некорректным набором, сохранение отключено."));
+                             QStringLiteral("Данные не были загружены полностью. Сохранение недоступно."));
         return false;
     }
-    return runSafely(QStringLiteral("Ошибка сохранения"), [this]
+
+    const bool saved = runSafely(QStringLiteral("Ошибка сохранения"), [this]
     {
         agency.saveAll();
-        ui->statusbar->showMessage(QStringLiteral("Данные успешно сохранены"), 4000);
+        ui->statusbar->showMessage(
+            QStringLiteral("Данные сохранены: %1").arg(filePathToQString(agency.getDataFilePath())), 5000);
     });
+
+    return saved;
+}
+
+void MainWindow::setDataActionsEnabled(bool enabled)
+{
+    ui->saveButton->setEnabled(enabled);
+    ui->addClientButton->setEnabled(enabled);
+    ui->editClientButton->setEnabled(enabled && ui->clientsTable->currentRow() >= 0);
+    ui->removeClientButton->setEnabled(enabled && ui->clientsTable->currentRow() >= 0);
+
+    ui->addSpecialistsButton->setEnabled(enabled);
+    ui->editSpecialistButton->setEnabled(enabled && ui->specialistsTable->currentRow() >= 0);
+    ui->removeSpecialistButton->setEnabled(enabled && ui->specialistsTable->currentRow() >= 0);
+
+    ui->addCampaignsButton->setEnabled(enabled);
+    ui->addCampaignExpenseButton->setEnabled(enabled && ui->campaignsTable->currentRow() >= 0);
+    ui->editCampaignButton->setEnabled(enabled && ui->campaignsTable->currentRow() >= 0);
+    ui->removeCampaignButton->setEnabled(enabled && ui->campaignsTable->currentRow() >= 0);
+
+    ui->addProjectButton->setEnabled(enabled);
+    ui->editProjectButton->setEnabled(enabled && ui->projectsTable->currentRow() >= 0);
+    ui->removeProjectButton->setEnabled(enabled && ui->projectsTable->currentRow() >= 0);
+}
+
+void MainWindow::closeEvent(QCloseEvent* event)
+{
+    if (currentSession.isValid() && dataLoaded)
+        agency.recordAudit(currentSession.getUserId(), "LOGOUT", "USER", currentSession.getUserId(), "User session ended");
+
+    if (!dataLoaded)
+    {
+        event->accept();
+        return;
+    }
+
+    if (saveData())
+    {
+        event->accept();
+        return;
+    }
+
+    const auto choice = QMessageBox::warning(
+        this, QStringLiteral("Не удалось сохранить данные"),
+        QStringLiteral("Не удалось сохранить данные в текущий файл. Закрыть приложение без сохранения?"),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+
+    if (choice == QMessageBox::Yes)
+        event->accept();
+    else
+        event->ignore();
 }
 
 void MainWindow::reportException(QWidget* parent, const QString& context, const std::exception& error) noexcept

@@ -183,8 +183,53 @@ inline void setCell(QTableWidget* table,
     table->setItem(row, column, item.release());
 }
 
+inline void applyAgencyTableStyle(QTableWidget* table)
+{
+    if (!table)
+        return;
+
+    table->setStyleSheet(QStringLiteral(R"(
+        QTableWidget {
+            background-color: #363b74;
+            alternate-background-color: #41467e;
+            color: #FFFFFF;
+            gridline-color: #673888;
+            border: 1px solid #8050A0;
+            border-radius: 8px;
+            selection-background-color: #ef4f91;
+            selection-color: #FFFFFF;
+        }
+        QTableWidget::item {
+            padding: 7px;
+            border-bottom: 1px solid #4d1b7b;
+        }
+        QTableWidget::item:hover {
+            background-color: #4d1b7b;
+        }
+        QTableWidget::item:selected {
+            background-color: #ef4f91;
+            color: #FFFFFF;
+        }
+        QHeaderView::section {
+            background-color: #673888;
+            color: #FFFFFF;
+            padding: 9px 8px;
+            border: none;
+            border-right: 1px solid #8050A0;
+            border-bottom: 1px solid #8050A0;
+            font-weight: bold;
+        }
+        QTableCornerButton::section {
+            background-color: #673888;
+            border: 1px solid #8050A0;
+        }
+    )"));
+    table->setShowGrid(true);
+}
+
 inline void prepareDataTable(QTableWidget* table)
 {
+    applyAgencyTableStyle(table);
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
     table->setSelectionMode(QAbstractItemView::SingleSelection);

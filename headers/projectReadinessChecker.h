@@ -4,6 +4,8 @@
 #include "../headers/project.h"
 #include "../headers/advertisingCampaign.h"
 #include "../headers/specialist.h"
+#include "../headers/task.h"
+#include "../headers/user.h"
 
 #include <vector>
 #include <string>
@@ -24,5 +26,8 @@ public:
 
     bool isReady() const;
 
-    void checkProject(const Project& project, const Collection<AdvertisingCampaign>& campaigns, const Collection<Project>& projects, const Collection<Specialist>& specialists);
+    void checkProject(const Project& project, const Collection<AdvertisingCampaign>& campaigns,
+                      const Collection<Project>& projects, const Collection<Specialist>& specialists,
+                      const Collection<User>& users, const Collection<Task>& tasks,
+                      bool checkBudgetLimits = true);
 };

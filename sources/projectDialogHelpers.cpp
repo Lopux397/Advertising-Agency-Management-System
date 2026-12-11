@@ -1,5 +1,4 @@
 #include "../headers/projectDialogHelpers.h"
-#include "../headers/agencySystem.h"
 #include "../headers/designService.h"
 #include "../headers/copywritingService.h"
 #include "../headers/promotionService.h"
@@ -16,13 +15,10 @@
 #include <QDoubleSpinBox>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QListWidget>
-#include <QListWidgetItem>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSpinBox>
 #include <QTableWidget>
-#include <QStringList>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -116,25 +112,6 @@ int serviceTypeIndex(const Service& service)
     throw ValidationException("Unsupported service type");
 }
 
-void populateSpecialistList(Ui::AddServiceDialog& form,
-                            const Collection<Specialist>& specialists,
-                            const Service* existingService)
-{
-    for (const auto& specialist : specialists)
-    {
-        const QString label = QStringLiteral("%1 — %2")
-                                  .arg(fromUtf8(specialist.getName()), specialistTypeText(specialist.getSpecialization()));
-        auto item = std::make_unique<QListWidgetItem>(label);
-        item->setData(Qt::UserRole, specialist.getId());
-        if (existingService && std::ranges::find(existingService->getSpecialistIds(), specialist.getId()) !=
-                                   existingService->getSpecialistIds().end())
-        {
-            item->setSelected(true);
-        }
-        form.specialistsListWidget->addItem(item.release());
-    }
-}
-
 void populateExistingService(Ui::AddServiceDialog& form, const Service* existingService)
 {
     if (!existingService)
@@ -213,45 +190,38 @@ void connectServiceCostSignals(Ui::AddServiceDialog& form, QDialog& dialog)
                      guardedDialogSlot<int>(&dialog, context, [&form](int) { updateDisplayedServiceCost(form); }));
 }
 
-std::vector<int> selectedSpecialistIds(const Ui::AddServiceDialog& form)
-{
-    std::vector<int> ids;
-    const auto selectedItems = form.specialistsListWidget->selectedItems();
-    ids.reserve(static_cast<std::size_t>(selectedItems.size()));
-    for (const QListWidgetItem* item : selectedItems)
-        ids.push_back(item->data(Qt::UserRole).toInt());
-    return ids;
-}
-
 ServicePtr createServiceFromForm(const Ui::AddServiceDialog& form,
-                                 const Service* existingService,
-                                 const std::vector<int>& specialistIds)
+                                 const Service* existingService)
 {
     const std::string name = toStdString(form.serviceNameEdit->text());
     const std::string description = form.serviceDescriptionEdit->toPlainText().toStdString();
     const int id = existingService ? existingService->getId() : -1;
+    // Назначение исполнителей теперь выполняется на уровне задач. Старые назначения
+    // сохраняются при редактировании услуги для совместимости с прежними файлами.
+    const std::vector<int> legacySpecialistIds = existingService
+        ? existingService->getSpecialistIds() : std::vector<int>{};
     const auto complexity = static_cast<DifLevels>(form.designComplexityComboBox->currentIndex());
 
     switch (form.serviceTypeComboBox->currentIndex())
     {
     case 0:
         if (existingService)
-            return DesignService::restore(id, name, description, specialistIds,
+            return DesignService::restore(id, name, description, legacySpecialistIds,
                                           form.designPricePerUnitSpinBox->value(), form.designQuantitySpinBox->value(), complexity);
-        return std::make_unique<DesignService>(name, description, specialistIds,
+        return std::make_unique<DesignService>(name, description, legacySpecialistIds,
                                                form.designPricePerUnitSpinBox->value(), form.designQuantitySpinBox->value(), complexity);
     case 1:
         if (existingService)
-            return CopywritingService::restore(id, name, description, specialistIds,
+            return CopywritingService::restore(id, name, description, legacySpecialistIds,
                                                form.pricePerThousandWordsSpinBox->value(), form.wordCountSpinBox->value());
-        return std::make_unique<CopywritingService>(name, description, specialistIds,
+        return std::make_unique<CopywritingService>(name, description, legacySpecialistIds,
                                                     form.pricePerThousandWordsSpinBox->value(), form.wordCountSpinBox->value());
     case 2:
         if (existingService)
-            return PromotionService::restore(id, name, description, specialistIds,
+            return PromotionService::restore(id, name, description, legacySpecialistIds,
                                              form.pricePerChannelSpinBox->value(), form.channelCountSpinBox->value(),
                                              form.durationMonthsSpinBox->value());
-        return std::make_unique<PromotionService>(name, description, specialistIds,
+        return std::make_unique<PromotionService>(name, description, legacySpecialistIds,
                                                   form.pricePerChannelSpinBox->value(), form.channelCountSpinBox->value(),
                                                   form.durationMonthsSpinBox->value());
     default:
@@ -268,23 +238,14 @@ void validateServiceForm(Ui::AddServiceDialog& form, QDialog& dialog)
         return;
     }
 
-    if (form.specialistsListWidget->selectedItems().isEmpty())
-    {
-        const auto answer = QMessageBox::question(&dialog, QStringLiteral("Специалисты не назначены"),
-                                                  QStringLiteral("У услуги не назначен ни один специалист. Продолжить?"),
-                                                  QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-        if (answer != QMessageBox::Yes)
-            return;
-    }
     dialog.accept();
 }
 
 void addServiceToProject(QDialog& dialog,
                          ServiceList& workingServices,
-                         const Collection<Specialist>& specialists,
                          const std::function<void()>& refreshServiceTable)
 {
-    ServicePtr service = showServiceDialog(&dialog, specialists);
+    ServicePtr service = showServiceDialog(&dialog);
     if (!service)
         return;
     workingServices.push_back(std::move(service));
@@ -294,7 +255,6 @@ void addServiceToProject(QDialog& dialog,
 void editServiceInProject(QDialog& dialog,
                           Ui::AddProjectDialog& form,
                           ServiceList& workingServices,
-                          const Collection<Specialist>& specialists,
                           const std::function<void()>& refreshServiceTable)
 {
     const int row = form.projectServicesTable->currentRow();
@@ -313,7 +273,7 @@ void editServiceInProject(QDialog& dialog,
     if (it == workingServices.end())
         return;
 
-    ServicePtr replacement = showServiceDialog(&dialog, specialists, it->get());
+    ServicePtr replacement = showServiceDialog(&dialog, it->get());
     if (!replacement)
         return;
     *it = std::move(replacement);
@@ -367,7 +327,6 @@ ServicePtr cloneService(const Service& service)
 }
 
 ServicePtr showServiceDialog(QWidget* parent,
-                             const Collection<Specialist>& specialists,
                              const Service* existingService)
 {
     QDialog dialog(parent);
@@ -379,9 +338,11 @@ ServicePtr showServiceDialog(QWidget* parent,
     form.dialogTitleLabel->setText(title);
     dialog.setWindowTitle(title);
     form.addButton->setText(editing ? QStringLiteral("Сохранить") : QStringLiteral("Добавить"));
-    form.specialistsListWidget->setSelectionMode(QAbstractItemView::MultiSelection);
-
-    populateSpecialistList(form, specialists, existingService);
+    // Исполнители назначаются на задачи, поэтому список специалистов в форме услуги
+    // больше не используется. Скрытие устаревших элементов сохраняет совместимость UI-файла.
+    form.labelSpecialists->hide();
+    form.specialistsListWidget->hide();
+    form.specialistsHintLabel->hide();
     populateExistingService(form, existingService);
 
     QObject::connect(form.serviceTypeComboBox, qOverload<int>(&QComboBox::currentIndexChanged), &dialog,
@@ -404,8 +365,7 @@ ServicePtr showServiceDialog(QWidget* parent,
     if (dialog.exec() != QDialog::Accepted)
         return nullptr;
 
-    const std::vector<int> specialistIds = selectedSpecialistIds(form);
-    return createServiceFromForm(form, existingService, specialistIds);
+    return createServiceFromForm(form, existingService);
 }
 
 std::optional<Date> askForActualEndDate(QWidget* parent, const std::optional<Date>& currentDate, const Date& minimumDate)
@@ -461,8 +421,7 @@ std::optional<Date> askForActualEndDate(QWidget* parent, const std::optional<Dat
 
 void refreshProjectServiceTable(QTableWidget* table,
                                 QLabel* totalCostLabel,
-                                const ServiceList& services,
-                                const AgencySystem& agency)
+                                const ServiceList& services)
 {
     if (!table || !totalCostLabel)
         return;
@@ -477,18 +436,9 @@ void refreshProjectServiceTable(QTableWidget* table,
 
         const int row = table->rowCount();
         table->insertRow(row);
-        QStringList assigned;
-        for (const int specialistId : service->getSpecialistIds())
-        {
-            const auto* specialist = agency.getSpecialistManager().findSpecialistById(specialistId);
-            if (specialist)
-                assigned.push_back(fromUtf8(specialist->getName()));
-        }
-
         setCell(table, row, 0, serviceTypeText(*service), service->getId());
         setCell(table, row, 1, fromUtf8(service->getName()));
-        setCell(table, row, 2, assigned.isEmpty() ? QStringLiteral("Не назначены") : assigned.join(QStringLiteral(", ")));
-        setCell(table, row, 3, money(service->calculateCost()));
+        setCell(table, row, 2, money(service->calculateCost()));
         total += service->calculateCost();
     }
 
@@ -498,7 +448,6 @@ void refreshProjectServiceTable(QTableWidget* table,
 void connectProjectServiceActions(QDialog* dialog,
                                   Ui::AddProjectDialog& form,
                                   ServiceList& workingServices,
-                                  const Collection<Specialist>& specialists,
                                   std::function<void()> refreshServiceTable)
 {
     if (!dialog)
@@ -506,16 +455,16 @@ void connectProjectServiceActions(QDialog* dialog,
 
     QObject::connect(form.addServiceButton, &QPushButton::clicked, dialog,
                      guardedDialogSlot(dialog, QStringLiteral("Добавление услуги в проект"),
-                                       [&dialogRef = *dialog, &form, &workingServices, &specialists, refreshServiceTable]
+                                       [&dialogRef = *dialog, &form, &workingServices, refreshServiceTable]
     {
-        addServiceToProject(dialogRef, workingServices, specialists, refreshServiceTable);
+        addServiceToProject(dialogRef, workingServices, refreshServiceTable);
     }));
 
     QObject::connect(form.editServiceButton, &QPushButton::clicked, dialog,
                      guardedDialogSlot(dialog, QStringLiteral("Редактирование услуги проекта"),
-                                       [&dialogRef = *dialog, &form, &workingServices, &specialists, refreshServiceTable]
+                                       [&dialogRef = *dialog, &form, &workingServices, refreshServiceTable]
     {
-        editServiceInProject(dialogRef, form, workingServices, specialists, refreshServiceTable);
+        editServiceInProject(dialogRef, form, workingServices, refreshServiceTable);
     }));
 
     QObject::connect(form.removeServiceButton, &QPushButton::clicked, dialog,

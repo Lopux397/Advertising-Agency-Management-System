@@ -51,7 +51,12 @@ void ClientManager::removeClient(int clientId)
     for (const auto& campaign : campaigns)
     {
         if (campaign.getClientId() == clientId)
-            throw ValidationException("Cannot delete client with existing campaigns");
+            throw ValidationException("Cannot delete a client that has advertising campaigns");
+    }
+    for (const auto& interaction : interactions)
+    {
+        if (interaction.getClientId() == clientId)
+            throw ValidationException("Cannot delete a client that has interaction history");
     }
 
     clients.removeById(clientId);

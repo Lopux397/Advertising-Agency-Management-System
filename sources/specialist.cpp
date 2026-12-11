@@ -38,13 +38,18 @@ Specialist::Specialist(std::string_view nameTemp, SpecialistType specializationT
 {
     validateSpecialist(nameTemp, specializationTemp);
 }
-Specialist::Specialist(int idTemp, std::string_view nameTemp, SpecialistType specializationTemp, std::string_view phoneTemp, std::string_view emailTemp)
-    : id(idTemp), name(nameTemp), specialization(specializationTemp), phone(phoneTemp), email(emailTemp)
+Specialist::Specialist(int idTemp, std::string_view nameTemp, SpecialistType specializationTemp,
+                       std::string_view phoneTemp, std::string_view emailTemp,
+                       bool activeTemp, int weeklyCapacityMinutesTemp)
+    : id(idTemp), name(nameTemp), specialization(specializationTemp), phone(phoneTemp),
+      email(emailTemp), active(activeTemp), weeklyCapacityMinutes(weeklyCapacityMinutesTemp)
 {
     if (idTemp <= 0)
         throw ValidationException("Invalid specialist ID");
     validateSpecialist(nameTemp, specializationTemp);
 
+    if (weeklyCapacityMinutes <= 0)
+        throw ValidationException("Weekly capacity must be positive");
     if (idTemp >= nextId)
         nextId = idTemp + 1;
 }
@@ -54,6 +59,8 @@ std::string_view Specialist::getName() const { return name; }
 SpecialistType Specialist::getSpecialization() const { return specialization; }
 std::string_view Specialist::getPhone() const { return phone; }
 std::string_view Specialist::getEmail() const { return email; }
+bool Specialist::isActive() const noexcept { return active; }
+int Specialist::getWeeklyCapacityMinutes() const noexcept { return weeklyCapacityMinutes; }
 
 void Specialist::setName(std::string_view nameTemp)
 {
@@ -69,6 +76,13 @@ void Specialist::setSpecialization(SpecialistType specializationTemp)
 }
 void Specialist::setPhone(std::string_view phoneTemp) { phone = phoneTemp; }
 void Specialist::setEmail(std::string_view emailTemp) { email = emailTemp; }
+void Specialist::setActive(bool activeTemp) noexcept { active = activeTemp; }
+void Specialist::setWeeklyCapacityMinutes(int minutes)
+{
+    if (minutes <= 0)
+        throw ValidationException("Weekly capacity must be positive");
+    weeklyCapacityMinutes = minutes;
+}
 
 void Specialist::save(std::ostream& os) const
 {
@@ -77,5 +91,5 @@ void Specialist::save(std::ostream& os) const
     os << TextFieldCodec::encode(name) << "#";
     os << std::to_underlying(specialization) << "#";
     os << TextFieldCodec::encode(phone) << "#";
-    os << TextFieldCodec::encode(email);
+    os << TextFieldCodec::encode(email) << "#" << (active ? 1 : 0) << "#" << weeklyCapacityMinutes;
 }

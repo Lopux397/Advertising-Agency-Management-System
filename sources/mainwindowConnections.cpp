@@ -15,7 +15,6 @@ void MainWindow::connectActions()
         ui->pageTitleLabel->setText(title);
     };
 
-    connect(ui->dashboardButton, &QPushButton::clicked, this, [this, navigateTo] { runSafely(QStringLiteral("Переход на главную"), [this, navigateTo] { navigateTo(ui->dashboardPage, QStringLiteral("Главная")); }); });
     connect(ui->clientsButton, &QPushButton::clicked, this, [this, navigateTo] { runSafely(QStringLiteral("Переход к клиентам"), [this, navigateTo] { navigateTo(ui->clientsPage, QStringLiteral("Клиенты")); }); });
     connect(ui->specialistsButton, &QPushButton::clicked, this, [this, navigateTo] { runSafely(QStringLiteral("Переход к специалистам"), [this, navigateTo] { navigateTo(ui->specialistsPage, QStringLiteral("Специалисты")); }); });
     connect(ui->campaignsButton, &QPushButton::clicked, this, [this, navigateTo] { runSafely(QStringLiteral("Переход к кампаниям"), [this, navigateTo] { navigateTo(ui->campaignsPage, QStringLiteral("Кампании")); }); });
@@ -42,25 +41,28 @@ void MainWindow::connectActions()
     connect(ui->removeProjectButton, &QPushButton::clicked, this, [this] { runSafely(QStringLiteral("Удаление проекта"), [this] { removeSelectedProject(); }); });
     connect(ui->projectsSearchEdit, &QLineEdit::textChanged, this, [this](const QString& text) { runSafely(QStringLiteral("Обновление списка проектов"), [this, text] { refreshProjects(text); }); });
 
-    connect(ui->pushButton, &QPushButton::clicked, this, [this] { runSafely(QStringLiteral("Сохранение данных"), [this] { saveData(); }); });
+    connect(ui->saveButton, &QPushButton::clicked, this, [this]
+    {
+        runSafely(QStringLiteral("Сохранение данных"), [this] { saveData(); });
+    });
 
     auto updateClientActions = [this]() {
         runSafely(QStringLiteral("Обновление действий клиентов"), [this] {
-            const bool selected = ui->clientsTable->currentRow() >= 0;
+            const bool selected = dataLoaded && ui->clientsTable->currentRow() >= 0;
             ui->editClientButton->setEnabled(selected);
             ui->removeClientButton->setEnabled(selected);
         });
     };
     auto updateSpecialistActions = [this]() {
         runSafely(QStringLiteral("Обновление действий специалистов"), [this] {
-            const bool selected = ui->specialistsTable->currentRow() >= 0;
+            const bool selected = dataLoaded && ui->specialistsTable->currentRow() >= 0;
             ui->editSpecialistButton->setEnabled(selected);
             ui->removeSpecialistButton->setEnabled(selected);
         });
     };
     auto updateCampaignActions = [this]() {
         runSafely(QStringLiteral("Обновление действий кампаний"), [this] {
-            const bool selected = ui->campaignsTable->currentRow() >= 0;
+            const bool selected = dataLoaded && ui->campaignsTable->currentRow() >= 0;
             ui->editCampaignButton->setEnabled(selected);
             ui->removeCampaignButton->setEnabled(selected);
             ui->addCampaignExpenseButton->setEnabled(selected);
@@ -68,7 +70,7 @@ void MainWindow::connectActions()
     };
     auto updateProjectActions = [this]() {
         runSafely(QStringLiteral("Обновление действий проектов"), [this] {
-            const bool selected = ui->projectsTable->currentRow() >= 0;
+            const bool selected = dataLoaded && ui->projectsTable->currentRow() >= 0;
             ui->editProjectButton->setEnabled(selected);
             ui->removeProjectButton->setEnabled(selected);
         });
@@ -83,6 +85,6 @@ void MainWindow::connectActions()
     updateCampaignActions();
     updateProjectActions();
 
-    navigateTo(ui->dashboardPage, QStringLiteral("Главная"));
+    navigateTo(ui->clientsPage, QStringLiteral("Клиенты"));
 }
 

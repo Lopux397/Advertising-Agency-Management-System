@@ -11,6 +11,8 @@ int ProjectManager::addProject(Project project)
 {
     if (campaigns.findById(project.getCampaignId()) == nullptr)
         throw EntityNotFoundException("Campaign not found");
+    if (project.getStatus() == ProjectStatus::InProgress)
+        throw ValidationException("A project must be created in the planned state; create and assign its tasks before starting it");
 
     for (const auto& service : project.getServices())
     {
@@ -53,6 +55,45 @@ void ProjectManager::replaceProject(Project replacement)
     if (campaigns.findById(replacement.getCampaignId()) == nullptr)
         throw EntityNotFoundException("Campaign not found");
 
+    if (replacement.getStatus() == ProjectStatus::InProgress)
+    {
+        readinessChecker.checkProject(replacement, campaigns, projects, specialists, users, tasks, false);
+        if (!readinessChecker.isReady())
+            throw ValidationException("The project is not ready to start. Check the services and task assignments");
+
+        const AdvertisingCampaign* campaign = campaigns.findById(replacement.getCampaignId());
+        if (campaign == nullptr)
+            throw EntityNotFoundException("Campaign not found");
+        if (ProjectReadinessUtils::recordedExpensesExceedBudget(campaign->getBudget()))
+            throw ValidationException("Recorded campaign expenses exceed the allocated campaign budget");
+
+        double campaignProjectCost = replacement.calculateTotalCost();
+        for (const auto& currentProject : projects)
+        {
+            if (currentProject.getId() != projectId && currentProject.getCampaignId() == replacement.getCampaignId())
+                campaignProjectCost += currentProject.calculateTotalCost();
+        }
+        if (campaignProjectCost > campaign->getBudget().getAllocatedAmount())
+            throw ValidationException("Total costs of the campaign projects exceed the allocated campaign budget");
+    }
+
+    if (replacement.getStatus() == ProjectStatus::Completed)
+    {
+        if (!replacement.getActualEndDate())
+            throw ValidationException("Completed project must have an actual end date");
+        bool hasTasks = false;
+        for (const auto& task : tasks)
+        {
+            if (task.getProjectId() != projectId || task.getStatus() == TaskStatus::Cancelled)
+                continue;
+            hasTasks = true;
+            if (task.getStatus() != TaskStatus::Completed)
+                throw ValidationException("A project cannot be completed while it has unfinished tasks");
+        }
+        if (!hasTasks)
+            throw ValidationException("A project cannot be completed without tasks");
+    }
+
     std::unordered_set<int> serviceIds;
     for (const auto& service : replacement.getServices())
     {
@@ -76,6 +117,13 @@ void ProjectManager::replaceProject(Project replacement)
         }
     }
 
+    for (const auto& task : tasks)
+    {
+        if (task.getProjectId() == projectId && task.getServiceId() &&
+            !serviceIds.contains(*task.getServiceId()))
+            throw ValidationException("Cannot remove a service that is linked to an existing task");
+    }
+
     if (!projects.replaceById(projectId, std::move(replacement)))
         throw EntityNotFoundException("Project not found");
 
@@ -87,6 +135,11 @@ void ProjectManager::removeProject(int projectId)
     if (projects.findById(projectId) == nullptr)
         throw EntityNotFoundException("Project not found");
 
+    for (const auto& task : tasks)
+    {
+        if (task.getProjectId() == projectId)
+            throw ValidationException("Cannot delete a project that has tasks");
+    }
     projects.removeById(projectId);
     logger.log(LogLevel::Info, std::format("Project removed: ID = {}", projectId));
 }
@@ -107,8 +160,35 @@ void ProjectManager::setProjectStatus(int projectId, ProjectStatus status)
 
     if (project == nullptr)
         throw EntityNotFoundException("Project not found");
-    if (status == ProjectStatus::Completed && !project->getActualEndDate())
-        throw ValidationException("Completed project must have an actual end date");
+    if (status == ProjectStatus::InProgress)
+    {
+        readinessChecker.checkProject(*project, campaigns, projects, specialists, users, tasks);
+        if (!readinessChecker.isReady())
+        {
+            std::string message = "The project is not ready to start";
+            for (const auto& issue : readinessChecker.getIssues())
+                message += "; " + issue;
+            throw ValidationException(message);
+        }
+    }
+
+    if (status == ProjectStatus::Completed)
+    {
+        if (!project->getActualEndDate())
+            throw ValidationException("Completed project must have an actual end date");
+
+        bool hasActiveTasks = false;
+        for (const auto& task : tasks)
+        {
+            if (task.getProjectId() != projectId || task.getStatus() == TaskStatus::Cancelled)
+                continue;
+            hasActiveTasks = true;
+            if (task.getStatus() != TaskStatus::Completed)
+                throw ValidationException("A project cannot be completed while it has unfinished tasks");
+        }
+        if (!hasActiveTasks)
+            throw ValidationException("A project cannot be completed without tasks");
+    }
 
     project->setStatus(status);
     logger.log(LogLevel::Info, std::format("Project status changed: ID = {}", projectId));
@@ -252,8 +332,14 @@ void ProjectManager::removeService(int projectId, int serviceId)
 
     if (project == nullptr)
         throw EntityNotFoundException("Project not found");
-    if (!project->removeService(serviceId))
+    if (project->findServiceById(serviceId) == nullptr)
         throw EntityNotFoundException("Service not found");
+    for (const auto& task : tasks)
+    {
+        if (task.getProjectId() == projectId && task.getServiceId() == serviceId)
+            throw ValidationException("Cannot delete a service that is linked to a task");
+    }
+    project->removeService(serviceId);
 
     logger.log(LogLevel::Info, std::format("Service removed: project ID = {}, service ID = {}", projectId, serviceId));
 }
@@ -273,43 +359,6 @@ const Service* ProjectManager::findServiceById(int projectId, int serviceId) con
     return service;
 }
 
-void ProjectManager::assignSpecialist(int projectId, int serviceId, int specialistId)
-{
-    if (specialists.findById(specialistId) == nullptr)
-        throw EntityNotFoundException("Specialist not found");
-
-    Project* project = projects.findById(projectId);
-
-    if (project == nullptr)
-        throw EntityNotFoundException("Project not found");
-
-    Service* service = project->findServiceById(serviceId);
-
-    if (service == nullptr)
-        throw EntityNotFoundException("Service not found");
-    if (!service->assignSpecialist(specialistId))
-        throw DuplicateEntityException("Specialist is already assigned to this service");
-
-    logger.log(LogLevel::Info, std::format("Specialist assigned: project ID = {}, service ID = {}, specialist ID = {}", projectId, serviceId, specialistId));
-}
-
-void ProjectManager::removeSpecialistFromService(int projectId, int serviceId, int specialistId)
-{
-    Project* project = projects.findById(projectId);
-
-    if (project == nullptr)
-        throw EntityNotFoundException("Project not found");
-
-    Service* service = project->findServiceById(serviceId);
-
-    if (service == nullptr)
-        throw EntityNotFoundException("Service not found");
-    if (!service->removeSpecialist(specialistId))
-        throw EntityNotFoundException("Specialist is not assigned to this service");
-
-    logger.log(LogLevel::Info, std::format("Specialist removed from service: project ID = {}, service ID = {}, specialist ID = {}", projectId, serviceId, specialistId));
-}
-
 double ProjectManager::calculateServiceCost(int projectId, int serviceId) const
 {
     const Service* service = findServiceById(projectId, serviceId);
@@ -323,7 +372,7 @@ std::vector<std::string> ProjectManager::checkProjectReadiness(int projectId)
     if (project == nullptr)
         throw EntityNotFoundException("Project not found");
 
-    readinessChecker.checkProject(*project, campaigns, projects, specialists);
+    readinessChecker.checkProject(*project, campaigns, projects, specialists, users, tasks);
     std::vector<std::string> issues = readinessChecker.getIssues();
 
     if (issues.empty())

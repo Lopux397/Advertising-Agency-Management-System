@@ -589,7 +589,7 @@ QPushButton#cancelButton:pressed {
       <item>
        <widget class="QLabel" name="servicesHintLabel">
         <property name="text">
-         <string>Добавьте услуги проекта и назначьте специалистов для каждой услуги</string>
+         <string>Добавьте услуги проекта. Исполнители назначаются на отдельные задачи в разделе «Задачи».</string>
         </property>
         <property name="wordWrap">
          <bool>true</bool>
@@ -629,7 +629,7 @@ QPushButton#cancelButton:pressed {
          <number>0</number>
         </property>
         <property name="columnCount">
-         <number>4</number>
+         <number>3</number>
         </property>
         <attribute name="horizontalHeaderVisible">
          <bool>true</bool>
@@ -648,11 +648,6 @@ QPushButton#cancelButton:pressed {
         <column>
          <property name="text">
           <string>Название</string>
-         </property>
-        </column>
-        <column>
-         <property name="text">
-          <string>Специалисты</string>
          </property>
         </column>
         <column>

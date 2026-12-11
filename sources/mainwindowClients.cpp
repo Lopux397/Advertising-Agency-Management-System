@@ -39,6 +39,7 @@ void MainWindow::refreshClients(const QString& filter)
 
 void MainWindow::addOrEditClient(bool edit)
 {
+    requireCurrentPermission(Permission::ManageClients);
     const int id = edit ? selectedId(ui->clientsTable) : -1;
     const Client* existing = edit ? agency.getClientManager().findClientById(id) : nullptr;
     if (edit && !existing)
@@ -85,10 +86,10 @@ void MainWindow::addOrEditClient(bool edit)
         const auto contact = toStdString(form.contactPersonEdit->text());
         const auto phone = toStdString(form.phoneEdit->text());
         const auto email = toStdString(form.emailEdit->text());
+        const int savedId = edit ? id : agency.getClientManager().addClient(name, contact, phone, email);
         if (edit)
             agency.getClientManager().updateClient(id, name, contact, phone, email);
-        else
-            agency.getClientManager().addClient(name, contact, phone, email);
+        agency.recordAudit(currentSession.getUserId(), edit ? "UPDATE" : "CREATE", "CLIENT", savedId, name);
         saveData();
         refreshAll();
     });
@@ -97,6 +98,7 @@ void MainWindow::addOrEditClient(bool edit)
 
 void MainWindow::removeSelectedClient()
 {
+    requireCurrentPermission(Permission::ManageClients);
     const int id = selectedId(ui->clientsTable);
     if (id < 0) return;
     if (QMessageBox::question(this, QStringLiteral("Удаление клиента"), QStringLiteral("Удалить выбранного клиента? Если у него есть кампании, удаление будет запрещено."), QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
@@ -104,6 +106,7 @@ void MainWindow::removeSelectedClient()
     runSafely(QStringLiteral("Удаление клиента"), [this, id]
     {
         agency.getClientManager().removeClient(id);
+        agency.recordAudit(currentSession.getUserId(), "DELETE", "CLIENT", id, "Client removed");
         saveData();
         refreshAll();
     });

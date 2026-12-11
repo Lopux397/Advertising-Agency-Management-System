@@ -2,6 +2,7 @@
 
 #include "../headers/collection.h"
 #include "../headers/advertisingCampaign.h"
+#include "../headers/campaignExpense.h"
 #include "../headers/client.h"
 #include "../headers/project.h"
 #include "../headers/logger.h"
@@ -26,10 +27,13 @@ private:
     Collection<AdvertisingCampaign>& campaigns;
     const Collection<Client>& clients;
     const Collection<Project>& projects;
+    const Collection<CampaignExpense>& expenses;
     Logger& logger;
 public:
-    CampaignManager(Collection<AdvertisingCampaign>& campaignsTemp, const Collection<Client>& clientsTemp, const Collection<Project>& projectsTemp, Logger& loggerTemp)
-        : campaigns(campaignsTemp), clients(clientsTemp), projects(projectsTemp), logger(loggerTemp) {}
+    CampaignManager(Collection<AdvertisingCampaign>& campaignsTemp, const Collection<Client>& clientsTemp,
+                    const Collection<Project>& projectsTemp, const Collection<CampaignExpense>& expensesTemp,
+                    Logger& loggerTemp)
+        : campaigns(campaignsTemp), clients(clientsTemp), projects(projectsTemp), expenses(expensesTemp), logger(loggerTemp) {}
 
     int addCampaign(int clientId, const Budget& budget, std::string_view name, std::string_view description, const Date& startDate, const Date& endDate, CampaignStatus status);
     void updateCampaign(int campaignId, std::string_view name, std::string_view description);
@@ -43,7 +47,6 @@ public:
     void sortCampaignsByStartDate();
 
     void setCampaignBudget(int campaignId, double amount);
-    void addCampaignExpense(int campaignId, double amount);
     double getCampaignRemainingBudget(int campaignId) const;
     double getCampaignSpentAmount(int campaignId) const;
 };

@@ -1,0 +1,199 @@
+#include "../headers/taskManager.h"
+#include "../headers/authorizationManager.h"
+#include "../exceptions/duplicateEntityException.h"
+#include "../exceptions/authorizationException.h"
+#include "../exceptions/entityNotFoundException.h"
+#include "../exceptions/validationException.h"
+
+#include <format>
+#include <utility>
+
+int TaskManager::addTask(int projectId, std::optional<int> serviceId, std::string_view title,
+                         std::string_view description, const User& actor, TaskPriority priority,
+                         const Date& startDate, const Date& dueDate, int estimatedMinutes)
+{
+    AuthorizationManager::requirePermission(users, actor, Permission::ManageTasks);
+    const Project* project = projects.findById(projectId);
+    if (project == nullptr)
+        throw EntityNotFoundException("Project not found");
+    if (project->getStatus() == ProjectStatus::Completed || project->getStatus() == ProjectStatus::Suspended)
+        throw ValidationException("Tasks cannot be added to a completed or suspended project");
+    if (serviceId && project->findServiceById(*serviceId) == nullptr)
+        throw EntityNotFoundException("The selected service does not belong to the project");
+
+    Task task(projectId, serviceId, title, description, actor.getId(), priority,
+              startDate, dueDate, estimatedMinutes);
+    const int id = task.getId();
+    if (!tasks.add(std::move(task)))
+        throw DuplicateEntityException("Task already exists");
+    logger.log(LogLevel::Info, std::format("Task created: ID = {}, project ID = {}", id, projectId));
+    return id;
+}
+
+void TaskManager::updateTask(int taskId, std::string_view title, std::string_view description,
+                             TaskPriority priority, const Date& startDate, const Date& dueDate,
+                             int estimatedMinutes, const User& actor)
+{
+    AuthorizationManager::requirePermission(users, actor, Permission::ManageTasks);
+    Task* task = tasks.findById(taskId);
+    if (task == nullptr)
+        throw EntityNotFoundException("Task not found");
+    if (task->getStatus() == TaskStatus::Completed || task->getStatus() == TaskStatus::Cancelled)
+        throw ValidationException("A completed or cancelled task cannot be edited");
+    const Project* project = projects.findById(task->getProjectId());
+    if (project == nullptr)
+        throw EntityNotFoundException("The task project was not found");
+    if (project->getStatus() == ProjectStatus::Completed)
+        throw ValidationException("A task in a completed project cannot be edited");
+    Task replacement = *task;
+    replacement.setTitle(title);
+    replacement.setDescription(description);
+    replacement.setPriority(priority);
+    replacement.setPeriod(startDate, dueDate);
+    replacement.setEstimatedMinutes(estimatedMinutes);
+    *task = std::move(replacement);
+    logger.log(LogLevel::Info, std::format("Task updated: ID = {}", taskId));
+}
+
+void TaskManager::assignSpecialist(int taskId, int specialistId, const User& actor)
+{
+    AuthorizationManager::requirePermission(users, actor, Permission::ManageTasks);
+    const Specialist* specialist = specialists.findById(specialistId);
+    if (specialist == nullptr)
+        throw EntityNotFoundException("Specialist not found");
+    if (!specialist->isActive())
+        throw ValidationException("An inactive specialist cannot be assigned to a task");
+    const bool hasActiveAccount = !users.findIf([specialistId](const User& user)
+    {
+        return user.isActive() && user.getRole() == Role::Specialist &&
+               user.getSpecialistId() == specialistId;
+    }).empty();
+    if (!hasActiveAccount)
+        throw ValidationException("The specialist must have an active user account before receiving tasks");
+    Task* task = tasks.findById(taskId);
+    if (task == nullptr)
+        throw EntityNotFoundException("Task not found");
+    if (task->getStatus() == TaskStatus::Completed || task->getStatus() == TaskStatus::Cancelled)
+        throw ValidationException("A completed or cancelled task cannot be assigned");
+    const Project* project = projects.findById(task->getProjectId());
+    if (project == nullptr)
+        throw EntityNotFoundException("The task project was not found");
+    if (project->getStatus() == ProjectStatus::Completed || project->getStatus() == ProjectStatus::Suspended)
+        throw ValidationException("A specialist cannot be assigned to a task in a completed or suspended project");
+    task->assignSpecialist(specialistId);
+    logger.log(LogLevel::Info, std::format("Specialist assigned to task: task ID = {}, specialist ID = {}", taskId, specialistId));
+}
+
+void TaskManager::removeAssignee(int taskId, const User& actor)
+{
+    AuthorizationManager::requirePermission(users, actor, Permission::ManageTasks);
+    Task* task = tasks.findById(taskId);
+    if (task == nullptr)
+        throw EntityNotFoundException("Task not found");
+    if (task->getStatus() == TaskStatus::Completed)
+        throw ValidationException("A completed task cannot lose its assignee");
+    task->assignSpecialist(std::nullopt);
+    logger.log(LogLevel::Info, std::format("Task assignee removed: ID = {}", taskId));
+}
+
+void TaskManager::changeStatus(int taskId, TaskStatus status, const User& actor)
+{
+    const User& authenticatedActor = AuthorizationManager::requireStoredUser(users, actor);
+    Task* task = tasks.findById(taskId);
+    if (task == nullptr)
+        throw EntityNotFoundException("Task not found");
+
+    const TaskStatus current = task->getStatus();
+    const Project* project = projects.findById(task->getProjectId());
+    if (project == nullptr)
+        throw EntityNotFoundException("The task project was not found");
+    if ((status == TaskStatus::InProgress || status == TaskStatus::OnReview) &&
+        project->getStatus() != ProjectStatus::InProgress)
+        throw ValidationException("A task can be started or submitted only while its project is in progress");
+    if (authenticatedActor.getRole() == Role::Specialist)
+    {
+        if (!authenticatedActor.getSpecialistId() || task->getAssignedSpecialistId() != authenticatedActor.getSpecialistId())
+            throw AuthorizationException("A specialist can change only their assigned tasks");
+        AuthorizationManager::requirePermission(authenticatedActor, Permission::UpdateAssignedTasks);
+        const bool allowed =
+            (current == TaskStatus::Assigned && status == TaskStatus::InProgress) ||
+            (current == TaskStatus::InProgress &&
+                (status == TaskStatus::OnReview || status == TaskStatus::Blocked)) ||
+            (current == TaskStatus::Blocked && status == TaskStatus::InProgress);
+        if (!allowed)
+            throw ValidationException("A specialist cannot make this task status transition");
+    }
+    else
+    {
+        AuthorizationManager::requirePermission(users, actor, Permission::ManageTasks);
+        if (current == TaskStatus::Completed || current == TaskStatus::Cancelled)
+            throw ValidationException("A completed or cancelled task cannot be changed");
+
+        const bool allowed = status == TaskStatus::Cancelled ||
+            (current == TaskStatus::Assigned && status == TaskStatus::Blocked) ||
+            (current == TaskStatus::InProgress && status == TaskStatus::Blocked) ||
+            (current == TaskStatus::OnReview &&
+                (status == TaskStatus::Completed || status == TaskStatus::InProgress || status == TaskStatus::Blocked)) ||
+            (current == TaskStatus::Blocked && status == TaskStatus::InProgress);
+        if (!allowed)
+            throw ValidationException("The requested task status transition is not allowed");
+    }
+
+    task->setStatus(status);
+    logger.log(LogLevel::Info, std::format("Task status changed: ID = {}, status = {}", taskId, static_cast<int>(status)));
+}
+
+void TaskManager::removeTask(int taskId, const User& actor)
+{
+    AuthorizationManager::requirePermission(users, actor, Permission::ManageTasks);
+    Task* task = tasks.findById(taskId);
+    if (task == nullptr)
+        throw EntityNotFoundException("Task not found");
+    if (task->getStatus() == TaskStatus::Completed)
+        throw ValidationException("A completed task cannot be cancelled");
+    task->setStatus(TaskStatus::Cancelled);
+    logger.log(LogLevel::Info, std::format("Task cancelled: ID = {}", taskId));
+}
+
+const Task* TaskManager::findTaskById(int taskId) const { return tasks.findById(taskId); }
+const Collection<Task>& TaskManager::getTasks() const { return tasks; }
+std::vector<const Task*> TaskManager::findTasksByProject(int projectId) const
+{
+    if (projects.findById(projectId) == nullptr)
+        throw EntityNotFoundException("Project not found");
+    return std::as_const(tasks).findIf([projectId](const Task& task) { return task.getProjectId() == projectId; });
+}
+std::vector<const Task*> TaskManager::findTasksBySpecialist(int specialistId) const
+{
+    if (specialists.findById(specialistId) == nullptr)
+        throw EntityNotFoundException("Specialist not found");
+    return std::as_const(tasks).findIf([specialistId](const Task& task)
+    {
+        return task.getAssignedSpecialistId() == specialistId;
+    });
+}
+std::vector<const Task*> TaskManager::findTasksByStatus(TaskStatus status) const
+{
+    return std::as_const(tasks).findIf([status](const Task& task) { return task.getStatus() == status; });
+}
+std::vector<const Task*> TaskManager::getOverdueTasks(const Date& currentDate) const
+{
+    return std::as_const(tasks).findIf([&currentDate](const Task& task) { return task.isOverdue(currentDate); });
+}
+int TaskManager::getProjectProgressPercent(int projectId) const
+{
+    const auto projectTasks = findTasksByProject(projectId);
+    if (projectTasks.empty())
+        return 0;
+    std::size_t relevant = 0;
+    std::size_t completed = 0;
+    for (const Task* task : projectTasks)
+    {
+        if (task->getStatus() == TaskStatus::Cancelled)
+            continue;
+        ++relevant;
+        if (task->getStatus() == TaskStatus::Completed)
+            ++completed;
+    }
+    return relevant == 0 ? 0 : static_cast<int>((completed * 100U) / relevant);
+}

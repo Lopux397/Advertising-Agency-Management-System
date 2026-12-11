@@ -8,9 +8,11 @@
 #include <ranges>
 #include <utility>
 
-int SpecialistManager::addSpecialist(std::string_view name, SpecialistType specialization, std::string_view phone, std::string_view email)
+int SpecialistManager::addSpecialist(std::string_view name, SpecialistType specialization, std::string_view phone,
+                                     std::string_view email, int weeklyCapacityMinutes)
 {
     Specialist specialist(name, specialization, phone, email);
+    specialist.setWeeklyCapacityMinutes(weeklyCapacityMinutes);
     int specialistId = specialist.getId();
 
     if (!specialists.add(std::move(specialist)))
@@ -20,7 +22,9 @@ int SpecialistManager::addSpecialist(std::string_view name, SpecialistType speci
     return specialistId;
 }
 
-void SpecialistManager::updateSpecialist(int specialistId, std::string_view name, SpecialistType specialization, std::string_view phone, std::string_view email)
+void SpecialistManager::updateSpecialist(int specialistId, std::string_view name, SpecialistType specialization,
+                                         std::string_view phone, std::string_view email,
+                                         int weeklyCapacityMinutes, bool active)
 {
     Specialist* specialist = specialists.findById(specialistId);
 
@@ -40,6 +44,8 @@ void SpecialistManager::updateSpecialist(int specialistId, std::string_view name
     replacement.setSpecialization(specialization);
     replacement.setPhone(phone);
     replacement.setEmail(email);
+    replacement.setWeeklyCapacityMinutes(weeklyCapacityMinutes);
+    replacement.setActive(active);
     *specialist = std::move(replacement);
 
     logger.log(LogLevel::Info, std::format("Specialist updated: ID = {}", specialistId));
@@ -47,20 +53,13 @@ void SpecialistManager::updateSpecialist(int specialistId, std::string_view name
 
 void SpecialistManager::removeSpecialist(int specialistId)
 {
-    if (specialists.findById(specialistId) == nullptr)
+    Specialist* specialist = specialists.findById(specialistId);
+    if (specialist == nullptr)
         throw EntityNotFoundException("Specialist not found");
 
-    for (const auto& project : projects)
-    {
-        for (const auto& service : project.getServices())
-        {
-            if (std::ranges::contains(service->getSpecialistIds(), specialistId))
-                throw ValidationException("Cannot delete specialist assigned to a service");
-        }
-    }
-
-    specialists.removeById(specialistId);
-    logger.log(LogLevel::Info, std::format("Specialist removed: ID = {}", specialistId));
+    // Сотрудник деактивируется, а не удаляется: его прежние назначения и история должны сохраниться.
+    specialist->setActive(false);
+    logger.log(LogLevel::Info, std::format("Specialist deactivated: ID = {}", specialistId));
 }
 
 const Specialist* SpecialistManager::findSpecialistById(int specialistId) const

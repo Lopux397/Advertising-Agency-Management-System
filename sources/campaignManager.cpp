@@ -64,7 +64,12 @@ void CampaignManager::removeCampaign(int campaignId)
     for (const auto& project : projects)
     {
         if (project.getCampaignId() == campaignId)
-            throw ValidationException("Cannot delete campaign with existing projects");
+            throw ValidationException("Cannot delete a campaign that has projects");
+    }
+    for (const auto& expense : expenses)
+    {
+        if (expense.getCampaignId() == campaignId)
+            throw ValidationException("Cannot delete a campaign that has recorded expenses");
     }
 
     campaigns.removeById(campaignId);
@@ -135,17 +140,6 @@ void CampaignManager::setCampaignBudget(int campaignId, double amount)
 
     campaign->getBudget().setAllocatedAmount(amount);
     logger.log(LogLevel::Info, std::format("Campaign budget changed: ID = {}, amount = {}", campaignId, amount));
-}
-
-void CampaignManager::addCampaignExpense(int campaignId, double amount)
-{
-    AdvertisingCampaign* campaign = campaigns.findById(campaignId);
-
-    if (campaign == nullptr)
-        throw EntityNotFoundException("Campaign not found");
-
-    campaign->getBudget().addExpense(amount);
-    logger.log(LogLevel::Info, std::format("Campaign expense added: ID = {}, amount = {}", campaignId, amount));
 }
 
 double CampaignManager::getCampaignRemainingBudget(int campaignId) const

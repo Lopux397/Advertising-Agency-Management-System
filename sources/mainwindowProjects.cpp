@@ -36,6 +36,7 @@ void MainWindow::refreshProjects(const QString& filter)
 
 void MainWindow::removeSelectedProject()
 {
+    requireCurrentPermission(Permission::ManageProjects);
     const int id = selectedId(ui->projectsTable);
     if (id < 0) return;
     if (QMessageBox::question(this, QStringLiteral("Удаление проекта"), QStringLiteral("Удалить выбранный проект вместе со всеми его услугами?"), QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
@@ -43,6 +44,7 @@ void MainWindow::removeSelectedProject()
     runSafely(QStringLiteral("Удаление проекта"), [this, id]
     {
         agency.getProjectManager().removeProject(id);
+        agency.recordAudit(currentSession.getUserId(), "DELETE", "PROJECT", id, "Project removed");
         saveData();
         refreshAll();
     });

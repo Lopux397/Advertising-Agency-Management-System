@@ -26,9 +26,6 @@ public:
     void setName(std::string_view nameTemp);
     void setDescription(std::string_view descriptionTemp);
 
-    bool assignSpecialist(int specialistId);
-    bool removeSpecialist(int specialistId);
-
     virtual double calculateCost() const = 0;
     virtual std::string_view getType() const = 0;
 

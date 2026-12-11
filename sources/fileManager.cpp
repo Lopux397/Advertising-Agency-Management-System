@@ -3,6 +3,13 @@
 #include "../headers/designService.h"
 #include "../headers/copywritingService.h"
 #include "../headers/promotionService.h"
+#include "../headers/user.h"
+#include "../headers/clientInteraction.h"
+#include "../headers/campaignExpense.h"
+#include "../headers/task.h"
+#include "../headers/taskComment.h"
+#include "../headers/timeEntry.h"
+#include "../headers/notification.h"
 #include "../exceptions/fileOperationException.h"
 #include "../exceptions/inputFormatException.h"
 #include "../exceptions/duplicateEntityException.h"
@@ -15,6 +22,7 @@
 #include <fstream>
 #include <optional>
 #include <system_error>
+#include <unordered_map>
 #include <utility>
 
 namespace
@@ -73,29 +81,43 @@ public:
     }
 };
 
-FileManager::FileManager(const std::filesystem::path& filePathTemp) : filePath(filePathTemp)
+FileManager::FileManager(const std::filesystem::path& filePathTemp)
 {
-    if (filePath.empty())
+    setFilePath(filePathTemp);
+}
+
+void FileManager::setFilePath(const std::filesystem::path& filePathTemp)
+{
+    if (filePathTemp.empty())
         throw FileOperationException("File path cannot be empty");
 
-    const std::filesystem::path directory = filePath.parent_path();
-
-    if (!directory.empty())
+    if (const std::filesystem::path directory = filePathTemp.parent_path();
+        !directory.empty())
     {
         std::error_code error;
         std::filesystem::create_directories(directory, error);
-
         if (error)
             throw FileOperationException(std::format("Cannot create directory '{}': {}", directory.string(), error.message()));
     }
+
+    filePath = filePathTemp;
 }
 
-void FileManager::writeRecords(const std::filesystem::path& path, const Collection<Client>& clients, const Collection<Specialist>& specialists, const Collection<AdvertisingCampaign>& campaigns, const Collection<Project>& projects) const
+void FileManager::writeRecords(const std::filesystem::path& path,
+                               const Collection<Client>& clients, const Collection<Specialist>& specialists,
+                               const Collection<AdvertisingCampaign>& campaigns, const Collection<Project>& projects,
+                               const Collection<User>& users, const Collection<ClientInteraction>& interactions,
+                               const Collection<CampaignExpense>& expenses, const Collection<Task>& tasks,
+                               const Collection<TaskComment>& comments, const Collection<TimeEntry>& timeEntries,
+                               const Collection<Notification>& notifications) const
 {
     std::ofstream out(path, std::ios::out | std::ios::trunc);
 
     if (!out.is_open())
         throw FileOperationException(std::format("The file at the path '{}' could not be opened", path.string()));
+
+    // Версия формата позволяет расширять набор записей и сохранять совместимость со старыми файлами.
+    out << "FORMAT#2\n";
 
     // Порядок записей важен при загрузке: запись может ссылаться только на уже прочитанные сущности.
     for (const auto& client : clients)
@@ -122,6 +144,42 @@ void FileManager::writeRecords(const std::filesystem::path& path, const Collecti
         out << '\n';
     }
 
+    for (const auto& user : users)
+    {
+        user.save(out);
+        out << '\n';
+    }
+    for (const auto& interaction : interactions)
+    {
+        interaction.save(out);
+        out << '\n';
+    }
+    for (const auto& expense : expenses)
+    {
+        expense.save(out);
+        out << '\n';
+    }
+    for (const auto& task : tasks)
+    {
+        task.save(out);
+        out << '\n';
+    }
+    for (const auto& comment : comments)
+    {
+        comment.save(out);
+        out << '\n';
+    }
+    for (const auto& entry : timeEntries)
+    {
+        entry.save(out);
+        out << '\n';
+    }
+    for (const auto& notification : notifications)
+    {
+        notification.save(out);
+        out << '\n';
+    }
+
     if (!out)
         throw FileOperationException(std::format("The file at the path '{}' could not record", path.string()));
 
@@ -131,7 +189,26 @@ void FileManager::writeRecords(const std::filesystem::path& path, const Collecti
         throw FileOperationException(std::format("The file at the path '{}' could not be closed", path.string()));
 }
 
-void FileManager::save(const Collection<Client>& clients, const Collection<Specialist>& specialists, const Collection<AdvertisingCampaign>& campaigns, const Collection<Project>& projects) const
+void FileManager::save(const Collection<Client>& clients, const Collection<Specialist>& specialists,
+                       const Collection<AdvertisingCampaign>& campaigns, const Collection<Project>& projects) const
+{
+    const Collection<User> users;
+    const Collection<ClientInteraction> interactions;
+    const Collection<CampaignExpense> expenses;
+    const Collection<Task> tasks;
+    const Collection<TaskComment> comments;
+    const Collection<TimeEntry> timeEntries;
+    const Collection<Notification> notifications;
+    save(clients, specialists, campaigns, projects, users, interactions, expenses,
+         tasks, comments, timeEntries, notifications);
+}
+
+void FileManager::save(const Collection<Client>& clients, const Collection<Specialist>& specialists,
+                       const Collection<AdvertisingCampaign>& campaigns, const Collection<Project>& projects,
+                       const Collection<User>& users, const Collection<ClientInteraction>& interactions,
+                       const Collection<CampaignExpense>& expenses, const Collection<Task>& tasks,
+                       const Collection<TaskComment>& comments, const Collection<TimeEntry>& timeEntries,
+                       const Collection<Notification>& notifications) const
 {
     std::filesystem::path tempPath = filePath;
     tempPath += ".tmp";
@@ -141,7 +218,8 @@ void FileManager::save(const Collection<Client>& clients, const Collection<Speci
     const TemporaryFileCleanup cleanupTemporaryFile(tempPath);
 
     // Сначала всё записывается во временный файл: ошибка записи не повреждает существующие данные.
-    writeRecords(tempPath, clients, specialists, campaigns, projects);
+    writeRecords(tempPath, clients, specialists, campaigns, projects, users, interactions,
+                 expenses, tasks, comments, timeEntries, notifications);
 
     bool backupCreated = false;
 
@@ -176,7 +254,26 @@ void FileManager::save(const Collection<Client>& clients, const Collection<Speci
     }
 }
 
-bool FileManager::load(Collection<Client>& clients, Collection<Specialist>& specialists, Collection<AdvertisingCampaign>& campaigns, Collection<Project>& projects) const
+bool FileManager::load(Collection<Client>& clients, Collection<Specialist>& specialists,
+                       Collection<AdvertisingCampaign>& campaigns, Collection<Project>& projects) const
+{
+    Collection<User> users;
+    Collection<ClientInteraction> interactions;
+    Collection<CampaignExpense> expenses;
+    Collection<Task> tasks;
+    Collection<TaskComment> comments;
+    Collection<TimeEntry> timeEntries;
+    Collection<Notification> notifications;
+    return load(clients, specialists, campaigns, projects, users, interactions, expenses,
+                tasks, comments, timeEntries, notifications);
+}
+
+bool FileManager::load(Collection<Client>& clients, Collection<Specialist>& specialists,
+                       Collection<AdvertisingCampaign>& campaigns, Collection<Project>& projects,
+                       Collection<User>& users, Collection<ClientInteraction>& interactions,
+                       Collection<CampaignExpense>& expenses, Collection<Task>& tasks,
+                       Collection<TaskComment>& comments, Collection<TimeEntry>& timeEntries,
+                       Collection<Notification>& notifications) const
 {
     std::error_code error;
     const bool exists = std::filesystem::exists(filePath, error);
@@ -191,6 +288,13 @@ bool FileManager::load(Collection<Client>& clients, Collection<Specialist>& spec
         specialists.clear();
         campaigns.clear();
         projects.clear();
+        users.clear();
+        interactions.clear();
+        expenses.clear();
+        tasks.clear();
+        comments.clear();
+        timeEntries.clear();
+        notifications.clear();
         return false;
     }
 
@@ -231,11 +335,19 @@ bool FileManager::load(Collection<Client>& clients, Collection<Specialist>& spec
         throw FileOperationException(std::format("Read error in file '{}'", filePath.string()));
 
     in.close();
+    validateExtendedRelations(state, lineNumber);
 
     clients = std::move(state.clients);
     specialists = std::move(state.specialists);
     campaigns = std::move(state.campaigns);
     projects = std::move(state.projects);
+    users = std::move(state.users);
+    interactions = std::move(state.clientInteractions);
+    expenses = std::move(state.campaignExpenses);
+    tasks = std::move(state.tasks);
+    comments = std::move(state.taskComments);
+    timeEntries = std::move(state.timeEntries);
+    notifications = std::move(state.notifications);
 
     return true;
 }
@@ -247,7 +359,13 @@ void FileManager::loadLine(LoadState& state, const std::string& line, int lineNu
     const std::string type = std::move(fields.front());
     fields.erase(fields.begin());
 
-    if (type == "CLIENT")
+    if (type == "FORMAT")
+    {
+        checkFields(fields, 1, lineNumber, "FORMAT");
+        if (fields.front() != "2")
+            throw InputFormatException(std::format("Line {}: unsupported data format version '{}'", lineNumber, fields.front()));
+    }
+    else if (type == "CLIENT")
         loadClient(state, fields, lineNumber);
     else if (type == "SPECIALIST")
         loadSpecialist(state, fields, lineNumber);
@@ -255,6 +373,20 @@ void FileManager::loadLine(LoadState& state, const std::string& line, int lineNu
         loadCampaign(state, fields, lineNumber);
     else if (type == "PROJECT")
         loadProject(state, fields, lineNumber);
+    else if (type == "USER")
+        loadUser(state, fields, lineNumber);
+    else if (type == "CLIENT_INTERACTION")
+        loadClientInteraction(state, fields, lineNumber);
+    else if (type == "CAMPAIGN_EXPENSE")
+        loadCampaignExpense(state, fields, lineNumber);
+    else if (type == "TASK")
+        loadTask(state, fields, lineNumber);
+    else if (type == "TASK_COMMENT")
+        loadTaskComment(state, fields, lineNumber);
+    else if (type == "TIME_ENTRY")
+        loadTimeEntry(state, fields, lineNumber);
+    else if (type == "NOTIFICATION")
+        loadNotification(state, fields, lineNumber);
     else
         throw InputFormatException(std::format("Line {}: unknown record type '{}'", lineNumber, type));
 }
@@ -273,7 +405,8 @@ void FileManager::loadClient(LoadState& state, const std::vector<std::string>& f
 
 void FileManager::loadSpecialist(LoadState& state, const std::vector<std::string>& fields, int lineNumber) const
 {
-    checkFields(fields, 5, lineNumber, "SPECIALIST");
+    if (fields.size() != 5 && fields.size() != 7)
+        throw InputFormatException(std::format("Line {}: SPECIALIST needs 5 or 7 fields, got {}", lineNumber, fields.size()));
 
     const int id = parseInt(fields[0], lineNumber, "specialist id");
     const int typeValue = parseInt(fields[2], lineNumber, "specialist type");
@@ -282,7 +415,18 @@ void FileManager::loadSpecialist(LoadState& state, const std::vector<std::string
         typeValue > std::to_underlying(SpecialistType::Copywriter))
         throw InputFormatException(std::format("Line {}: invalid specialist type {}", lineNumber, typeValue));
 
-    Specialist specialist = Specialist::restore(id, fields[1], static_cast<SpecialistType>(typeValue), fields[3], fields[4]);
+    bool active = true;
+    int weeklyCapacityMinutes = 2400;
+    if (fields.size() == 7)
+    {
+        const int activeValue = parseInt(fields[5], lineNumber, "specialist active flag");
+        weeklyCapacityMinutes = parseInt(fields[6], lineNumber, "weekly capacity");
+        if (activeValue != 0 && activeValue != 1)
+            throw InputFormatException(std::format("Line {}: specialist active flag must be 0 or 1", lineNumber));
+        active = activeValue == 1;
+    }
+    Specialist specialist = Specialist::restore(id, fields[1], static_cast<SpecialistType>(typeValue),
+                                                  fields[3], fields[4], active, weeklyCapacityMinutes);
 
     if (!state.specialists.add(std::move(specialist)))
         throw DuplicateEntityException(std::format("Duplicate specialist ID {}", id));
@@ -472,6 +616,228 @@ ServicePtr FileManager::loadService(LoadState& state, FieldReader& reader) const
         throw DuplicateEntityException(std::format("Duplicate service ID {}", serviceId));
 
     return service;
+}
+
+
+void FileManager::loadUser(LoadState& state, const std::vector<std::string>& fields, int lineNumber) const
+{
+    checkFields(fields, 7, lineNumber, "USER");
+    const int id = parseInt(fields[0], lineNumber, "user id");
+    const int roleValue = parseInt(fields[4], lineNumber, "user role");
+    const int activeValue = parseInt(fields[6], lineNumber, "user active flag");
+    if (roleValue < std::to_underlying(Role::Admin) || roleValue > std::to_underlying(Role::Specialist))
+        throw InputFormatException(std::format("Line {}: invalid user role", lineNumber));
+    if (activeValue != 0 && activeValue != 1)
+        throw InputFormatException(std::format("Line {}: user active flag must be 0 or 1", lineNumber));
+    std::optional<int> specialistId;
+    if (fields[5] != "-")
+        specialistId = parseInt(fields[5], lineNumber, "specialist id");
+    const Role role = static_cast<Role>(roleValue);
+    if ((role == Role::Specialist) != specialistId.has_value())
+        throw InputFormatException(std::format("Line {}: user role and specialist link are inconsistent", lineNumber));
+    if (!state.usernames.insert(fields[1]).second)
+        throw DuplicateEntityException(std::format("Duplicate username '{}'", fields[1]));
+
+    User user = User::restore({id, fields[1], fields[2], fields[3], role, specialistId, activeValue == 1});
+    if (!state.users.add(std::move(user)))
+        throw DuplicateEntityException(std::format("Duplicate user ID {}", id));
+}
+
+void FileManager::loadClientInteraction(LoadState& state, const std::vector<std::string>& fields, int lineNumber) const
+{
+    checkFields(fields, 11, lineNumber, "CLIENT_INTERACTION");
+    const int id = parseInt(fields[0], lineNumber, "interaction id");
+    const int clientId = parseInt(fields[1], lineNumber, "client id");
+    const int userId = parseInt(fields[2], lineNumber, "user id");
+    const int typeValue = parseInt(fields[3], lineNumber, "interaction type");
+    if (typeValue < std::to_underlying(InteractionType::PhoneCall) || typeValue > std::to_underlying(InteractionType::Note))
+        throw InputFormatException(std::format("Line {}: invalid interaction type", lineNumber));
+    const Date date = parseDate(fields[4], fields[5], fields[6], lineNumber, "interaction date");
+    std::optional<Date> nextContactDate;
+    if (fields[8] != "-" || fields[9] != "-" || fields[10] != "-")
+        nextContactDate = parseDate(fields[8], fields[9], fields[10], lineNumber, "next contact date");
+    auto item = ClientInteraction::restore(id, clientId, userId, static_cast<InteractionType>(typeValue),
+                                           date, fields[7], nextContactDate);
+    if (!state.clientInteractions.add(std::move(item)))
+        throw DuplicateEntityException(std::format("Duplicate client interaction ID {}", id));
+}
+
+void FileManager::loadCampaignExpense(LoadState& state, const std::vector<std::string>& fields, int lineNumber) const
+{
+    checkFields(fields, 9, lineNumber, "CAMPAIGN_EXPENSE");
+    const int id = parseInt(fields[0], lineNumber, "expense id");
+    const int campaignId = parseInt(fields[1], lineNumber, "campaign id");
+    const double amount = parseDouble(fields[2], lineNumber, "expense amount");
+    const int categoryValue = parseInt(fields[3], lineNumber, "expense category");
+    if (categoryValue < std::to_underlying(ExpenseCategory::AdvertisingPlacement) ||
+        categoryValue > std::to_underlying(ExpenseCategory::Other))
+        throw InputFormatException(std::format("Line {}: invalid expense category", lineNumber));
+    const Date date = parseDate(fields[5], fields[6], fields[7], lineNumber, "expense date");
+    const int createdByUserId = parseInt(fields[8], lineNumber, "expense author id");
+    auto item = CampaignExpense::restore(id, campaignId, amount, static_cast<ExpenseCategory>(categoryValue),
+                                         fields[4], date, createdByUserId);
+    if (!state.campaignExpenses.add(std::move(item)))
+        throw DuplicateEntityException(std::format("Duplicate campaign expense ID {}", id));
+}
+
+void FileManager::loadTask(LoadState& state, const std::vector<std::string>& fields, int lineNumber) const
+{
+    checkFields(fields, 16, lineNumber, "TASK");
+    const int id = parseInt(fields[0], lineNumber, "task id");
+    const int projectId = parseInt(fields[1], lineNumber, "project id");
+    std::optional<int> serviceId;
+    if (fields[2] != "-") serviceId = parseInt(fields[2], lineNumber, "service id");
+    std::optional<int> specialistId;
+    if (fields[5] != "-") specialistId = parseInt(fields[5], lineNumber, "assigned specialist id");
+    const int createdBy = parseInt(fields[6], lineNumber, "task author id");
+    const int statusValue = parseInt(fields[7], lineNumber, "task status");
+    const int priorityValue = parseInt(fields[8], lineNumber, "task priority");
+    if (statusValue < std::to_underlying(TaskStatus::New) || statusValue > std::to_underlying(TaskStatus::Cancelled))
+        throw InputFormatException(std::format("Line {}: invalid task status", lineNumber));
+    if (priorityValue < std::to_underlying(TaskPriority::Low) || priorityValue > std::to_underlying(TaskPriority::Urgent))
+        throw InputFormatException(std::format("Line {}: invalid task priority", lineNumber));
+    const Date startDate = parseDate(fields[9], fields[10], fields[11], lineNumber, "task start date");
+    const Date dueDate = parseDate(fields[12], fields[13], fields[14], lineNumber, "task due date");
+    const int estimatedMinutes = parseInt(fields[15], lineNumber, "estimated minutes");
+    Task item = Task::restore({id, projectId, serviceId, fields[3], fields[4], specialistId,
+                               createdBy, static_cast<TaskStatus>(statusValue),
+                               static_cast<TaskPriority>(priorityValue), startDate, dueDate, estimatedMinutes});
+    if (!state.tasks.add(std::move(item)))
+        throw DuplicateEntityException(std::format("Duplicate task ID {}", id));
+}
+
+void FileManager::loadTaskComment(LoadState& state, const std::vector<std::string>& fields, int lineNumber) const
+{
+    checkFields(fields, 7, lineNumber, "TASK_COMMENT");
+    const int id = parseInt(fields[0], lineNumber, "comment id");
+    const int taskId = parseInt(fields[1], lineNumber, "task id");
+    const int authorId = parseInt(fields[2], lineNumber, "comment author id");
+    const Date date = parseDate(fields[3], fields[4], fields[5], lineNumber, "comment date");
+    auto item = TaskComment::restore(id, taskId, authorId, date, fields[6]);
+    if (!state.taskComments.add(std::move(item)))
+        throw DuplicateEntityException(std::format("Duplicate task comment ID {}", id));
+}
+
+void FileManager::loadTimeEntry(LoadState& state, const std::vector<std::string>& fields, int lineNumber) const
+{
+    checkFields(fields, 8, lineNumber, "TIME_ENTRY");
+    const int id = parseInt(fields[0], lineNumber, "time entry id");
+    const int taskId = parseInt(fields[1], lineNumber, "task id");
+    const int specialistId = parseInt(fields[2], lineNumber, "specialist id");
+    const Date date = parseDate(fields[3], fields[4], fields[5], lineNumber, "work date");
+    const int minutes = parseInt(fields[6], lineNumber, "duration minutes");
+    auto item = TimeEntry::restore(id, taskId, specialistId, date, minutes, fields[7]);
+    if (!state.timeEntries.add(std::move(item)))
+        throw DuplicateEntityException(std::format("Duplicate time entry ID {}", id));
+}
+
+void FileManager::loadNotification(LoadState& state, const std::vector<std::string>& fields, int lineNumber) const
+{
+    checkFields(fields, 9, lineNumber, "NOTIFICATION");
+    const int id = parseInt(fields[0], lineNumber, "notification id");
+    const int userId = parseInt(fields[1], lineNumber, "recipient user id");
+    const int typeValue = parseInt(fields[2], lineNumber, "notification type");
+    if (typeValue < std::to_underlying(NotificationType::TaskAssigned) ||
+        typeValue > std::to_underlying(NotificationType::General))
+        throw InputFormatException(std::format("Line {}: invalid notification type", lineNumber));
+    const Date date = parseDate(fields[4], fields[5], fields[6], lineNumber, "notification date");
+    const int readValue = parseInt(fields[7], lineNumber, "notification read flag");
+    if (readValue != 0 && readValue != 1)
+        throw InputFormatException(std::format("Line {}: notification read flag must be 0 or 1", lineNumber));
+    const int relatedTaskId = parseInt(fields[8], lineNumber, "related task id");
+    auto item = Notification::restore(id, userId, static_cast<NotificationType>(typeValue),
+                                      fields[3], date, readValue == 1, relatedTaskId);
+    if (!state.notifications.add(std::move(item)))
+        throw DuplicateEntityException(std::format("Duplicate notification ID {}", id));
+}
+
+void FileManager::validateExtendedRelations(const LoadState& state, int lineNumber) const
+{
+    if (!state.users.empty())
+    {
+        bool hasActiveAdministrator = false;
+        for (const auto& user : state.users)
+        {
+            if (user.getRole() == Role::Admin && user.isActive())
+            {
+                hasActiveAdministrator = true;
+                break;
+            }
+        }
+        if (!hasActiveAdministrator)
+            throw InputFormatException(std::format(
+                "Line {}: the data file must contain at least one active administrator", lineNumber));
+    }
+
+    std::unordered_set<int> linkedSpecialists;
+    for (const auto& user : state.users)
+    {
+        if (user.getSpecialistId())
+        {
+            if (state.specialists.findById(*user.getSpecialistId()) == nullptr)
+                throw InputFormatException(std::format("Line {}: user {} references a missing specialist", lineNumber, user.getId()));
+            if (!linkedSpecialists.insert(*user.getSpecialistId()).second)
+                throw InputFormatException(std::format("Line {}: multiple accounts reference the same specialist", lineNumber));
+        }
+    }
+
+    for (const auto& interaction : state.clientInteractions)
+    {
+        if (state.clients.findById(interaction.getClientId()) == nullptr || state.users.findById(interaction.getUserId()) == nullptr)
+            throw InputFormatException(std::format("Line {}: client interaction references a missing client or user", lineNumber));
+    }
+
+    std::unordered_map<int, double> expensesByCampaign;
+    for (const auto& expense : state.campaignExpenses)
+    {
+        if (state.campaigns.findById(expense.getCampaignId()) == nullptr || state.users.findById(expense.getCreatedByUserId()) == nullptr)
+            throw InputFormatException(std::format("Line {}: campaign expense references a missing campaign or user", lineNumber));
+        expensesByCampaign[expense.getCampaignId()] += expense.getAmount();
+    }
+
+    for (const auto& [campaignId, totalExpenses] : expensesByCampaign)
+    {
+        const AdvertisingCampaign& campaign = state.campaigns.getById(campaignId);
+        const double recordedAmount = campaign.getBudget().getSpentAmount();
+        const double tolerance = 0.01;
+        if (totalExpenses - recordedAmount > tolerance)
+            throw InputFormatException(std::format(
+                "Line {}: detailed expenses exceed the recorded campaign expenses for campaign {}",
+                lineNumber, campaignId));
+    }
+
+    for (const auto& task : state.tasks)
+    {
+        const Project* project = state.projects.findById(task.getProjectId());
+        if (project == nullptr || state.users.findById(task.getCreatedByUserId()) == nullptr)
+            throw InputFormatException(std::format("Line {}: task references a missing project or author", lineNumber));
+        if (task.getServiceId() && project->findServiceById(*task.getServiceId()) == nullptr)
+            throw InputFormatException(std::format("Line {}: task references a service outside its project", lineNumber));
+        if (task.getAssignedSpecialistId() && state.specialists.findById(*task.getAssignedSpecialistId()) == nullptr)
+            throw InputFormatException(std::format("Line {}: task references a missing specialist", lineNumber));
+    }
+
+    for (const auto& comment : state.taskComments)
+    {
+        if (state.tasks.findById(comment.getTaskId()) == nullptr || state.users.findById(comment.getAuthorUserId()) == nullptr)
+            throw InputFormatException(std::format("Line {}: task comment references a missing task or user", lineNumber));
+    }
+
+    for (const auto& entry : state.timeEntries)
+    {
+        const Task* task = state.tasks.findById(entry.getTaskId());
+        // Запись времени является исторической: исполнитель задачи может измениться позднее.
+        if (task == nullptr || state.specialists.findById(entry.getSpecialistId()) == nullptr)
+            throw InputFormatException(std::format("Line {}: time entry references a missing task or specialist", lineNumber));
+    }
+
+    for (const auto& notification : state.notifications)
+    {
+        if (state.users.findById(notification.getRecipientUserId()) == nullptr)
+            throw InputFormatException(std::format("Line {}: notification references a missing user", lineNumber));
+        if (notification.getRelatedTaskId() > 0 && state.tasks.findById(notification.getRelatedTaskId()) == nullptr)
+            throw InputFormatException(std::format("Line {}: notification references a missing task", lineNumber));
+    }
 }
 
 void FileManager::checkFields(const std::vector<std::string>& fields, std::size_t expected, int lineNumber, std::string_view type) const

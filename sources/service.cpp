@@ -55,28 +55,6 @@ void Service::setName(std::string_view nameTemp)
 }
 void Service::setDescription(std::string_view descriptionTemp) { description = descriptionTemp; }
 
-bool Service::assignSpecialist(int specialistId)
-{
-    if (specialistId <= 0)
-        throw ValidationException("Specialist ID must be positive");
-
-    if (auto it = std::ranges::find(specialistIds, specialistId);
-        it != std::ranges::end(specialistIds))
-        return false;
-
-    specialistIds.push_back(specialistId);
-    return true;
-}
-bool Service::removeSpecialist(int specialistId)
-{
-    auto it = std::ranges::find(specialistIds, specialistId);
-
-    if (it == std::ranges::end(specialistIds)) return false;
-
-    specialistIds.erase(it);
-    return true;
-}
-
 void Service::save(std::ostream& os) const
 {
     os << id << "#";

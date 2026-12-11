@@ -2,8 +2,10 @@
 
 #include "../headers/collection.h"
 #include "../headers/project.h"
+#include "../headers/task.h"
 #include "../headers/advertisingCampaign.h"
 #include "../headers/specialist.h"
+#include "../headers/user.h"
 #include "../headers/logger.h"
 #include "../headers/projectReadinessChecker.h"
 
@@ -17,11 +19,16 @@ private:
     Collection<Project>& projects;
     const Collection<AdvertisingCampaign>& campaigns;
     const Collection<Specialist>& specialists;
+    const Collection<User>& users;
+    const Collection<Task>& tasks;
     Logger& logger;
     ProjectReadinessChecker readinessChecker;
 public:
-    ProjectManager(Collection<Project>& projectsTemp, const Collection<AdvertisingCampaign>& campaignsTemp, const Collection<Specialist>& specialistsTemp, Logger& loggerTemp)
-        : projects(projectsTemp), campaigns(campaignsTemp), specialists(specialistsTemp), logger(loggerTemp) {}
+    ProjectManager(Collection<Project>& projectsTemp, const Collection<AdvertisingCampaign>& campaignsTemp,
+                   const Collection<Specialist>& specialistsTemp, const Collection<User>& usersTemp,
+                   const Collection<Task>& tasksTemp, Logger& loggerTemp)
+        : projects(projectsTemp), campaigns(campaignsTemp), specialists(specialistsTemp),
+          users(usersTemp), tasks(tasksTemp), logger(loggerTemp) {}
 
     int addProject(Project project);
     void updateProject(int projectId, std::string_view name, std::string_view description);
@@ -38,8 +45,6 @@ public:
     void updateService(int projectId, ServicePtr service);
     void removeService(int projectId, int serviceId);
     const Service* findServiceById(int projectId, int serviceId) const;
-    void assignSpecialist(int projectId, int serviceId, int specialistId);
-    void removeSpecialistFromService(int projectId, int serviceId, int specialistId);
     double calculateServiceCost(int projectId, int serviceId) const;
 
     std::vector<std::string> checkProjectReadiness(int projectId);

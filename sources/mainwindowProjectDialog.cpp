@@ -210,6 +210,7 @@ void showReadinessWarnings(QWidget* parent,
 
 void MainWindow::addOrEditProject(bool edit)
 {
+    requireCurrentPermission(Permission::ManageProjects);
     const int id = edit ? selectedId(ui->projectsTable) : -1;
     const Project* existing = edit ? agency.getProjectManager().findProjectById(id) : nullptr;
     if (edit && !existing)
@@ -243,13 +244,12 @@ void MainWindow::addOrEditProject(bool edit)
 
     const auto refreshServiceTable = [this, &form, &workingServices]
     {
-        refreshProjectServiceTable(form.projectServicesTable, form.totalCostValueLabel, workingServices, agency);
+        refreshProjectServiceTable(form.projectServicesTable, form.totalCostValueLabel, workingServices);
         updateServiceActionAvailability(form);
     };
     QObject::connect(form.projectServicesTable, &QTableWidget::itemSelectionChanged, &dialog,
                      [&form] { updateServiceActionAvailability(form); });
-    connectProjectServiceActions(&dialog, form, workingServices,
-                                 agency.getSpecialistManager().getSpecialists(), refreshServiceTable);
+    connectProjectServiceActions(&dialog, form, workingServices, refreshServiceTable);
     connectProjectDateAndValidation(dialog, form);
 
     refreshServiceTable();
@@ -264,6 +264,9 @@ void MainWindow::addOrEditProject(bool edit)
         if (!projectId.has_value())
             return;
 
+        const auto* savedProject = agency.getProjectManager().findProjectById(*projectId);
+        const std::string details = savedProject ? std::string(savedProject->getName()) : std::string{};
+        agency.recordAudit(currentSession.getUserId(), edit ? "UPDATE" : "CREATE", "PROJECT", *projectId, details);
         const auto issues = agency.getProjectManager().checkProjectReadiness(*projectId);
         const bool saved = saveData();
         refreshAll();
