@@ -50,6 +50,59 @@ public:
         std::filesystem::remove(path, error);
     }
 };
+
+void checkFields(const std::vector<std::string>& fields, std::size_t expected,
+                 int lineNumber, std::string_view type)
+{
+    if (fields.size() != expected)
+        throw InputFormatException(std::format("Line {}: {} needs {} fields, got {}", lineNumber, type, expected, fields.size()));
+}
+
+int parseInt(const std::string& text, int lineNumber, std::string_view fieldName)
+{
+    int value{};
+    const char* first = text.data();
+    const char* last = first + text.size();
+
+    const auto [end, error] = std::from_chars(first, last, value);
+
+    if (text.empty() || error != std::errc{} || end != last)
+        throw InputFormatException(std::format("Line {}: {} must be an integer, got '{}'", lineNumber, fieldName, text));
+
+    return value;
+}
+
+double parseDouble(const std::string& text, int lineNumber, std::string_view fieldName)
+{
+    double value{};
+    const char* first = text.data();
+    const char* last = first + text.size();
+
+    const auto [end, error] = std::from_chars(first, last, value);
+
+    if (text.empty() || error != std::errc{} || end != last || !std::isfinite(value))
+        throw InputFormatException(std::format("Line {}: {} must be a number, got '{}'", lineNumber, fieldName, text));
+
+    return value;
+}
+
+Date parseDate(const std::string& day, const std::string& month, const std::string& year,
+               int lineNumber, std::string_view fieldName)
+{
+    const int dayValue = parseInt(day, lineNumber, fieldName);
+    const int monthValue = parseInt(month, lineNumber, fieldName);
+    const int yearValue = parseInt(year, lineNumber, fieldName);
+
+    try
+    {
+        return Date(dayValue, monthValue, yearValue);
+    }
+    catch (const ValidationException&)
+    {
+        throw InputFormatException(std::format("Line {}: {} is not a valid date ({}.{}.{})", lineNumber, fieldName, dayValue, monthValue, yearValue));
+    }
+}
+
 } // анонимное пространство имён
 
 class FileManager::FieldReader
@@ -258,7 +311,7 @@ bool FileManager::load(Collection<Client>& clients, Collection<Specialist>& spec
                  tasks, comments, timeEntries, notifications});
 }
 
-bool FileManager::load(MutableCollectionsView data) const
+bool FileManager::load(const MutableCollectionsView& data) const
 {
     std::filesystem::path backupPath = filePath;
     backupPath += ".bak";
@@ -335,10 +388,6 @@ FileManager::LoadState FileManager::readDataFile(const std::filesystem::path& pa
         try
         {
             loadLine(state, line, lineNumber);
-        }
-        catch (const InputFormatException&)
-        {
-            throw;
         }
         catch (const ValidationException& exception)
         {
@@ -998,52 +1047,3 @@ void FileManager::validateNotifications(const LoadState& state, int lineNumber) 
     }
 }
 
-void FileManager::checkFields(const std::vector<std::string>& fields, std::size_t expected, int lineNumber, std::string_view type) const
-{
-    if (fields.size() != expected)
-        throw InputFormatException(std::format("Line {}: {} needs {} fields, got {}", lineNumber, type, expected, fields.size()));
-}
-
-int FileManager::parseInt(const std::string& text, int lineNumber, std::string_view fieldName) const
-{
-    int value{};
-    const char* first = text.data();
-    const char* last = first + text.size();
-
-    const auto [end, error] = std::from_chars(first, last, value);
-
-    if (text.empty() || error != std::errc{} || end != last)
-        throw InputFormatException(std::format("Line {}: {} must be an integer, got '{}'", lineNumber, fieldName, text));
-
-    return value;
-}
-
-double FileManager::parseDouble(const std::string& text, int lineNumber, std::string_view fieldName) const
-{
-    double value{};
-    const char* first = text.data();
-    const char* last = first + text.size();
-
-    const auto [end, error] = std::from_chars(first, last, value);
-
-    if (text.empty() || error != std::errc{} || end != last || !std::isfinite(value))
-        throw InputFormatException(std::format("Line {}: {} must be a number, got '{}'", lineNumber, fieldName, text));
-
-    return value;
-}
-
-Date FileManager::parseDate(const std::string& day, const std::string& month, const std::string& year, int lineNumber, std::string_view fieldName) const
-{
-    const int dayValue = parseInt(day, lineNumber, fieldName);
-    const int monthValue = parseInt(month, lineNumber, fieldName);
-    const int yearValue = parseInt(year, lineNumber, fieldName);
-
-    try
-    {
-        return Date(dayValue, monthValue, yearValue);
-    }
-    catch (const ValidationException&)
-    {
-        throw InputFormatException(std::format("Line {}: {} is not a valid date ({}.{}.{})", lineNumber, fieldName, dayValue, monthValue, yearValue));
-    }
-}

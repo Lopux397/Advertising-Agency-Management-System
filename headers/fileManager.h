@@ -118,11 +118,6 @@ private:
     void restoreFromBackup(const std::filesystem::path& backupPath, bool mainFileExists) const;
     void assignLoadedData(const MutableCollectionsView& data, LoadState&& state) const;
 
-    void checkFields(const std::vector<std::string>& fields, std::size_t expected, int lineNumber, std::string_view type) const;
-
-    int parseInt(const std::string& text, int lineNumber, std::string_view fieldName) const;
-    double parseDouble(const std::string& text, int lineNumber, std::string_view fieldName) const;
-    Date parseDate(const std::string& day, const std::string& month, const std::string& year, int lineNumber, std::string_view fieldName) const;
 public:
     explicit FileManager(const std::filesystem::path& filePathTemp);
 
@@ -137,5 +132,5 @@ public:
     // При любой ошибке выбрасывает исключение и не изменяет переданные коллекции.
     bool load(Collection<Client>& clients, Collection<Specialist>& specialists,
               Collection<AdvertisingCampaign>& campaigns, Collection<Project>& projects) const;
-    bool load(MutableCollectionsView data) const;
+    bool load(const MutableCollectionsView& data) const;
 };
