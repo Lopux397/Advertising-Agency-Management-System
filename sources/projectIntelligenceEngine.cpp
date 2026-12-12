@@ -231,9 +231,8 @@ CurrentAssignment inspectCurrentAssignment(const ProjectData& project, const Tas
 
     const auto load = loads.find(result.specialist->id);
     const std::int64_t currentLoad = load == loads.end() ? 0 : load->second;
-    const double currentCapacity = static_cast<double>(result.specialist->weeklyCapacityMinutes) *
-        weeks * capacityFactor;
-    if (currentCapacity > 0.0)
+    if (const double currentCapacity = static_cast<double>(result.specialist->weeklyCapacityMinutes) *
+        weeks * capacityFactor; currentCapacity > 0.0)
         result.utilizationPercent = 100.0 * static_cast<double>(currentLoad) / currentCapacity;
     else
         result.utilizationPercent = 100.0;
@@ -266,7 +265,7 @@ CandidateSelection findBestCandidate(const ProjectData& project, const TaskData&
 
         const auto load = loads.find(candidate.id);
         const std::int64_t existingLoad = load == loads.end() ? 0 : load->second;
-        const double projectedLoad = static_cast<double>(saturatingAdd(
+        const auto projectedLoad = static_cast<double>(saturatingAdd(
             existingLoad, remainingTaskMinutes(task)));
         const double projectedUtilization = 100.0 * projectedLoad / availableCapacity;
 
