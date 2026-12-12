@@ -1,7 +1,8 @@
 #pragma once
 
-#include <iostream>
 #include <compare>
+#include <cstdint>
+#include <iostream>
 
 class Date
 {
@@ -22,6 +23,7 @@ public:
     void setDate(int dayTemp, int monthTemp, int yearTemp);
 
     bool isValidDate(int dayTemp, int monthTemp, int yearTemp) const;
+    std::int64_t daysSinceEpoch() const noexcept;
 
     void save(std::ostream& os) const;
 

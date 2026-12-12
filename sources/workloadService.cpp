@@ -9,22 +9,6 @@
 
 namespace
 {
-std::int64_t daysFromDate(const Date& date) noexcept
-{
-    int year = date.getYear();
-    const auto month = static_cast<unsigned int>(date.getMonth());
-    const auto day = static_cast<unsigned int>(date.getDay());
-
-    if (month <= 2)
-        --year;
-    const int era = (year >= 0 ? year : year - 399) / 400;
-    const auto yearOfEra = static_cast<unsigned int>(year - era * 400);
-    const unsigned int adjustedMonth = month > 2 ? month - 3U : month + 9U;
-    const unsigned int dayOfYear = (153U * adjustedMonth + 2U) / 5U + day - 1U;
-    const unsigned int dayOfEra = yearOfEra * 365U + yearOfEra / 4U - yearOfEra / 100U + dayOfYear;
-
-    return static_cast<std::int64_t>(era) * 146097 + static_cast<std::int64_t>(dayOfEra) - 719468;
-}
 
 std::int64_t calculateAvailableMinutes(int weeklyCapacity, std::int64_t periodDays)
 {
@@ -66,8 +50,8 @@ SpecialistWorkload WorkloadService::calculateWorkload(int specialistId, const Da
 
     SpecialistWorkload result;
     result.specialistId = specialistId;
-    const std::int64_t periodStartDay = daysFromDate(periodStart);
-    const std::int64_t periodEndDay = daysFromDate(periodEnd);
+    const std::int64_t periodStartDay = periodStart.daysSinceEpoch();
+    const std::int64_t periodEndDay = periodEnd.daysSinceEpoch();
     const std::int64_t periodDays = periodEndDay - periodStartDay + 1;
     result.availableMinutes = calculateAvailableMinutes(specialist->getWeeklyCapacityMinutes(), periodDays);
 
@@ -82,8 +66,8 @@ SpecialistWorkload WorkloadService::calculateWorkload(int specialistId, const Da
         else if (task.getStatus() != TaskStatus::Cancelled)
         {
             ++result.activeTaskCount;
-            const std::int64_t taskStartDay = daysFromDate(task.getStartDate());
-            const std::int64_t taskEndDay = daysFromDate(task.getDueDate());
+            const std::int64_t taskStartDay = task.getStartDate().daysSinceEpoch();
+            const std::int64_t taskEndDay = task.getDueDate().daysSinceEpoch();
             const std::int64_t taskDurationDays = taskEndDay - taskStartDay + 1;
             const std::int64_t overlapStart = std::max(taskStartDay, periodStartDay);
             const std::int64_t overlapEnd = std::min(taskEndDay, periodEndDay);

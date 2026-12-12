@@ -10,22 +10,6 @@
 
 namespace
 {
-std::int64_t daysFromDate(const Date& date) noexcept
-{
-    int year = date.getYear();
-    const auto month = static_cast<unsigned int>(date.getMonth());
-    const auto day = static_cast<unsigned int>(date.getDay());
-
-    if (month <= 2)
-        --year;
-    const int era = (year >= 0 ? year : year - 399) / 400;
-    const auto yearOfEra = static_cast<unsigned int>(year - era * 400);
-    const unsigned int adjustedMonth = month > 2 ? month - 3U : month + 9U;
-    const unsigned int dayOfYear = (153U * adjustedMonth + 2U) / 5U + day - 1U;
-    const unsigned int dayOfEra = yearOfEra * 365U + yearOfEra / 4U - yearOfEra / 100U + dayOfYear;
-
-    return static_cast<std::int64_t>(era) * 146097 + static_cast<std::int64_t>(dayOfEra) - 719468;
-}
 
 ProjectIntelligence::ProjectState convertProjectStatus(ProjectStatus status)
 {
@@ -136,8 +120,8 @@ ProjectIntelligence::ProjectData ProjectIntelligenceService::buildProjectData(in
     result.id = project->getId();
     result.name = std::string(project->getName());
     result.status = convertProjectStatus(project->getStatus());
-    result.startDay = daysFromDate(project->getStartDate());
-    result.plannedEndDay = daysFromDate(project->getPlannedEndDate());
+    result.startDay = project->getStartDate().daysSinceEpoch();
+    result.plannedEndDay = project->getPlannedEndDate().daysSinceEpoch();
 
     if (const AdvertisingCampaign* campaign = campaigns.findById(project->getCampaignId()))
     {
@@ -179,7 +163,7 @@ ProjectIntelligence::ProjectData ProjectIntelligenceService::buildProjectData(in
         result.tasks.emplace_back(task.getId(), task.getProjectId(), task.getServiceId(),
             std::string(task.getTitle()), task.getAssignedSpecialistId(),
             convertTaskStatus(task.getStatus()), convertTaskPriority(task.getPriority()),
-            daysFromDate(task.getStartDate()), daysFromDate(task.getDueDate()), task.getEstimatedMinutes(),
+            task.getStartDate().daysSinceEpoch(), task.getDueDate().daysSinceEpoch(), task.getEstimatedMinutes(),
             totalRecordedMinutes);
     }
 
@@ -192,11 +176,11 @@ ProjectIntelligence::ProjectData ProjectIntelligenceService::buildProjectData(in
 ProjectIntelligence::Analysis ProjectIntelligenceService::analyzeProject(int projectId,
                                                                          const Date& currentDate) const
 {
-    return ProjectIntelligence::Engine::analyze(buildProjectData(projectId), daysFromDate(currentDate));
+    return ProjectIntelligence::Engine::analyze(buildProjectData(projectId), currentDate.daysSinceEpoch());
 }
 
 ProjectIntelligence::SimulationResult ProjectIntelligenceService::simulateProject(
     int projectId, const Date& currentDate, const ProjectIntelligence::Scenario& scenario) const
 {
-    return ProjectIntelligence::Engine::simulate(buildProjectData(projectId), daysFromDate(currentDate), scenario);
+    return ProjectIntelligence::Engine::simulate(buildProjectData(projectId), currentDate.daysSinceEpoch(), scenario);
 }

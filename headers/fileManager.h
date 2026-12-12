@@ -112,6 +112,12 @@ private:
     void validateTimeEntries(const LoadState& state, int lineNumber) const;
     void validateNotifications(const LoadState& state, int lineNumber) const;
 
+    LoadState readDataFile(const std::filesystem::path& path) const;
+    LoadState readBackupAfterFailure(const std::filesystem::path& backupPath, std::string_view mainError) const;
+    void clearCollections(const MutableCollectionsView& data) const;
+    void restoreFromBackup(const std::filesystem::path& backupPath, bool mainFileExists) const;
+    void assignLoadedData(const MutableCollectionsView& data, LoadState&& state) const;
+
     void checkFields(const std::vector<std::string>& fields, std::size_t expected, int lineNumber, std::string_view type) const;
 
     int parseInt(const std::string& text, int lineNumber, std::string_view fieldName) const;

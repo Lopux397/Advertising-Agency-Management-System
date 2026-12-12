@@ -15,6 +15,7 @@
 #include "../exceptions/duplicateEntityException.h"
 #include "../exceptions/entityNotFoundException.h"
 #include "../exceptions/validationException.h"
+#include "../exceptions/dateTimeException.h"
 
 #include <charconv>
 #include <cmath>
@@ -274,59 +275,9 @@ bool FileManager::load(MutableCollectionsView data) const
 
     if (!mainFileExists && !backupFileExists)
     {
-        // Первый запуск: сохранённых данных и резервной копии ещё нет.
-        data.clients.clear();
-        data.specialists.clear();
-        data.campaigns.clear();
-        data.projects.clear();
-        data.users.clear();
-        data.interactions.clear();
-        data.expenses.clear();
-        data.tasks.clear();
-        data.comments.clear();
-        data.timeEntries.clear();
-        data.notifications.clear();
+        clearCollections(data);
         return false;
     }
-
-    const auto readDataFile = [this](const std::filesystem::path& path)
-    {
-        std::ifstream in(path, std::ios::in);
-        if (!in.is_open())
-            throw FileOperationException(std::format("The file at the path '{}' could not be opened", path.string()));
-
-        LoadState state;
-        std::string line;
-        int lineNumber = 0;
-        while (std::getline(in, line))
-        {
-            ++lineNumber;
-            if (!line.empty() && line.back() == '\r')
-                line.pop_back();
-            if (line.empty())
-                continue;
-
-            try
-            {
-                loadLine(state, line, lineNumber);
-            }
-            catch (const InputFormatException&)
-            {
-                throw;
-            }
-            catch (const std::exception& exception)
-            {
-                throw InputFormatException(std::format("Line {}: {}", lineNumber, exception.what()));
-            }
-        }
-
-        if (in.bad())
-            throw FileOperationException(std::format("Read error in file '{}'", path.string()));
-
-        in.close();
-        validateExtendedRelations(state, lineNumber);
-        return state;
-    };
 
     LoadState state;
     bool loadedFromBackup = false;
@@ -336,22 +287,19 @@ bool FileManager::load(MutableCollectionsView data) const
         {
             state = readDataFile(filePath);
         }
-        catch (const std::exception& mainError)
+        catch (const InputFormatException& mainError)
         {
             if (!backupFileExists)
                 throw;
-
-            try
-            {
-                state = readDataFile(backupPath);
-                loadedFromBackup = true;
-            }
-            catch (const std::exception& backupError)
-            {
-                throw FileOperationException(std::format(
-                    "The main data file '{}' is invalid ({}), and its backup '{}' is also invalid ({})",
-                    filePath.string(), mainError.what(), backupPath.string(), backupError.what()));
-            }
+            state = readBackupAfterFailure(backupPath, mainError.what());
+            loadedFromBackup = true;
+        }
+        catch (const FileOperationException& mainError)
+        {
+            if (!backupFileExists)
+                throw;
+            state = readBackupAfterFailure(backupPath, mainError.what());
+            loadedFromBackup = true;
         }
     }
     else
@@ -361,48 +309,144 @@ bool FileManager::load(MutableCollectionsView data) const
     }
 
     if (loadedFromBackup)
+        restoreFromBackup(backupPath, mainFileExists);
+
+    assignLoadedData(data, std::move(state));
+    return true;
+}
+
+FileManager::LoadState FileManager::readDataFile(const std::filesystem::path& path) const
+{
+    std::ifstream in(path, std::ios::in);
+    if (!in.is_open())
+        throw FileOperationException(std::format("The file at the path '{}' could not be opened", path.string()));
+
+    LoadState state;
+    std::string line;
+    int lineNumber = 0;
+    while (std::getline(in, line))
     {
-        // Сохраняет повреждённый файл отдельно и восстанавливает основной файл из проверенной копии.
-        std::filesystem::path recoveryTempPath = filePath;
-        recoveryTempPath += ".restore.tmp";
-        std::filesystem::path damagedPath = filePath;
-        damagedPath += ".corrupt";
+        ++lineNumber;
+        if (!line.empty() && line.back() == '\r')
+            line.pop_back();
+        if (line.empty())
+            continue;
 
-        error.clear();
-        std::filesystem::remove(recoveryTempPath, error);
-        if (error)
-            throw FileOperationException(std::format("Cannot remove stale recovery file '{}': {}",
-                                                     recoveryTempPath.string(), error.message()));
-
-        std::filesystem::copy_file(backupPath, recoveryTempPath,
-                                   std::filesystem::copy_options::overwrite_existing);
-
-        bool damagedFileMoved = false;
         try
         {
-            if (mainFileExists)
-            {
-                std::filesystem::remove(damagedPath, error);
-                if (error)
-                    throw FileOperationException(std::format("Cannot remove previous damaged file '{}': {}",
-                                                             damagedPath.string(), error.message()));
-                std::filesystem::rename(filePath, damagedPath);
-                damagedFileMoved = true;
-            }
-            std::filesystem::rename(recoveryTempPath, filePath);
+            loadLine(state, line, lineNumber);
         }
-        catch (const std::filesystem::filesystem_error& restoreError)
+        catch (const InputFormatException&)
         {
-            if (damagedFileMoved)
-            {
-                std::error_code restoreErrorCode;
-                std::filesystem::rename(damagedPath, filePath, restoreErrorCode);
-            }
-            throw FileOperationException(std::format("Could not restore the data file from backup: {}",
-                                                     restoreError.what()));
+            throw;
+        }
+        catch (const ValidationException& exception)
+        {
+            throw InputFormatException(std::format("Line {}: {}", lineNumber, exception.what()));
+        }
+        catch (const DuplicateEntityException& exception)
+        {
+            throw InputFormatException(std::format("Line {}: {}", lineNumber, exception.what()));
+        }
+        catch (const EntityNotFoundException& exception)
+        {
+            throw InputFormatException(std::format("Line {}: {}", lineNumber, exception.what()));
+        }
+        catch (const DateTimeException& exception)
+        {
+            throw InputFormatException(std::format("Line {}: {}", lineNumber, exception.what()));
         }
     }
 
+    if (in.bad())
+        throw FileOperationException(std::format("Read error in file '{}'", path.string()));
+
+    in.close();
+    validateExtendedRelations(state, lineNumber);
+    return state;
+}
+
+FileManager::LoadState FileManager::readBackupAfterFailure(const std::filesystem::path& backupPath,
+                                                            std::string_view mainError) const
+{
+    try
+    {
+        return readDataFile(backupPath);
+    }
+    catch (const InputFormatException& backupError)
+    {
+        throw FileOperationException(std::format(
+            "The main data file '{}' is invalid ({}), and its backup '{}' is also invalid ({})",
+            filePath.string(), mainError, backupPath.string(), backupError.what()));
+    }
+    catch (const FileOperationException& backupError)
+    {
+        throw FileOperationException(std::format(
+            "The main data file '{}' could not be read ({}), and its backup '{}' could not be read ({})",
+            filePath.string(), mainError, backupPath.string(), backupError.what()));
+    }
+}
+
+void FileManager::clearCollections(const MutableCollectionsView& data) const
+{
+    data.clients.clear();
+    data.specialists.clear();
+    data.campaigns.clear();
+    data.projects.clear();
+    data.users.clear();
+    data.interactions.clear();
+    data.expenses.clear();
+    data.tasks.clear();
+    data.comments.clear();
+    data.timeEntries.clear();
+    data.notifications.clear();
+}
+
+void FileManager::restoreFromBackup(const std::filesystem::path& backupPath, bool mainFileExists) const
+{
+    // Сохраняет повреждённый файл отдельно и восстанавливает основной файл из проверенной копии.
+    std::filesystem::path recoveryTempPath = filePath;
+    recoveryTempPath += ".restore.tmp";
+    std::filesystem::path damagedPath = filePath;
+    damagedPath += ".corrupt";
+
+    std::error_code error;
+    std::filesystem::remove(recoveryTempPath, error);
+    if (error)
+        throw FileOperationException(std::format("Cannot remove stale recovery file '{}': {}",
+                                                 recoveryTempPath.string(), error.message()));
+
+    std::filesystem::copy_file(backupPath, recoveryTempPath,
+                               std::filesystem::copy_options::overwrite_existing);
+
+    bool damagedFileMoved = false;
+    try
+    {
+        if (mainFileExists)
+        {
+            std::filesystem::remove(damagedPath, error);
+            if (error)
+                throw FileOperationException(std::format("Cannot remove previous damaged file '{}': {}",
+                                                         damagedPath.string(), error.message()));
+            std::filesystem::rename(filePath, damagedPath);
+            damagedFileMoved = true;
+        }
+        std::filesystem::rename(recoveryTempPath, filePath);
+    }
+    catch (const std::filesystem::filesystem_error& restoreError)
+    {
+        if (damagedFileMoved)
+        {
+            std::error_code restoreErrorCode;
+            std::filesystem::rename(damagedPath, filePath, restoreErrorCode);
+        }
+        throw FileOperationException(std::format("Could not restore the data file from backup: {}",
+                                                 restoreError.what()));
+    }
+}
+
+void FileManager::assignLoadedData(const MutableCollectionsView& data, LoadState&& state) const
+{
     data.clients = std::move(state.clients);
     data.specialists = std::move(state.specialists);
     data.campaigns = std::move(state.campaigns);
@@ -414,8 +458,6 @@ bool FileManager::load(MutableCollectionsView data) const
     data.comments = std::move(state.taskComments);
     data.timeEntries = std::move(state.timeEntries);
     data.notifications = std::move(state.notifications);
-
-    return true;
 }
 
 void FileManager::loadLine(LoadState& state, const std::string& line, int lineNumber) const

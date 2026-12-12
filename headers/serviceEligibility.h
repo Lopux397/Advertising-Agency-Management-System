@@ -8,20 +8,21 @@
 
 inline bool isSpecialistEligibleForService(const Specialist& specialist, const Service& service) noexcept
 {
-    const auto& explicitlyAssigned = service.getSpecialistIds();
-    if (std::ranges::find(explicitlyAssigned, specialist.getId()) != explicitlyAssigned.end())
+    if (const auto& explicitlyAssigned = service.getSpecialistIds();
+        std::ranges::find(explicitlyAssigned, specialist.getId()) != explicitlyAssigned.end())
         return true;
 
     const std::string_view serviceType = service.getType();
+    using enum SpecialistType;
     switch (specialist.getSpecialization())
     {
-    case SpecialistType::Designer:
+    case Designer:
         return serviceType == "DesignService";
-    case SpecialistType::Marketer:
+    case Marketer:
         return serviceType == "PromotionService";
-    case SpecialistType::Copywriter:
+    case Copywriter:
         return serviceType == "CopywritingService";
-    case SpecialistType::Unspecified:
+    case Unspecified:
         return false;
     }
     return false;

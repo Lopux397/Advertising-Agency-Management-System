@@ -59,6 +59,24 @@ bool Date::isValidDate(int dayTemp, int monthTemp, int yearTemp) const
     return dayTemp >= 1 && dayTemp <= maxDays;
 }
 
+std::int64_t Date::daysSinceEpoch() const noexcept
+{
+    int adjustedYear = year;
+    const auto monthValue = static_cast<unsigned int>(month);
+    const auto dayValue = static_cast<unsigned int>(day);
+
+    if (monthValue <= 2)
+        --adjustedYear;
+
+    const int era = (adjustedYear >= 0 ? adjustedYear : adjustedYear - 399) / 400;
+    const auto yearOfEra = static_cast<unsigned int>(adjustedYear - era * 400);
+    const unsigned int adjustedMonth = monthValue > 2 ? monthValue - 3U : monthValue + 9U;
+    const unsigned int dayOfYear = (153U * adjustedMonth + 2U) / 5U + dayValue - 1U;
+    const unsigned int dayOfEra = yearOfEra * 365U + yearOfEra / 4U - yearOfEra / 100U + dayOfYear;
+
+    return static_cast<std::int64_t>(era) * 146097 + static_cast<std::int64_t>(dayOfEra) - 719468;
+}
+
 void Date::save(std::ostream& os) const
 {
     os << day << "#";

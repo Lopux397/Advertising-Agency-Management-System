@@ -13,8 +13,8 @@ int TaskCommentManager::addComment(int taskId, const User& author, const Date& d
     const User& storedAuthor = AuthorizationManager::requireStoredUser(users, author);
     if (storedAuthor.getRole() == Role::Specialist)
     {
-        const Task& task = tasks.getById(taskId);
-        if (!storedAuthor.getSpecialistId().has_value() || task.getAssignedSpecialistId() != storedAuthor.getSpecialistId())
+        if (const Task& task = tasks.getById(taskId);
+            !storedAuthor.getSpecialistId().has_value() || task.getAssignedSpecialistId() != storedAuthor.getSpecialistId())
             throw AuthorizationException("A specialist can comment only on assigned tasks");
 
         const Specialist* specialist = specialists.findById(*storedAuthor.getSpecialistId());

@@ -159,9 +159,9 @@ void TaskManager::changeStatus(int taskId, TaskStatus status, const User& actor)
 
     if (authenticatedActor.getRole() == Role::Specialist)
     {
-        const Specialist* specialist = authenticatedActor.getSpecialistId().has_value()
-            ? specialists.findById(*authenticatedActor.getSpecialistId()) : nullptr;
-        if (specialist == nullptr || !specialist->isActive())
+        if (const Specialist* specialist = authenticatedActor.getSpecialistId().has_value()
+                ? specialists.findById(*authenticatedActor.getSpecialistId()) : nullptr;
+            specialist == nullptr || !specialist->isActive())
             throw AuthorizationException("The specialist profile is missing or inactive");
         validateSpecialistTransition(*task, current, status, authenticatedActor);
     }
