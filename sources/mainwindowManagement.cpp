@@ -55,6 +55,19 @@ Date fromQDate(const QDate& value)
     return Date(value.day(), value.month(), value.year());
 }
 
+QString projectRiskColor(ProjectIntelligence::RiskLevel level)
+{
+    using enum ProjectIntelligence::RiskLevel;
+    switch (level)
+    {
+    case Low: return QStringLiteral("#4da879");
+    case Moderate: return QStringLiteral("#b58a35");
+    case High: return QStringLiteral("#d96b45");
+    case Critical: return QStringLiteral("#d94464");
+    }
+    return QStringLiteral("#d94464");
+}
+
 QString taskStatusText(TaskStatus status)
 {
     using enum TaskStatus;
@@ -1498,12 +1511,7 @@ void MainWindowManagementController::refreshProjectIntelligence()
 
     const Date today = fromQDate(QDate::currentDate());
     const auto analysis = agency.getServices().projectIntelligenceService.analyzeProject(projectId, today);
-    const QString riskColor = analysis.riskLevel == ProjectIntelligence::RiskLevel::Low
-        ? QStringLiteral("#4da879")
-        : analysis.riskLevel == ProjectIntelligence::RiskLevel::Moderate
-            ? QStringLiteral("#b58a35")
-            : analysis.riskLevel == ProjectIntelligence::RiskLevel::High
-                ? QStringLiteral("#d96b45") : QStringLiteral("#d94464");
+    const QString riskColor = projectRiskColor(analysis.riskLevel);
     intelligence.riskLabel->setText(QStringLiteral("Индекс риска: %1/100 — %2")
         .arg(analysis.riskScore)
         .arg(QString::fromUtf8(ProjectIntelligence::riskLevelName(analysis.riskLevel))));
@@ -1581,8 +1589,8 @@ void MainWindowManagementController::simulateProjectScenario()
     scenario.deadlineChangeDays = intelligence.deadlineChangeSpinBox->value();
     scenario.budgetReductionPercent = intelligence.budgetReductionSpinBox->value();
     scenario.capacityReductionPercent = intelligence.capacityReductionSpinBox->value();
-    const int unavailableSpecialistId = intelligence.unavailableSpecialistCombo->currentData().toInt();
-    if (unavailableSpecialistId > 0)
+    if (const int unavailableSpecialistId = intelligence.unavailableSpecialistCombo->currentData().toInt();
+        unavailableSpecialistId > 0)
         scenario.unavailableSpecialistId = unavailableSpecialistId;
 
     const auto result = agency.getServices().projectIntelligenceService.simulateProject(
@@ -1613,12 +1621,7 @@ void MainWindowManagementController::simulateProjectScenario()
         }
     }
 
-    const QString resultColor = result.simulatedRiskLevel == ProjectIntelligence::RiskLevel::Low
-        ? QStringLiteral("#4da879")
-        : result.simulatedRiskLevel == ProjectIntelligence::RiskLevel::Moderate
-            ? QStringLiteral("#b58a35")
-            : result.simulatedRiskLevel == ProjectIntelligence::RiskLevel::High
-                ? QStringLiteral("#d96b45") : QStringLiteral("#d94464");
+    const QString resultColor = projectRiskColor(result.simulatedRiskLevel);
     intelligence.simulationResultLabel->setText(text);
     intelligence.simulationResultLabel->setStyleSheet(QStringLiteral(
         "QLabel { background-color: #41467e; color: #FFFFFF; border: 2px solid %1; "
@@ -1650,20 +1653,20 @@ void MainWindowManagementController::applySelectedAssignmentSuggestion()
 
     const auto currentAnalysis = agency.getServices().projectIntelligenceService.analyzeProject(
         projectId, fromQDate(QDate::currentDate()));
-    const auto currentSuggestion = std::ranges::find_if(currentAnalysis.assignmentSuggestions,
+    if (const auto currentSuggestion = std::ranges::find_if(currentAnalysis.assignmentSuggestions,
         [taskId, specialistId](const ProjectIntelligence::AssignmentSuggestion& suggestion)
         {
             return suggestion.taskId == taskId && suggestion.recommendedSpecialistId == specialistId;
         });
-    if (currentSuggestion == currentAnalysis.assignmentSuggestions.end() ||
+        currentSuggestion == currentAnalysis.assignmentSuggestions.end() ||
         task->getAssignedSpecialistId() != currentSuggestion->currentSpecialistId)
         throw ValidationException("The recommendation is no longer current. Refresh the project analysis and try again");
 
-    const QString confirmation = QStringLiteral(
+    if (const QString confirmation = QStringLiteral(
         "Назначить задачу «%1» специалисту «%2»?\n\n"
         "При переназначении статус задачи будет установлен в «Назначена» согласно правилам Task::assignSpecialist.")
         .arg(fromUtf8(task->getTitle()), fromUtf8(specialist->getName()));
-    if (QMessageBox::question(&window, QStringLiteral("Подтверждение назначения"), confirmation,
+        QMessageBox::question(&window, QStringLiteral("Подтверждение назначения"), confirmation,
                               QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
         return;
 
@@ -1675,8 +1678,8 @@ void MainWindowManagementController::applySelectedAssignmentSuggestion()
     agency.getManagers().taskManager.assignSpecialist(taskId, specialistId, *actor);
     notifyAssignedTask(agency, specialistId, taskId);
     agency.recordAudit(currentSession.getUserId(), "REASSIGN", "TASK", taskId,
-        "Task reassigned from specialist ID " + std::to_string(previousSpecialistId) +
-        " to specialist ID " + std::to_string(specialistId) + " by project intelligence recommendation");
+        std::format("Task reassigned from specialist ID {} to specialist ID {} by project intelligence recommendation",
+                    previousSpecialistId, specialistId));
     window.persistData();
     refreshTasks();
     refreshCalendar();

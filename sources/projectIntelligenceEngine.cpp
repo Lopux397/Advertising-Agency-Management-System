@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <format>
 #include <limits>
+#include <memory>
 #include <ranges>
 #include <stdexcept>
 #include <unordered_map>
@@ -63,10 +65,11 @@ int roundedNonNegativeInt(double value) noexcept
 
 RiskLevel riskLevelFor(int score) noexcept
 {
-    if (score >= 75) return RiskLevel::Critical;
-    if (score >= 50) return RiskLevel::High;
-    if (score >= 25) return RiskLevel::Moderate;
-    return RiskLevel::Low;
+    using enum RiskLevel;
+    if (score >= 75) return Critical;
+    if (score >= 50) return High;
+    if (score >= 25) return Moderate;
+    return Low;
 }
 
 double utilizationRisk(double utilization) noexcept
@@ -116,18 +119,18 @@ int projectWindowWeeks(const ProjectData& project, std::int64_t endDay, std::int
 const SpecialistData* findSpecialist(const ProjectData& project, int specialistId)
 {
     const auto it = std::ranges::find(project.specialists, specialistId, &SpecialistData::id);
-    return it == project.specialists.end() ? nullptr : &*it;
+    return it == project.specialists.end() ? nullptr : std::to_address(it);
 }
 
 const ServiceData* findService(const ProjectData& project, int serviceId)
 {
     const auto it = std::ranges::find(project.services, serviceId, &ServiceData::id);
-    return it == project.services.end() ? nullptr : &*it;
+    return it == project.services.end() ? nullptr : std::to_address(it);
 }
 
 std::string specialistName(const ProjectData& project, const std::optional<int>& specialistId)
 {
-    if (!specialistId)
+    if (!specialistId.has_value())
         return "Не назначен";
     const SpecialistData* specialist = findSpecialist(project, *specialistId);
     if (specialist == nullptr)
@@ -138,20 +141,24 @@ std::string specialistName(const ProjectData& project, const std::optional<int>&
 bool isSpecialistAvailable(const SpecialistData& specialist, const Scenario& scenario) noexcept
 {
     return specialist.active && specialist.hasActiveAccount && specialist.weeklyCapacityMinutes > 0 &&
-           (!scenario.unavailableSpecialistId || *scenario.unavailableSpecialistId != specialist.id);
+           (!scenario.unavailableSpecialistId.has_value() ||
+            *scenario.unavailableSpecialistId != specialist.id);
 }
 
 bool isEligibleForService(const SpecialistData& specialist, const ServiceData& service)
 {
+    using enum ServiceType;
+    using enum SpecialistType;
+
     const bool legacyAssignment = std::ranges::find(service.eligibleSpecialistIds, specialist.id) !=
                                   service.eligibleSpecialistIds.end();
 
     switch (service.type)
     {
-    case ServiceType::Design: return legacyAssignment || specialist.specialization == SpecialistType::Designer;
-    case ServiceType::Promotion: return legacyAssignment || specialist.specialization == SpecialistType::Marketer;
-    case ServiceType::Copywriting: return legacyAssignment || specialist.specialization == SpecialistType::Copywriter;
-    case ServiceType::Unknown: return legacyAssignment;
+    case Design: return legacyAssignment || specialist.specialization == Designer;
+    case Promotion: return legacyAssignment || specialist.specialization == Marketer;
+    case Copywriting: return legacyAssignment || specialist.specialization == Copywriter;
+    case Unknown: return legacyAssignment;
     }
     return legacyAssignment;
 }
@@ -160,17 +167,17 @@ void addRecommendation(Analysis& result, const std::string& recommendation)
 {
     if (!recommendation.empty() &&
         std::ranges::find(result.recommendations, recommendation) == result.recommendations.end())
-        result.recommendations.push_back(recommendation);
+        result.recommendations.emplace_back(recommendation);
 }
 
 void addRisk(Analysis& result, RiskCategory category, int severity,
-             std::string title, std::string details, std::string recommendation)
+             std::string title, std::string details, const std::string& recommendation)
 {
     if (severity <= 0)
         return;
 
-    result.riskFactors.push_back({category, clampScore(severity), std::move(title),
-                                  std::move(details), recommendation});
+    result.riskFactors.emplace_back(category, clampScore(severity), std::move(title),
+                                    std::move(details), recommendation);
     addRecommendation(result, recommendation);
 }
 
@@ -181,11 +188,11 @@ std::unordered_map<int, std::int64_t> calculateAgencyLoads(const ProjectData& pr
     std::unordered_map<int, std::int64_t> loads;
     for (const TaskData& task : project.tasks)
     {
-        if (!isActiveTask(task.status) || !task.assignedSpecialistId || task.startDay > endDay)
+        if (!isActiveTask(task.status) || !task.assignedSpecialistId.has_value() || task.startDay > endDay)
             continue;
 
-        const SpecialistData* specialist = findSpecialist(project, *task.assignedSpecialistId);
-        if (specialist == nullptr || !isSpecialistAvailable(*specialist, scenario))
+        if (const SpecialistData* specialist = findSpecialist(project, *task.assignedSpecialistId);
+            specialist == nullptr || !isSpecialistAvailable(*specialist, scenario))
             continue;
 
         std::int64_t& specialistLoad = loads[*task.assignedSpecialistId];
@@ -193,6 +200,132 @@ std::unordered_map<int, std::int64_t> calculateAgencyLoads(const ProjectData& pr
     }
 
     return loads;
+}
+
+struct CurrentAssignment
+{
+    const SpecialistData* specialist{};
+    bool available{};
+    bool valid{};
+    double utilizationPercent{};
+};
+
+CurrentAssignment inspectCurrentAssignment(const ProjectData& project, const TaskData& task,
+                                           const ServiceData& service,
+                                           const std::unordered_map<int, std::int64_t>& loads,
+                                           const Scenario& scenario, int weeks, double capacityFactor)
+{
+    CurrentAssignment result;
+    if (task.assignedSpecialistId.has_value())
+        result.specialist = findSpecialist(project, *task.assignedSpecialistId);
+
+    result.available = result.specialist != nullptr &&
+        isSpecialistAvailable(*result.specialist, scenario);
+    result.valid = result.available && isEligibleForService(*result.specialist, service);
+
+    if (!result.available)
+    {
+        result.utilizationPercent = task.assignedSpecialistId.has_value() ? 100.0 : 0.0;
+        return result;
+    }
+
+    const auto load = loads.find(result.specialist->id);
+    const std::int64_t currentLoad = load == loads.end() ? 0 : load->second;
+    const double currentCapacity = static_cast<double>(result.specialist->weeklyCapacityMinutes) *
+        weeks * capacityFactor;
+    if (currentCapacity > 0.0)
+        result.utilizationPercent = 100.0 * static_cast<double>(currentLoad) / currentCapacity;
+    else
+        result.utilizationPercent = 100.0;
+
+    return result;
+}
+
+struct CandidateSelection
+{
+    const SpecialistData* specialist{};
+    double utilizationPercent{std::numeric_limits<double>::max()};
+};
+
+CandidateSelection findBestCandidate(const ProjectData& project, const TaskData& task,
+                                     const ServiceData& service,
+                                     const std::unordered_map<int, std::int64_t>& loads,
+                                     const Scenario& scenario, int weeks, double capacityFactor)
+{
+    CandidateSelection result;
+    for (const SpecialistData& candidate : project.specialists)
+    {
+        if (candidate.id == task.assignedSpecialistId.value_or(-1) ||
+            !isSpecialistAvailable(candidate, scenario) || !isEligibleForService(candidate, service))
+            continue;
+
+        const double availableCapacity = static_cast<double>(candidate.weeklyCapacityMinutes) *
+            weeks * capacityFactor;
+        if (availableCapacity <= 0.0)
+            continue;
+
+        const auto load = loads.find(candidate.id);
+        const std::int64_t existingLoad = load == loads.end() ? 0 : load->second;
+        const double projectedLoad = static_cast<double>(saturatingAdd(
+            existingLoad, remainingTaskMinutes(task)));
+        const double projectedUtilization = 100.0 * projectedLoad / availableCapacity;
+
+        if (projectedUtilization < result.utilizationPercent)
+        {
+            result.utilizationPercent = projectedUtilization;
+            result.specialist = &candidate;
+        }
+    }
+
+    return result;
+}
+
+std::string assignmentSuggestionReason(const TaskData& task, const CurrentAssignment& current,
+                                       double recommendedUtilization)
+{
+    if (!task.assignedSpecialistId.has_value())
+        return "У задачи не назначен исполнитель";
+    if (!current.available)
+        return "Текущий исполнитель недоступен или не имеет активной учётной записи";
+    if (!current.valid)
+        return "Специализация текущего исполнителя не соответствует типу услуги";
+    return std::format("Перегрузка текущего исполнителя; новый исполнитель будет загружен на {}%",
+                       roundedNonNegativeInt(recommendedUtilization));
+}
+
+void updateAssignmentLoads(std::unordered_map<int, std::int64_t>& loads, const TaskData& task,
+                           const CurrentAssignment& current, const SpecialistData& recommended)
+{
+    const std::int64_t taskMinutes = remainingTaskMinutes(task);
+    if (current.available)
+    {
+        std::int64_t& currentLoad = loads[current.specialist->id];
+        currentLoad = std::max<std::int64_t>(0, currentLoad - taskMinutes);
+    }
+
+    std::int64_t& recommendedLoad = loads[recommended.id];
+    recommendedLoad = saturatingAdd(recommendedLoad, taskMinutes);
+}
+
+std::vector<const TaskData*> collectProjectTasks(const ProjectData& project)
+{
+    std::vector<const TaskData*> result;
+    for (const TaskData& task : project.tasks)
+    {
+        if (task.projectId == project.id && isActiveTask(task.status) && task.serviceId.has_value() &&
+            remainingTaskMinutes(task) > 0)
+            result.emplace_back(&task);
+    }
+
+    std::ranges::sort(result, [](const TaskData* first, const TaskData* second)
+    {
+        if (first->priority != second->priority)
+            return std::to_underlying(first->priority) > std::to_underlying(second->priority);
+        if (first->dueDay != second->dueDay)
+            return first->dueDay < second->dueDay;
+        return first->id < second->id;
+    });
+    return result;
 }
 
 std::vector<AssignmentSuggestion> buildAssignmentSuggestions(const ProjectData& project,
@@ -207,102 +340,32 @@ std::vector<AssignmentSuggestion> buildAssignmentSuggestions(const ProjectData& 
     const int weeks = projectWindowWeeks(project, endDay, currentDay);
     auto loads = calculateAgencyLoads(project, endDay, scenario);
 
-    std::vector<const TaskData*> projectTasks;
-    for (const TaskData& task : project.tasks)
-    {
-        if (task.projectId == project.id && isActiveTask(task.status) && task.serviceId &&
-            remainingTaskMinutes(task) > 0)
-            projectTasks.push_back(&task);
-    }
-
-    std::ranges::sort(projectTasks, [](const TaskData* first, const TaskData* second)
-    {
-        if (first->priority != second->priority)
-            return std::to_underlying(first->priority) > std::to_underlying(second->priority);
-        if (first->dueDay != second->dueDay)
-            return first->dueDay < second->dueDay;
-        return first->id < second->id;
-    });
-
+    const double capacityFactor = (100.0 - scenario.capacityReductionPercent) / 100.0;
+    const std::vector<const TaskData*> projectTasks = collectProjectTasks(project);
     for (const TaskData* task : projectTasks)
     {
         const ServiceData* service = findService(project, *task->serviceId);
         if (service == nullptr)
             continue;
 
-        const SpecialistData* currentSpecialist = task->assignedSpecialistId
-            ? findSpecialist(project, *task->assignedSpecialistId) : nullptr;
-        const bool currentSpecialistAvailable = currentSpecialist != nullptr &&
-            isSpecialistAvailable(*currentSpecialist, scenario);
-        const bool currentAssignmentValid = currentSpecialistAvailable &&
-            isEligibleForService(*currentSpecialist, *service);
-        const std::int64_t currentLoad = currentSpecialistAvailable
-            ? (loads.contains(currentSpecialist->id) ? loads.at(currentSpecialist->id) : 0)
-            : 0;
-        const double capacityFactor = (100.0 - scenario.capacityReductionPercent) / 100.0;
-        const double currentCapacity = currentSpecialistAvailable
-            ? static_cast<double>(currentSpecialist->weeklyCapacityMinutes) * weeks * capacityFactor
-            : 0.0;
-        const double currentUtilization = currentCapacity > 0.0
-            ? 100.0 * static_cast<double>(currentLoad) / currentCapacity
-            : currentSpecialistAvailable || task->assignedSpecialistId ? 100.0 : 0.0;
-
-        if (currentAssignmentValid && currentUtilization < 100.0)
+        const CurrentAssignment current = inspectCurrentAssignment(
+            project, *task, *service, loads, scenario, weeks, capacityFactor);
+        if (current.valid && current.utilizationPercent < 100.0)
             continue;
 
-        const SpecialistData* bestCandidate = nullptr;
-        double bestUtilization = std::numeric_limits<double>::max();
-        for (const SpecialistData& candidate : project.specialists)
-        {
-            if (candidate.id == task->assignedSpecialistId.value_or(-1) ||
-                !isSpecialistAvailable(candidate, scenario) || !isEligibleForService(candidate, *service))
-                continue;
-
-            const double availableCapacity = static_cast<double>(candidate.weeklyCapacityMinutes) *
-                weeks * capacityFactor;
-            if (availableCapacity <= 0.0)
-                continue;
-
-            const std::int64_t existingLoad = loads.contains(candidate.id) ? loads.at(candidate.id) : 0;
-            const double projectedLoad = static_cast<double>(saturatingAdd(
-                existingLoad, remainingTaskMinutes(*task)));
-            const double projectedUtilization = 100.0 * projectedLoad / availableCapacity;
-
-            if (projectedUtilization < bestUtilization)
-            {
-                bestUtilization = projectedUtilization;
-                bestCandidate = &candidate;
-            }
-        }
-
-        if (bestCandidate == nullptr)
+        const CandidateSelection candidate = findBestCandidate(
+            project, *task, *service, loads, scenario, weeks, capacityFactor);
+        if (candidate.specialist == nullptr)
             continue;
-        if (currentAssignmentValid && bestUtilization + 10.0 >= currentUtilization)
+        if (current.valid && candidate.utilizationPercent + 10.0 >= current.utilizationPercent)
             continue;
 
-        std::string reason;
-        if (!task->assignedSpecialistId)
-            reason = "У задачи не назначен исполнитель";
-        else if (!currentSpecialistAvailable)
-            reason = "Текущий исполнитель недоступен или не имеет активной учётной записи";
-        else if (!currentAssignmentValid)
-            reason = "Специализация текущего исполнителя не соответствует типу услуги";
-        else
-            reason = "Перегрузка текущего исполнителя; новый исполнитель будет загружен на " +
-                std::to_string(roundedNonNegativeInt(bestUtilization)) + "%";
+        suggestions.emplace_back(task->id, candidate.specialist->id, task->assignedSpecialistId,
+            task->title, specialistName(project, task->assignedSpecialistId), candidate.specialist->name,
+            assignmentSuggestionReason(*task, current, candidate.utilizationPercent),
+            current.utilizationPercent, candidate.utilizationPercent);
 
-        suggestions.push_back({task->id, bestCandidate->id, task->assignedSpecialistId,
-            task->title, specialistName(project, task->assignedSpecialistId), bestCandidate->name,
-            std::move(reason), currentUtilization, bestUtilization});
-
-        const std::int64_t taskMinutes = remainingTaskMinutes(*task);
-        if (currentSpecialistAvailable)
-        {
-            std::int64_t& currentLoadValue = loads[currentSpecialist->id];
-            currentLoadValue = std::max<std::int64_t>(0, currentLoadValue - taskMinutes);
-        }
-        std::int64_t& candidateLoad = loads[bestCandidate->id];
-        candidateLoad = saturatingAdd(candidateLoad, taskMinutes);
+        updateAssignmentLoads(loads, *task, current, *candidate.specialist);
     }
 
     return suggestions;
@@ -318,10 +381,292 @@ void validateScenario(const ProjectData& project, const Scenario& scenario)
     if (!std::isfinite(scenario.capacityReductionPercent) ||
         scenario.capacityReductionPercent < 0.0 || scenario.capacityReductionPercent > 100.0)
         throw std::invalid_argument("Capacity reduction must be between 0 and 100 percent");
-    if (scenario.unavailableSpecialistId &&
+    if (scenario.unavailableSpecialistId.has_value() &&
         (*scenario.unavailableSpecialistId <= 0 ||
          findSpecialist(project, *scenario.unavailableSpecialistId) == nullptr))
         throw std::invalid_argument("The unavailable specialist must exist in the project data");
+}
+
+struct TaskMetrics
+{
+    int activeTaskCount{};
+    int completedTaskCount{};
+    int overdueTaskCount{};
+    int blockedTaskCount{};
+    int unassignedTaskCount{};
+    int timeOverrunTaskCount{};
+    int deadlineMismatchCount{};
+    int remainingEstimatedMinutes{};
+};
+
+TaskMetrics collectTaskMetrics(const ProjectData& project, std::int64_t currentDay,
+                               std::int64_t effectiveEndDay, const Scenario& scenario)
+{
+    TaskMetrics result;
+    std::int64_t remainingMinutes{};
+
+    for (const TaskData& task : project.tasks)
+    {
+        if (task.projectId != project.id || task.status == TaskState::Cancelled)
+            continue;
+
+        if (task.recordedMinutes > task.estimatedMinutes)
+            ++result.timeOverrunTaskCount;
+        if (task.status == TaskState::Completed)
+        {
+            ++result.completedTaskCount;
+            continue;
+        }
+
+        ++result.activeTaskCount;
+        remainingMinutes = saturatingAdd(remainingMinutes, remainingTaskMinutes(task));
+        if (task.dueDay < currentDay)
+            ++result.overdueTaskCount;
+        if (task.status == TaskState::Blocked)
+            ++result.blockedTaskCount;
+        if (task.dueDay > effectiveEndDay)
+            ++result.deadlineMismatchCount;
+
+        const SpecialistData* specialist = task.assignedSpecialistId.has_value()
+            ? findSpecialist(project, *task.assignedSpecialistId) : nullptr;
+        if (specialist == nullptr || !isSpecialistAvailable(*specialist, scenario))
+            ++result.unassignedTaskCount;
+    }
+
+    result.remainingEstimatedMinutes = static_cast<int>(std::min<std::int64_t>(
+        remainingMinutes, std::numeric_limits<int>::max()));
+    return result;
+}
+
+void applyTaskMetrics(Analysis& result, const TaskMetrics& metrics)
+{
+    result.activeTaskCount = metrics.activeTaskCount;
+    result.completedTaskCount = metrics.completedTaskCount;
+    result.overdueTaskCount = metrics.overdueTaskCount;
+    result.blockedTaskCount = metrics.blockedTaskCount;
+    result.unassignedTaskCount = metrics.unassignedTaskCount;
+    result.timeOverrunTaskCount = metrics.timeOverrunTaskCount;
+    result.remainingEstimatedMinutes = metrics.remainingEstimatedMinutes;
+
+    const int totalTasks = metrics.activeTaskCount + metrics.completedTaskCount;
+    if (totalTasks > 0)
+        result.completionPercent = static_cast<int>(std::lround(
+            100.0 * metrics.completedTaskCount / totalTasks));
+}
+
+struct WorkloadMetrics
+{
+    int overloadedSpecialistCount{};
+    double maxUtilization{};
+};
+
+WorkloadMetrics calculateWorkloadMetrics(const ProjectData& project, std::int64_t effectiveEndDay,
+                                         int weeks, const Scenario& scenario)
+{
+    WorkloadMetrics result;
+    const auto agencyLoads = calculateAgencyLoads(project, effectiveEndDay, scenario);
+
+    for (const SpecialistData& specialist : project.specialists)
+    {
+        if (!isSpecialistAvailable(specialist, scenario))
+            continue;
+
+        const double capacity = static_cast<double>(specialist.weeklyCapacityMinutes) * weeks *
+            (100.0 - scenario.capacityReductionPercent) / 100.0;
+        const auto loadIterator = agencyLoads.find(specialist.id);
+        const std::int64_t load = loadIterator == agencyLoads.end() ? 0 : loadIterator->second;
+        double utilization{};
+        if (capacity > 0.0)
+            utilization = 100.0 * static_cast<double>(load) / capacity;
+        else if (load > 0)
+            utilization = 100.0;
+        if (utilization >= 100.0)
+            ++result.overloadedSpecialistCount;
+        result.maxUtilization = std::max(result.maxUtilization, utilization);
+    }
+
+    return result;
+}
+
+double taskRatio(int count, int total) noexcept
+{
+    return total > 0 ? 100.0 * count / total : 0.0;
+}
+
+double calculateDeadlinePressure(int activeTaskCount, int daysUntilDeadline) noexcept
+{
+    if (activeTaskCount == 0)
+        return 0.0;
+    if (daysUntilDeadline < 0) return 100.0;
+    if (daysUntilDeadline <= 2) return 90.0;
+    if (daysUntilDeadline <= 7) return 75.0;
+    if (daysUntilDeadline <= 14) return 55.0;
+    if (daysUntilDeadline <= 30) return 35.0;
+    if (daysUntilDeadline <= 60) return 15.0;
+    return 0.0;
+}
+
+double calculateBudgetPressure(const ProjectData& project, const Scenario& scenario) noexcept
+{
+    const double adjustedBudget = project.campaignBudget *
+        ((100.0 - scenario.budgetReductionPercent) / 100.0);
+    if (adjustedBudget <= 0.0)
+        return project.campaignSpent > 0.0 || project.campaignProjectsCost > 0.0 ? 150.0 : 0.0;
+
+    const double actualBudgetPressure = 100.0 * (project.campaignSpent / adjustedBudget);
+    const double plannedBudgetPressure = 100.0 * (project.campaignProjectsCost / adjustedBudget);
+    return std::max(actualBudgetPressure, plannedBudgetPressure);
+}
+
+double calculateExecutionRisk(const ProjectData& project, const TaskMetrics& metrics) noexcept
+{
+    double result = std::min(100.0, static_cast<double>(project.readinessIssues.size()) * 14.0);
+    if (!project.campaignExists)
+        result = std::max(result, 75.0);
+    else if (!project.campaignActive)
+        result = std::max(result, 45.0);
+    if (project.status == ProjectState::Suspended)
+        result = std::max(result, 70.0);
+    if (metrics.activeTaskCount == 0 && metrics.completedTaskCount == 0)
+        result = std::max(result, 35.0);
+    return result;
+}
+
+void appendScheduleRisks(Analysis& result, const TaskMetrics& metrics, double overdueRatio,
+                         double blockedRatio, double deadlineMismatchRatio, double deadlinePressure)
+{
+    using enum RiskCategory;
+
+    if (metrics.overdueTaskCount > 0)
+    {
+        const int severity = clampScore(overdueRatio +
+            (result.daysUntilDeadline < 0 ? 30.0 : 0.0));
+        addRisk(result, Schedule, severity,
+            "Просроченные задачи",
+            std::format("Есть просроченные незавершённые задачи: {}.", metrics.overdueTaskCount),
+            "Пересмотреть сроки просроченных задач и устранить причины задержки.");
+    }
+    if (deadlinePressure >= 35.0)
+    {
+        addRisk(result, Schedule, clampScore(deadlinePressure),
+            "Приближается срок завершения проекта",
+            std::format("До планового завершения осталось дней: {}.", result.daysUntilDeadline),
+            "Проверить оставшийся объём работ и согласовать реалистичный график завершения.");
+    }
+    if (metrics.deadlineMismatchCount > 0)
+    {
+        addRisk(result, Schedule, clampScore(deadlineMismatchRatio),
+            "Задачи выходят за срок проекта",
+            std::format("Срок выполнения задач позже плановой даты завершения проекта: {}.",
+                        metrics.deadlineMismatchCount),
+            "Скорректировать сроки задач или плановую дату завершения проекта.");
+    }
+    if (metrics.blockedTaskCount > 0)
+    {
+        addRisk(result, Schedule, clampScore(blockedRatio),
+            "Заблокированные задачи",
+            std::format("Заблокировано задач: {}.", metrics.blockedTaskCount),
+            "Определить причины блокировки и назначить ответственных за их устранение.");
+    }
+}
+
+void appendUnassignedRisk(Analysis& result, const TaskMetrics& metrics, double unassignedRatio)
+{
+    using enum RiskCategory;
+    if (metrics.unassignedTaskCount > 0)
+    {
+        addRisk(result, Workload, clampScore(unassignedRatio),
+            "Есть задачи без доступного исполнителя",
+            std::format("Не назначено или недоступно исполнителей для задач: {}.",
+                        metrics.unassignedTaskCount),
+            "Назначить задачи активным специалистам с подходящей специализацией.");
+    }
+}
+
+void appendTimeOverrunRisk(Analysis& result, const TaskMetrics& metrics, double timeOverrunRatio)
+{
+    using enum RiskCategory;
+    if (metrics.timeOverrunTaskCount > 0)
+    {
+        addRisk(result, Schedule, clampScore(45.0 + timeOverrunRatio * 0.45),
+            "Превышена оценка трудозатрат",
+            std::format("Фактическое время превысило первоначальную оценку по задачам: {}.",
+                        metrics.timeOverrunTaskCount),
+            "Пересмотреть оценки оставшихся работ и выяснить причины превышения времени.");
+    }
+}
+
+void appendOverloadRisk(Analysis& result, const WorkloadMetrics& workload)
+{
+    using enum RiskCategory;
+    if (workload.overloadedSpecialistCount > 0)
+    {
+        addRisk(result, Workload, clampScore(utilizationRisk(workload.maxUtilization)),
+            "Перегрузка специалистов",
+            std::format("Количество перегруженных специалистов: {}. Максимальная расчётная загрузка: {}%.",
+                        workload.overloadedSpecialistCount,
+                        roundedNonNegativeInt(workload.maxUtilization)),
+            "Перераспределить часть задач между доступными специалистами с подходящей специализацией.");
+    }
+}
+
+void appendBudgetRisks(Analysis& result, double financialRisk)
+{
+    using enum RiskCategory;
+    if (result.budgetPressurePercent < 75.0)
+        return;
+
+    addRisk(result, Budget, clampScore(financialRisk),
+        "Высокая нагрузка на бюджет",
+        std::format("Расходы или стоимость проектов составляют {}% выделенного бюджета кампании.",
+                    roundedNonNegativeInt(result.budgetPressurePercent)),
+        "Проверить плановые затраты и фактические расходы до принятия новых обязательств.");
+}
+
+void appendExecutionRisks(Analysis& result, const ProjectData& project, const TaskMetrics& metrics)
+{
+    using enum RiskCategory;
+
+    if (!project.campaignExists || !project.campaignActive)
+    {
+        const int severity = project.campaignExists ? 45 : 75;
+        const std::string details = project.campaignExists
+            ? "Связанная рекламная кампания не активна."
+            : "Связанная рекламная кампания не найдена.";
+        addRisk(result, Execution, severity,
+            "Кампания недоступна для выполнения проекта", details,
+            "Проверить состояние рекламной кампании и её связь с проектом.");
+    }
+    if (project.status == ProjectState::Suspended)
+    {
+        addRisk(result, Execution, 70,
+            "Проект приостановлен", "Проект находится в приостановленном состоянии.",
+            "Проверить причину приостановки и определить условия возобновления работ.");
+    }
+    if (metrics.activeTaskCount == 0 && metrics.completedTaskCount == 0)
+    {
+        addRisk(result, Execution, 35,
+            "В проекте нет активных задач", "Не найдено ни одной незавершённой задачи.",
+            "Сформировать план работ и добавить задачи перед запуском проекта.");
+    }
+}
+
+void appendReadinessRisks(Analysis& result, const std::vector<std::string>& readinessIssues)
+{
+    using enum RiskCategory;
+
+    for (const std::string& issue : readinessIssues)
+    {
+        if (issue.contains("budget") || issue.contains("Budget"))
+            addRisk(result, Budget, 70, "Проверка готовности выявила проблему с бюджетом",
+                    issue, "Проверить бюджет кампании и плановые затраты проектов.");
+        else if (issue.contains("specialist") || issue.contains("Specialist"))
+            addRisk(result, Workload, 65, "Проверка готовности выявила проблему с исполнителем",
+                    issue, "Проверить назначение специалиста и состояние его учётной записи.");
+        else
+            addRisk(result, Execution, 35, "Проверка готовности выявила замечание",
+                    issue, "Устранить замечания проверки готовности перед запуском проекта.");
+    }
 }
 } // анонимное пространство имён
 
@@ -337,56 +682,8 @@ Analysis Engine::analyze(const ProjectData& project, std::int64_t currentDay, co
         safeDayDifference(effectiveEndDay, currentDay),
         std::numeric_limits<int>::min(), std::numeric_limits<int>::max()));
 
-    int activeProjectTaskCount{};
-    int deadlineMismatchCount{};
-    int timeOverrunTaskCount{};
-    int unassignedTaskCount{};
-    int overdueTaskCount{};
-    int blockedTaskCount{};
-    int completedTaskCount{};
-    std::int64_t remainingMinutes{};
-
-    for (const TaskData& task : project.tasks)
-    {
-        if (task.projectId != project.id)
-            continue;
-        if (task.status == TaskState::Cancelled)
-            continue;
-        if (task.recordedMinutes > task.estimatedMinutes)
-            ++timeOverrunTaskCount;
-        if (task.status == TaskState::Completed)
-        {
-            ++completedTaskCount;
-            continue;
-        }
-
-        ++activeProjectTaskCount;
-        remainingMinutes = saturatingAdd(remainingMinutes, remainingTaskMinutes(task));
-        if (task.dueDay < currentDay)
-            ++overdueTaskCount;
-        if (task.status == TaskState::Blocked)
-            ++blockedTaskCount;
-        if (task.dueDay > effectiveEndDay)
-            ++deadlineMismatchCount;
-
-        const SpecialistData* specialist = task.assignedSpecialistId
-            ? findSpecialist(project, *task.assignedSpecialistId) : nullptr;
-        if (specialist == nullptr || !isSpecialistAvailable(*specialist, scenario))
-            ++unassignedTaskCount;
-    }
-
-    result.activeTaskCount = activeProjectTaskCount;
-    result.completedTaskCount = completedTaskCount;
-    result.overdueTaskCount = overdueTaskCount;
-    result.blockedTaskCount = blockedTaskCount;
-    result.unassignedTaskCount = unassignedTaskCount;
-    result.timeOverrunTaskCount = timeOverrunTaskCount;
-    result.remainingEstimatedMinutes = static_cast<int>(std::min<std::int64_t>(
-        remainingMinutes, std::numeric_limits<int>::max()));
-
-    const int totalTasks = activeProjectTaskCount + completedTaskCount;
-    if (totalTasks > 0)
-        result.completionPercent = static_cast<int>(std::lround(100.0 * completedTaskCount / totalTasks));
+    const TaskMetrics taskMetrics = collectTaskMetrics(project, currentDay, effectiveEndDay, scenario);
+    applyTaskMetrics(result, taskMetrics);
 
     if (project.status == ProjectState::Completed)
     {
@@ -398,182 +695,44 @@ Analysis Engine::analyze(const ProjectData& project, std::int64_t currentDay, co
     }
 
     const int weeks = projectWindowWeeks(project, effectiveEndDay, currentDay);
-    const auto agencyLoads = calculateAgencyLoads(project, effectiveEndDay, scenario);
-    double maxUtilization{};
-    for (const SpecialistData& specialist : project.specialists)
-    {
-        if (!isSpecialistAvailable(specialist, scenario))
-            continue;
+    const WorkloadMetrics workload = calculateWorkloadMetrics(
+        project, effectiveEndDay, weeks, scenario);
+    result.overloadedSpecialistCount = workload.overloadedSpecialistCount;
 
-        const double capacity = static_cast<double>(specialist.weeklyCapacityMinutes) * weeks *
-            (100.0 - scenario.capacityReductionPercent) / 100.0;
-        const std::int64_t load = agencyLoads.contains(specialist.id) ? agencyLoads.at(specialist.id) : 0;
-        const double utilization = capacity > 0.0
-            ? 100.0 * static_cast<double>(load) / capacity
-            : load > 0 ? 100.0 : 0.0;
-        if (utilization >= 100.0)
-            ++result.overloadedSpecialistCount;
-        maxUtilization = std::max(maxUtilization, utilization);
-    }
+    const double overdueRatio = taskRatio(taskMetrics.overdueTaskCount, taskMetrics.activeTaskCount);
+    const double blockedRatio = taskRatio(taskMetrics.blockedTaskCount, taskMetrics.activeTaskCount);
+    const double unassignedRatio = taskRatio(taskMetrics.unassignedTaskCount, taskMetrics.activeTaskCount);
+    const double deadlineMismatchRatio = taskRatio(
+        taskMetrics.deadlineMismatchCount, taskMetrics.activeTaskCount);
+    const int totalTasks = taskMetrics.activeTaskCount + taskMetrics.completedTaskCount;
+    const double timeOverrunRatio = taskRatio(taskMetrics.timeOverrunTaskCount, totalTasks);
+    const double deadlinePressure = calculateDeadlinePressure(
+        taskMetrics.activeTaskCount, result.daysUntilDeadline);
 
-    const double overdueRatio = activeProjectTaskCount > 0
-        ? 100.0 * overdueTaskCount / activeProjectTaskCount : 0.0;
-    const double blockedRatio = activeProjectTaskCount > 0
-        ? 100.0 * blockedTaskCount / activeProjectTaskCount : 0.0;
-    const double unassignedRatio = activeProjectTaskCount > 0
-        ? 100.0 * unassignedTaskCount / activeProjectTaskCount : 0.0;
-    const double deadlineMismatchRatio = activeProjectTaskCount > 0
-        ? 100.0 * deadlineMismatchCount / activeProjectTaskCount : 0.0;
-
-    double deadlinePressure{};
-    if (activeProjectTaskCount > 0)
-    {
-        if (result.daysUntilDeadline < 0) deadlinePressure = 100.0;
-        else if (result.daysUntilDeadline <= 2) deadlinePressure = 90.0;
-        else if (result.daysUntilDeadline <= 7) deadlinePressure = 75.0;
-        else if (result.daysUntilDeadline <= 14) deadlinePressure = 55.0;
-        else if (result.daysUntilDeadline <= 30) deadlinePressure = 35.0;
-        else if (result.daysUntilDeadline <= 60) deadlinePressure = 15.0;
-    }
-
-    const double timeOverrunRatio = totalTasks > 0
-        ? 100.0 * timeOverrunTaskCount / totalTasks : 0.0;
     const double scheduleRisk = std::max({overdueRatio, deadlinePressure,
         deadlineMismatchRatio * 0.85, blockedRatio * 0.75, timeOverrunRatio * 0.70});
-    const double workloadRisk = std::max(unassignedRatio, utilizationRisk(maxUtilization));
-
-    const double adjustedBudget = project.campaignBudget *
-        ((100.0 - scenario.budgetReductionPercent) / 100.0);
-    double actualBudgetPressure{};
-    double plannedBudgetPressure{};
-    if (adjustedBudget <= 0.0)
-    {
-        actualBudgetPressure = project.campaignSpent > 0.0 ? 150.0 : 0.0;
-        plannedBudgetPressure = project.campaignProjectsCost > 0.0 ? 150.0 : 0.0;
-    }
-    else
-    {
-        actualBudgetPressure = 100.0 * (project.campaignSpent / adjustedBudget);
-        plannedBudgetPressure = 100.0 * (project.campaignProjectsCost / adjustedBudget);
-    }
-    result.budgetPressurePercent = std::max(actualBudgetPressure, plannedBudgetPressure);
+    const double workloadRisk = std::max(unassignedRatio, utilizationRisk(workload.maxUtilization));
+    result.budgetPressurePercent = calculateBudgetPressure(project, scenario);
     const double financialRisk = budgetRisk(result.budgetPressurePercent);
-
-    double executionRisk = std::min(100.0, static_cast<double>(project.readinessIssues.size()) * 14.0);
-    if (!project.campaignExists)
-        executionRisk = std::max(executionRisk, 75.0);
-    else if (!project.campaignActive)
-        executionRisk = std::max(executionRisk, 45.0);
-    if (project.status == ProjectState::Suspended)
-        executionRisk = std::max(executionRisk, 70.0);
-    if (activeProjectTaskCount == 0 && completedTaskCount == 0)
-        executionRisk = std::max(executionRisk, 35.0);
+    const double executionRisk = calculateExecutionRisk(project, taskMetrics);
 
     const double combinedScore = scheduleRisk * 0.35 + workloadRisk * 0.30 +
                                  financialRisk * 0.25 + executionRisk * 0.10;
     result.riskScore = clampScore(combinedScore);
     result.riskLevel = riskLevelFor(result.riskScore);
 
-    if (overdueTaskCount > 0)
-    {
-        const int severity = clampScore(overdueRatio + (result.daysUntilDeadline < 0 ? 30.0 : 0.0));
-        addRisk(result, RiskCategory::Schedule, severity,
-            "Просроченные задачи",
-            "Есть просроченные незавершённые задачи: " + std::to_string(overdueTaskCount) + ".",
-            "Пересмотреть сроки просроченных задач и устранить причины задержки.");
-    }
-    if (deadlinePressure >= 35.0)
-    {
-        addRisk(result, RiskCategory::Schedule, clampScore(deadlinePressure),
-            "Приближается срок завершения проекта",
-            "До планового завершения осталось дней: " + std::to_string(result.daysUntilDeadline) + ".",
-            "Проверить оставшийся объём работ и согласовать реалистичный график завершения.");
-    }
-    if (deadlineMismatchCount > 0)
-    {
-        addRisk(result, RiskCategory::Schedule, clampScore(deadlineMismatchRatio),
-            "Задачи выходят за срок проекта",
-            "Срок выполнения задач позже плановой даты завершения проекта: " +
-                std::to_string(deadlineMismatchCount) + ".",
-            "Скорректировать сроки задач или плановую дату завершения проекта.");
-    }
-    if (blockedTaskCount > 0)
-    {
-        addRisk(result, RiskCategory::Schedule, clampScore(blockedRatio),
-            "Заблокированные задачи",
-            "Заблокировано задач: " + std::to_string(blockedTaskCount) + ".",
-            "Определить причины блокировки и назначить ответственных за их устранение.");
-    }
-    if (unassignedTaskCount > 0)
-    {
-        addRisk(result, RiskCategory::Workload, clampScore(unassignedRatio),
-            "Есть задачи без доступного исполнителя",
-            "Не назначено или недоступно исполнителей для задач: " +
-                std::to_string(unassignedTaskCount) + ".",
-            "Назначить задачи активным специалистам с подходящей специализацией.");
-    }
-    if (timeOverrunTaskCount > 0)
-    {
-        addRisk(result, RiskCategory::Schedule, clampScore(45.0 + timeOverrunRatio * 0.45),
-            "Превышена оценка трудозатрат",
-            "Фактическое время превысило первоначальную оценку по задачам: " +
-                std::to_string(timeOverrunTaskCount) + ".",
-            "Пересмотреть оценки оставшихся работ и выяснить причины превышения времени.");
-    }
-    if (result.overloadedSpecialistCount > 0)
-    {
-        addRisk(result, RiskCategory::Workload, clampScore(utilizationRisk(maxUtilization)),
-            "Перегрузка специалистов",
-            "Количество перегруженных специалистов: " + std::to_string(result.overloadedSpecialistCount) +
-                ". Максимальная расчётная загрузка: " +
-                std::to_string(roundedNonNegativeInt(maxUtilization)) + "%.",
-            "Перераспределить часть задач между доступными специалистами с подходящей специализацией.");
-    }
-    if (result.budgetPressurePercent >= 75.0)
-    {
-        addRisk(result, RiskCategory::Budget, clampScore(financialRisk),
-            "Высокая нагрузка на бюджет",
-            "Расходы или стоимость проектов составляют " +
-                std::to_string(roundedNonNegativeInt(result.budgetPressurePercent)) +
-                "% выделенного бюджета кампании.",
-            "Проверить плановые затраты и фактические расходы до принятия новых обязательств.");
-    }
-    if (!project.campaignExists || !project.campaignActive)
-    {
-        addRisk(result, RiskCategory::Execution, project.campaignExists ? 45 : 75,
-            "Кампания недоступна для выполнения проекта",
-            project.campaignExists ? "Связанная рекламная кампания не активна."
-                                   : "Связанная рекламная кампания не найдена.",
-            "Проверить состояние рекламной кампании и её связь с проектом.");
-    }
-    if (project.status == ProjectState::Suspended)
-    {
-        addRisk(result, RiskCategory::Execution, 70,
-            "Проект приостановлен", "Проект находится в приостановленном состоянии.",
-            "Проверить причину приостановки и определить условия возобновления работ.");
-    }
-    if (activeProjectTaskCount == 0 && completedTaskCount == 0)
-    {
-        addRisk(result, RiskCategory::Execution, 35,
-            "В проекте нет активных задач", "Не найдено ни одной незавершённой задачи.",
-            "Сформировать план работ и добавить задачи перед запуском проекта.");
-    }
-
-    for (const std::string& issue : project.readinessIssues)
-    {
-        if (issue.find("budget") != std::string::npos || issue.find("Budget") != std::string::npos)
-            addRisk(result, RiskCategory::Budget, 70, "Проверка готовности выявила проблему с бюджетом",
-                    issue, "Проверить бюджет кампании и плановые затраты проектов.");
-        else if (issue.find("specialist") != std::string::npos || issue.find("Specialist") != std::string::npos)
-            addRisk(result, RiskCategory::Workload, 65, "Проверка готовности выявила проблему с исполнителем",
-                    issue, "Проверить назначение специалиста и состояние его учётной записи.");
-        else
-            addRisk(result, RiskCategory::Execution, 35, "Проверка готовности выявила замечание",
-                    issue, "Устранить замечания проверки готовности перед запуском проекта.");
-    }
+    appendScheduleRisks(result, taskMetrics, overdueRatio, blockedRatio,
+                        deadlineMismatchRatio, deadlinePressure);
+    appendUnassignedRisk(result, taskMetrics, unassignedRatio);
+    appendTimeOverrunRisk(result, taskMetrics, timeOverrunRatio);
+    appendOverloadRisk(result, workload);
+    appendBudgetRisks(result, financialRisk);
+    appendExecutionRisks(result, project, taskMetrics);
+    appendReadinessRisks(result, project.readinessIssues);
 
     if (result.riskFactors.empty())
-        addRecommendation(result, "Критичных отклонений не выявлено. Продолжайте контролировать сроки и загрузку команды.");
+        addRecommendation(result,
+            "Критичных отклонений не выявлено. Продолжайте контролировать сроки и загрузку команды.");
 
     std::ranges::sort(result.riskFactors, [](const RiskFactor& first, const RiskFactor& second)
     {
@@ -582,7 +741,8 @@ Analysis Engine::analyze(const ProjectData& project, std::int64_t currentDay, co
         return std::to_underlying(first.category) < std::to_underlying(second.category);
     });
 
-    result.assignmentSuggestions = buildAssignmentSuggestions(project, currentDay, effectiveEndDay, scenario);
+    result.assignmentSuggestions = buildAssignmentSuggestions(
+        project, currentDay, effectiveEndDay, scenario);
     return result;
 }
 
@@ -598,24 +758,26 @@ SimulationResult Engine::simulate(const ProjectData& project, std::int64_t curre
 
 const char* riskLevelName(RiskLevel level) noexcept
 {
+    using enum RiskLevel;
     switch (level)
     {
-    case RiskLevel::Low: return "Низкий";
-    case RiskLevel::Moderate: return "Умеренный";
-    case RiskLevel::High: return "Высокий";
-    case RiskLevel::Critical: return "Критический";
+    case Low: return "Низкий";
+    case Moderate: return "Умеренный";
+    case High: return "Высокий";
+    case Critical: return "Критический";
     }
     return "Неизвестно";
 }
 
 const char* riskCategoryName(RiskCategory category) noexcept
 {
+    using enum RiskCategory;
     switch (category)
     {
-    case RiskCategory::Schedule: return "Сроки";
-    case RiskCategory::Workload: return "Команда";
-    case RiskCategory::Budget: return "Бюджет";
-    case RiskCategory::Execution: return "Выполнение";
+    case Schedule: return "Сроки";
+    case Workload: return "Команда";
+    case Budget: return "Бюджет";
+    case Execution: return "Выполнение";
     }
     return "Другое";
 }

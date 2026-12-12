@@ -14,12 +14,13 @@ namespace
 std::int64_t daysFromDate(const Date& date) noexcept
 {
     int year = date.getYear();
-    const unsigned int month = static_cast<unsigned int>(date.getMonth());
-    const unsigned int day = static_cast<unsigned int>(date.getDay());
+    const auto month = static_cast<unsigned int>(date.getMonth());
+    const auto day = static_cast<unsigned int>(date.getDay());
 
-    year -= month <= 2;
+    if (month <= 2)
+        --year;
     const int era = (year >= 0 ? year : year - 399) / 400;
-    const unsigned int yearOfEra = static_cast<unsigned int>(year - era * 400);
+    const auto yearOfEra = static_cast<unsigned int>(year - era * 400);
     const unsigned int adjustedMonth = month > 2 ? month - 3U : month + 9U;
     const unsigned int dayOfYear = (153U * adjustedMonth + 2U) / 5U + day - 1U;
     const unsigned int dayOfEra = yearOfEra * 365U + yearOfEra / 4U - yearOfEra / 100U + dayOfYear;
@@ -88,10 +89,11 @@ ProjectIntelligence::SpecialistType convertSpecialistType(::SpecialistType type)
 
 ProjectIntelligence::ServiceType convertServiceType(std::string_view type)
 {
-    if (type == "DesignService") return ProjectIntelligence::ServiceType::Design;
-    if (type == "PromotionService") return ProjectIntelligence::ServiceType::Promotion;
-    if (type == "CopywritingService") return ProjectIntelligence::ServiceType::Copywriting;
-    return ProjectIntelligence::ServiceType::Unknown;
+    using enum ProjectIntelligence::ServiceType;
+    if (type == "DesignService") return Design;
+    if (type == "PromotionService") return Promotion;
+    if (type == "CopywritingService") return Copywriting;
+    return Unknown;
 }
 
 std::unordered_set<int> getActiveSpecialistAccounts(const Collection<User>& users)
@@ -99,8 +101,12 @@ std::unordered_set<int> getActiveSpecialistAccounts(const Collection<User>& user
     std::unordered_set<int> specialistIds;
     for (const User& user : users)
     {
-        if (user.isActive() && user.getRole() == Role::Specialist && user.getSpecialistId())
-            specialistIds.insert(*user.getSpecialistId());
+        if (user.isActive() && user.getRole() == Role::Specialist)
+        {
+            const auto specialistId = user.getSpecialistId();
+            if (specialistId.has_value())
+                specialistIds.insert(*specialistId);
+        }
     }
     return specialistIds;
 }
@@ -152,16 +158,16 @@ ProjectIntelligence::ProjectData ProjectIntelligenceService::buildProjectData(in
     {
         if (!service)
             continue;
-        result.services.push_back({service->getId(), convertServiceType(service->getType()),
-                                   service->getSpecialistIds()});
+        result.services.emplace_back(service->getId(), convertServiceType(service->getType()),
+                                     service->getSpecialistIds());
     }
 
     const std::unordered_set<int> activeSpecialistAccounts = getActiveSpecialistAccounts(users);
     for (const Specialist& specialist : specialists)
     {
-        result.specialists.push_back({specialist.getId(), std::string(specialist.getName()),
+        result.specialists.emplace_back(specialist.getId(), std::string(specialist.getName()),
             convertSpecialistType(specialist.getSpecialization()), specialist.isActive(),
-            activeSpecialistAccounts.contains(specialist.getId()), specialist.getWeeklyCapacityMinutes()});
+            activeSpecialistAccounts.contains(specialist.getId()), specialist.getWeeklyCapacityMinutes());
     }
 
     const std::unordered_map<int, std::int64_t> recordedMinutesByTask =
@@ -171,11 +177,11 @@ ProjectIntelligence::ProjectData ProjectIntelligenceService::buildProjectData(in
         const auto recordedMinutes = recordedMinutesByTask.find(task.getId());
         const std::int64_t totalRecordedMinutes = recordedMinutes == recordedMinutesByTask.end()
             ? 0 : recordedMinutes->second;
-        result.tasks.push_back({task.getId(), task.getProjectId(), task.getServiceId(),
+        result.tasks.emplace_back(task.getId(), task.getProjectId(), task.getServiceId(),
             std::string(task.getTitle()), task.getAssignedSpecialistId(),
             convertTaskStatus(task.getStatus()), convertTaskPriority(task.getPriority()),
             daysFromDate(task.getStartDate()), daysFromDate(task.getDueDate()), task.getEstimatedMinutes(),
-            static_cast<int>(std::min<std::int64_t>(totalRecordedMinutes, std::numeric_limits<int>::max()))});
+            static_cast<int>(std::min<std::int64_t>(totalRecordedMinutes, std::numeric_limits<int>::max())));
     }
 
     ProjectReadinessChecker readinessChecker;
