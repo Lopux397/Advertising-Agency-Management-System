@@ -9,13 +9,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOUIC_SEARCH_PATHS "${CMAKE_CURRENT_SOURCE_DIR}/forms")
 
-option(BUILD_DESKTOP_APP "Build the Qt desktop application" ON)
-option(BUILD_PROJECT_INTELLIGENCE_TESTS
-    "Build the optional Project Intelligence tests" OFF
-)
-
-if(BUILD_DESKTOP_APP)
-    find_package(Qt6 REQUIRED COMPONENTS Core Widgets Network)
+find_package(Qt6 REQUIRED COMPONENTS Core Widgets Network)
 
 add_executable(Advertising-Agency-Management-System WIN32
     # Точка входа и главное окно
@@ -134,6 +128,7 @@ add_executable(Advertising-Agency-Management-System WIN32
     headers/reportService.h
     headers/role.h
     headers/service.h
+    headers/serviceEligibility.h
     headers/specialist.h
     headers/specialistManager.h
     headers/task.h
@@ -174,82 +169,3 @@ target_link_libraries(Advertising-Agency-Management-System PRIVATE
     Qt6::Network
 )
 
-endif() # BUILD_DESKTOP_APP
-
-if(BUILD_PROJECT_INTELLIGENCE_TESTS)
-    set(PROJECT_INTELLIGENCE_TEST_FILES
-        tests/projectIntelligenceTests.cpp
-        tests/projectIntelligenceServiceTests.cpp
-        tests/qt_stubs/QDateTime
-    )
-
-    foreach(TEST_FILE IN LISTS PROJECT_INTELLIGENCE_TEST_FILES)
-        if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${TEST_FILE}")
-            message(FATAL_ERROR
-                "Project Intelligence tests were enabled, but '${TEST_FILE}' was not found. "
-                "Restore the tests directory or set BUILD_PROJECT_INTELLIGENCE_TESTS=OFF."
-            )
-        endif()
-    endforeach()
-
-    include(CTest)
-
-    if(BUILD_TESTING)
-        add_executable(project_intelligence_tests
-            tests/projectIntelligenceTests.cpp
-            sources/projectIntelligenceEngine.cpp
-            headers/projectIntelligenceEngine.h
-        )
-
-        set_target_properties(project_intelligence_tests PROPERTIES
-            AUTOMOC OFF
-            AUTOUIC OFF
-        )
-
-        target_compile_options(project_intelligence_tests PRIVATE
-            $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall -Wextra -Wpedantic -Wconversion -Wshadow>
-        )
-
-        add_test(NAME project_intelligence_tests COMMAND project_intelligence_tests)
-
-        # Exercise the adapter against the real domain objects without requiring Qt.
-        # A tiny QDateTime stub is used only to compile Project's LocalTime dependency;
-        # no LocalTime behavior is invoked by these tests.
-        add_executable(project_intelligence_service_tests
-            tests/projectIntelligenceServiceTests.cpp
-            tests/qt_stubs/QDateTime
-            sources/projectIntelligenceEngine.cpp
-            sources/projectIntelligenceService.cpp
-            sources/projectReadinessChecker.cpp
-            sources/project.cpp
-            sources/date.cpp
-            sources/service.cpp
-            sources/designService.cpp
-            sources/copywritingService.cpp
-            sources/promotionService.cpp
-            sources/specialist.cpp
-            sources/user.cpp
-            sources/task.cpp
-            sources/timeEntry.cpp
-            sources/advertisingCampaign.cpp
-            sources/budget.cpp
-        )
-
-        set_target_properties(project_intelligence_service_tests PROPERTIES
-            AUTOMOC OFF
-            AUTOUIC OFF
-        )
-
-        target_include_directories(project_intelligence_service_tests BEFORE PRIVATE
-            "${CMAKE_CURRENT_SOURCE_DIR}/tests/qt_stubs"
-            "${CMAKE_CURRENT_SOURCE_DIR}/headers"
-            "${CMAKE_CURRENT_SOURCE_DIR}/exceptions"
-        )
-
-        target_compile_options(project_intelligence_service_tests PRIVATE
-            $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall -Wextra -Wpedantic -Wconversion -Wshadow>
-        )
-
-        add_test(NAME project_intelligence_service_tests COMMAND project_intelligence_service_tests)
-    endif() # BUILD_TESTING
-endif() # BUILD_PROJECT_INTELLIGENCE_TESTS

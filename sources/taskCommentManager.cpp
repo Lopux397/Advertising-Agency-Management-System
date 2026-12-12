@@ -16,6 +16,10 @@ int TaskCommentManager::addComment(int taskId, const User& author, const Date& d
         const Task& task = tasks.getById(taskId);
         if (!storedAuthor.getSpecialistId().has_value() || task.getAssignedSpecialistId() != storedAuthor.getSpecialistId())
             throw AuthorizationException("A specialist can comment only on assigned tasks");
+
+        const Specialist* specialist = specialists.findById(*storedAuthor.getSpecialistId());
+        if (specialist == nullptr || !specialist->isActive())
+            throw AuthorizationException("The specialist profile is missing or inactive");
     }
     TaskComment comment(taskId, storedAuthor.getId(), date, text);
     const int id = comment.getId();

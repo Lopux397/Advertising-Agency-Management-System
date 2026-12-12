@@ -14,19 +14,9 @@ int ProjectManager::addProject(Project project)
     if (project.getStatus() == ProjectStatus::InProgress)
         throw ValidationException("A project must be created in the planned state; create and assign its tasks before starting it");
 
-    for (const auto& service : project.getServices())
-    {
-        if (!service)
-            throw ValidationException("Service cannot be null");
-
-        for (int specialistId : service->getSpecialistIds())
-        {
-            if (specialists.findById(specialistId) == nullptr)
-                throw EntityNotFoundException(std::format("Specialist with ID {} not found", specialistId));
-        }
-    }
-
-    int projectId = project.getId();
+    const int projectId = project.getId();
+    const std::unordered_set<int> serviceIds = validateReplacementServices(project, projectId);
+    validateTaskServiceRelations(projectId, serviceIds);
 
     if (!projects.add(std::move(project)))
         throw DuplicateEntityException("Project already exists");
@@ -70,11 +60,8 @@ void ProjectManager::validateProjectCanStart(const Project& replacement, int pro
         throw ValidationException("Total costs of the campaign projects exceed the allocated campaign budget");
 }
 
-void ProjectManager::validateProjectCanComplete(const Project& replacement, int projectId) const
+void ProjectManager::validateProjectTasksCanComplete(int projectId) const
 {
-    if (!replacement.getActualEndDate().has_value())
-        throw ValidationException("Completed project must have an actual end date");
-
     bool hasTasks = false;
     for (const auto& task : tasks)
     {
@@ -87,6 +74,13 @@ void ProjectManager::validateProjectCanComplete(const Project& replacement, int 
     }
     if (!hasTasks)
         throw ValidationException("A project cannot be completed without tasks");
+}
+
+void ProjectManager::validateProjectCanComplete(const Project& replacement, int projectId) const
+{
+    if (!replacement.getActualEndDate().has_value())
+        throw ValidationException("Completed project must have an actual end date");
+    validateProjectTasksCanComplete(projectId);
 }
 
 std::unordered_set<int> ProjectManager::validateReplacementServices(
@@ -195,24 +189,26 @@ void ProjectManager::setProjectStatus(int projectId, ProjectStatus status)
 
     if (status == ProjectStatus::Completed)
     {
-        if (!project->getActualEndDate().has_value())
-            throw ValidationException("Completed project must have an actual end date");
-
-        bool hasActiveTasks = false;
-        for (const auto& task : tasks)
-        {
-            if (task.getProjectId() != projectId || task.getStatus() == TaskStatus::Cancelled)
-                continue;
-            hasActiveTasks = true;
-            if (task.getStatus() != TaskStatus::Completed)
-                throw ValidationException("A project cannot be completed while it has unfinished tasks");
-        }
-        if (!hasActiveTasks)
-            throw ValidationException("A project cannot be completed without tasks");
+        if (project->getStatus() != ProjectStatus::Completed)
+            throw ValidationException("Use completeProject() to finish a project and set its actual end date atomically");
+        validateProjectCanComplete(*project, projectId);
     }
 
     project->setStatus(status);
     logger.log(LogLevel::Info, std::format("Project status changed: ID = {}", projectId));
+}
+
+void ProjectManager::completeProject(int projectId, const Date& actualEndDate)
+{
+    Project* project = projects.findById(projectId);
+    if (project == nullptr)
+        throw EntityNotFoundException("Project not found");
+    if (project->getStatus() != ProjectStatus::InProgress)
+        throw ValidationException("Only an in-progress project can be completed");
+
+    validateProjectTasksCanComplete(projectId);
+    project->complete(actualEndDate);
+    logger.log(LogLevel::Info, std::format("Project completed: ID = {}", projectId));
 }
 
 void ProjectManager::setProjectPeriod(int projectId, const Date& startDate, const Date& plannedEndDate)
@@ -246,6 +242,8 @@ void ProjectManager::setProjectActualEndDate(int projectId, std::optional<Date> 
 
     if (project == nullptr)
         throw EntityNotFoundException("Project not found");
+    if (actualEndDate && project->getStatus() != ProjectStatus::Completed)
+        throw ValidationException("Use completeProject() to finish an unfinished project");
     if (!actualEndDate && project->getStatus() == ProjectStatus::Completed)
         throw ValidationException("Completed project must have an actual end date");
 

@@ -12,6 +12,9 @@ int NotificationManager::addNotification(int userId, NotificationType type, std:
 {
     if (const User* user = users.findById(userId); user == nullptr || !user->isActive())
         throw EntityNotFoundException("Active notification recipient not found");
+    if (relatedTaskId > 0 && tasks.findById(relatedTaskId) == nullptr)
+        throw EntityNotFoundException("Related task not found");
+
     Notification notification(userId, type, message, date, relatedTaskId);
     const int id = notification.getId();
     if (!notifications.add(std::move(notification)))

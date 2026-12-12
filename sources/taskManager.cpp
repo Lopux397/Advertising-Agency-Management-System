@@ -1,4 +1,5 @@
 #include "../headers/taskManager.h"
+#include "../headers/serviceEligibility.h"
 #include "../headers/authorizationManager.h"
 #include "../exceptions/duplicateEntityException.h"
 #include "../exceptions/authorizationException.h"
@@ -77,6 +78,14 @@ void TaskManager::assignSpecialist(int taskId, int specialistId, const User& act
         throw EntityNotFoundException("The task project was not found");
     if (project->getStatus() == ProjectStatus::Completed || project->getStatus() == ProjectStatus::Suspended)
         throw ValidationException("A specialist cannot be assigned to a task in a completed or suspended project");
+    if (task->getServiceId().has_value())
+    {
+        const Service* service = project->findServiceById(*task->getServiceId());
+        if (service == nullptr)
+            throw ValidationException("The task refers to a service that does not belong to its project");
+        if (!isSpecialistEligibleForService(*specialist, *service))
+            throw ValidationException("The specialist is not qualified for the task service");
+    }
     task->assignSpecialist(specialistId);
     logger.log(LogLevel::Info, std::format("Specialist assigned to task: task ID = {}, specialist ID = {}", taskId, specialistId));
 }
@@ -149,7 +158,13 @@ void TaskManager::changeStatus(int taskId, TaskStatus status, const User& actor)
         throw ValidationException("A task can be started or submitted only while its project is in progress");
 
     if (authenticatedActor.getRole() == Role::Specialist)
+    {
+        const Specialist* specialist = authenticatedActor.getSpecialistId().has_value()
+            ? specialists.findById(*authenticatedActor.getSpecialistId()) : nullptr;
+        if (specialist == nullptr || !specialist->isActive())
+            throw AuthorizationException("The specialist profile is missing or inactive");
         validateSpecialistTransition(*task, current, status, authenticatedActor);
+    }
     else
         validateManagerTransition(current, status, authenticatedActor);
 
@@ -210,5 +225,5 @@ int TaskManager::getProjectProgressPercent(int projectId) const
         if (task->getStatus() == TaskStatus::Completed)
             ++completed;
     }
-    return relevant == 0 ? 0 : static_cast<int>((completed * 100U) / relevant);
+    return relevant == 0 ? 0 : static_cast<int>((static_cast<double>(completed) * 100.0) / static_cast<double>(relevant));
 }

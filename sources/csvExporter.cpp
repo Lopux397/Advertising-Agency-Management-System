@@ -1,13 +1,42 @@
 #include "../headers/csvExporter.h"
 #include "../exceptions/fileOperationException.h"
 
+#include <charconv>
+#include <cmath>
 #include <fstream>
 
 namespace
 {
+bool isFormulaLikeValue(std::string_view value)
+{
+    std::size_t first = 0;
+    while (first < value.size() &&
+           (value[first] == ' ' || value[first] == '\t' || value[first] == '\r' || value[first] == '\n'))
+        ++first;
+
+    if (first == value.size())
+        return false;
+
+    const char firstCharacter = value[first];
+    if (firstCharacter == '=' || firstCharacter == '+' || firstCharacter == '@')
+        return true;
+    if (firstCharacter != '-')
+        return false;
+
+    // Чистые отрицательные числа остаются числами, а не превращаются в текст.
+    double numericValue{};
+    const char* begin = value.data() + static_cast<std::ptrdiff_t>(first);
+    const char* end = value.data() + value.size();
+    const auto [position, error] = std::from_chars(begin, end, numericValue, std::chars_format::general);
+    return error != std::errc{} || position != end || !std::isfinite(numericValue);
+}
+
 std::string escapeCsv(std::string_view value)
 {
     std::string result = "\"";
+    if (isFormulaLikeValue(value))
+        result += '\'';
+
     for (char character : value)
     {
         if (character == '\"') result += "\"\"";

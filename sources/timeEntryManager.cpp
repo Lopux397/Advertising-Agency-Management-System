@@ -6,6 +6,8 @@
 #include "../exceptions/duplicateEntityException.h"
 
 #include <format>
+#include <limits>
+#include <stdexcept>
 
 int TimeEntryManager::addEntry(int taskId, const User& actor, const Date& date,
                                int durationMinutes, std::string_view description)
@@ -14,6 +16,11 @@ int TimeEntryManager::addEntry(int taskId, const User& actor, const Date& date,
     if (task == nullptr)
         throw EntityNotFoundException("Task not found");
     const User& authenticatedActor = AuthorizationManager::requireStoredUser(users, actor);
+    const Project* project = projects.findById(task->getProjectId());
+    if (project == nullptr)
+        throw EntityNotFoundException("The task project was not found");
+    if (project->getStatus() != ProjectStatus::InProgress)
+        throw ValidationException("Work time can be recorded only while the project is in progress");
     if (task->getStatus() != TaskStatus::InProgress)
         throw ValidationException("Work time can be recorded only while the task is in progress");
     if (!authenticatedActor.getSpecialistId().has_value() || task->getAssignedSpecialistId() != authenticatedActor.getSpecialistId())
@@ -34,24 +41,36 @@ int TimeEntryManager::addEntry(int taskId, const User& actor, const Date& date,
     logger.log(LogLevel::Info, std::format("Work time recorded: task ID = {}, minutes = {}", taskId, durationMinutes));
     return id;
 }
-int TimeEntryManager::getTaskRecordedMinutes(int taskId) const
+std::int64_t TimeEntryManager::getTaskRecordedMinutes(int taskId) const
 {
     if (tasks.findById(taskId) == nullptr)
         throw EntityNotFoundException("Task not found");
-    int total = 0;
+    std::int64_t total = 0;
     for (const auto& entry : entries)
-        if (entry.getTaskId() == taskId)
-            total += entry.getDurationMinutes();
+    {
+        if (entry.getTaskId() != taskId)
+            continue;
+        const std::int64_t duration = entry.getDurationMinutes();
+        if (total > std::numeric_limits<std::int64_t>::max() - duration)
+            throw std::overflow_error("Recorded task time exceeds the supported range");
+        total += duration;
+    }
     return total;
 }
-int TimeEntryManager::getSpecialistRecordedMinutes(int specialistId) const
+std::int64_t TimeEntryManager::getSpecialistRecordedMinutes(int specialistId) const
 {
     if (specialists.findById(specialistId) == nullptr)
         throw EntityNotFoundException("Specialist not found");
-    int total = 0;
+    std::int64_t total = 0;
     for (const auto& entry : entries)
-        if (entry.getSpecialistId() == specialistId)
-            total += entry.getDurationMinutes();
+    {
+        if (entry.getSpecialistId() != specialistId)
+            continue;
+        const std::int64_t duration = entry.getDurationMinutes();
+        if (total > std::numeric_limits<std::int64_t>::max() - duration)
+            throw std::overflow_error("Recorded specialist time exceeds the supported range");
+        total += duration;
+    }
     return total;
 }
 const Collection<TimeEntry>& TimeEntryManager::getEntries() const { return entries; }

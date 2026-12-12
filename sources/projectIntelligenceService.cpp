@@ -4,7 +4,6 @@
 
 #include <algorithm>
 #include <ranges>
-#include <limits>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -181,7 +180,7 @@ ProjectIntelligence::ProjectData ProjectIntelligenceService::buildProjectData(in
             std::string(task.getTitle()), task.getAssignedSpecialistId(),
             convertTaskStatus(task.getStatus()), convertTaskPriority(task.getPriority()),
             daysFromDate(task.getStartDate()), daysFromDate(task.getDueDate()), task.getEstimatedMinutes(),
-            static_cast<int>(std::min<std::int64_t>(totalRecordedMinutes, std::numeric_limits<int>::max())));
+            totalRecordedMinutes);
     }
 
     ProjectReadinessChecker readinessChecker;

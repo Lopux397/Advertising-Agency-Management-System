@@ -26,6 +26,7 @@ private:
     ProjectReadinessChecker readinessChecker;
 
     void validateProjectCanStart(const Project& replacement, int projectId);
+    void validateProjectTasksCanComplete(int projectId) const;
     void validateProjectCanComplete(const Project& replacement, int projectId) const;
     std::unordered_set<int> validateReplacementServices(const Project& replacement, int projectId) const;
     void validateTaskServiceRelations(int projectId, const std::unordered_set<int>& serviceIds) const;
@@ -43,6 +44,7 @@ public:
     const Project* findProjectById(int projectId) const;
     const Collection<Project>& getProjects() const;
     void setProjectStatus(int projectId, ProjectStatus status);
+    void completeProject(int projectId, const Date& actualEndDate);
     void setProjectPeriod(int projectId, const Date& startDate, const Date& plannedEndDate);
     void setProjectActualEndDate(int projectId, std::optional<Date> actualEndDate);
     double calculateProjectCost(int projectId) const;

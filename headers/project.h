@@ -70,6 +70,7 @@ public:
     void setStartDate(const Date& startDateTemp);
     void setPlannedEndDate(const Date& plannedEndDateTemp);
     void setActualEndDate(std::optional<Date> actualEndDateTemp);
+    void complete(const Date& actualEndDateTemp);
     void setStatus(ProjectStatus statusTemp);
 
     void addService(ServicePtr service);

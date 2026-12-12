@@ -1,4 +1,5 @@
 #include "../headers/projectReadinessChecker.h"
+#include "../headers/serviceEligibility.h"
 
 #include <unordered_set>
 
@@ -72,6 +73,13 @@ void ProjectReadinessChecker::checkTask(
     {
         issues.emplace_back("A task is assigned to an inactive specialist");
         return;
+    }
+
+    if (task.getServiceId().has_value())
+    {
+        if (const Service* service = project.findServiceById(*task.getServiceId());
+            service != nullptr && !isSpecialistEligibleForService(*specialist, *service))
+            issues.emplace_back("A task is assigned to a specialist who is not qualified for its service");
     }
 
     if (const bool hasActiveAccount = !users.findIf([specialistId = specialist->getId()](const User& user)

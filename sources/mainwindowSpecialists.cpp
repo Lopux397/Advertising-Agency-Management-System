@@ -113,7 +113,7 @@ void MainWindow::addOrEditSpecialist(bool edit)
         const auto type = static_cast<SpecialistType>(form.specializationComboBox->currentIndex());
         const int weeklyCapacityMinutes = weeklyCapacity->value() * 60;
         const int savedId = edit ? id : agency.getManagers().specialistManager.addSpecialist(
-            name, type, phone, email, weeklyCapacityMinutes);
+            name, type, phone, email, weeklyCapacityMinutes, activeCheck->isChecked());
         if (edit)
             agency.getManagers().specialistManager.updateSpecialist(id, name, type, phone, email,
                                                            weeklyCapacityMinutes, activeCheck->isChecked());

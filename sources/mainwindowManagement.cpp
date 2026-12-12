@@ -3,6 +3,7 @@
 #include "../headers/mainwindowUtils.h"
 #include "../headers/passwordHasher.h"
 #include "../headers/csvExporter.h"
+#include "../headers/serviceEligibility.h"
 #include "../headers/authorizationManager.h"
 #include "../exceptions/authenticationException.h"
 #include "../exceptions/authorizationException.h"
@@ -1200,7 +1201,7 @@ void MainWindowManagementController::refreshTasks()
             tasks.summaryLabel->setText(QStringLiteral(
                 "Моя загрузка за текущую неделю: активных задач — %1, выполнено — %2, просрочено — %3. "
                 "Планируемое время — %4 ч., фактическое — %5 ч., расчётная загрузка — %6 %%. "
-                "План учитывает полную оценку задач, сроки которых пересекаются с выбранной неделей.")
+                "План учитывает часть оценки задач, приходящуюся на выбранную неделю.")
                 .arg(workload.activeTaskCount)
                 .arg(workload.completedTaskCount)
                 .arg(workload.overdueTaskCount)
@@ -2038,11 +2039,23 @@ void MainWindowManagementController::assignSelectedTask()
     const int taskId = window.selectedId(tasks.table);
     if (taskId <= 0)
         return;
+    const Task* task = agency.getManagers().taskManager.findTaskById(taskId);
+    if (task == nullptr)
+        return;
+    const Project* project = agency.getManagers().projectManager.findProjectById(task->getProjectId());
+    if (project == nullptr)
+        return;
+    const Service* service = task->getServiceId().has_value()
+        ? project->findServiceById(*task->getServiceId()) : nullptr;
+
     QStringList specialistNames;
     std::vector<int> specialistIds;
     for (const auto& specialist : agency.getManagers().specialistManager.getSpecialists())
     {
-        if (!specialist.isActive() || !hasActiveSpecialistAccount(agency, specialist.getId())) continue;
+        if (!specialist.isActive() || !hasActiveSpecialistAccount(agency, specialist.getId()))
+            continue;
+        if (service != nullptr && !isSpecialistEligibleForService(specialist, *service))
+            continue;
         specialistNames.append(QString::fromUtf8(specialist.getName().data(), static_cast<qsizetype>(specialist.getName().size())));
         specialistIds.push_back(specialist.getId());
     }

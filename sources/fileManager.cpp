@@ -259,15 +259,22 @@ bool FileManager::load(Collection<Client>& clients, Collection<Specialist>& spec
 
 bool FileManager::load(MutableCollectionsView data) const
 {
-    std::error_code error;
-    const bool exists = std::filesystem::exists(filePath, error);
+    std::filesystem::path backupPath = filePath;
+    backupPath += ".bak";
 
+    std::error_code error;
+    const bool mainFileExists = std::filesystem::exists(filePath, error);
     if (error)
         throw FileOperationException(std::format("Cannot check data file '{}': {}", filePath.string(), error.message()));
 
-    if (!exists)
+    error.clear();
+    const bool backupFileExists = std::filesystem::exists(backupPath, error);
+    if (error)
+        throw FileOperationException(std::format("Cannot check backup file '{}': {}", backupPath.string(), error.message()));
+
+    if (!mainFileExists && !backupFileExists)
     {
-        // Первый запуск: сохранённых данных ещё нет, это не ошибка.
+        // Первый запуск: сохранённых данных и резервной копии ещё нет.
         data.clients.clear();
         data.specialists.clear();
         data.campaigns.clear();
@@ -282,44 +289,119 @@ bool FileManager::load(MutableCollectionsView data) const
         return false;
     }
 
-    std::ifstream in(filePath, std::ios::in);
+    const auto readDataFile = [this](const std::filesystem::path& path)
+    {
+        std::ifstream in(path, std::ios::in);
+        if (!in.is_open())
+            throw FileOperationException(std::format("The file at the path '{}' could not be opened", path.string()));
 
-    if (!in.is_open())
-        throw FileOperationException(std::format("The file at the path '{}' could not be opened", filePath.string()));
+        LoadState state;
+        std::string line;
+        int lineNumber = 0;
+        while (std::getline(in, line))
+        {
+            ++lineNumber;
+            if (!line.empty() && line.back() == '\r')
+                line.pop_back();
+            if (line.empty())
+                continue;
+
+            try
+            {
+                loadLine(state, line, lineNumber);
+            }
+            catch (const InputFormatException&)
+            {
+                throw;
+            }
+            catch (const std::exception& exception)
+            {
+                throw InputFormatException(std::format("Line {}: {}", lineNumber, exception.what()));
+            }
+        }
+
+        if (in.bad())
+            throw FileOperationException(std::format("Read error in file '{}'", path.string()));
+
+        in.close();
+        validateExtendedRelations(state, lineNumber);
+        return state;
+    };
 
     LoadState state;
-    std::string line;
-    int lineNumber = 0;
-
-    while (std::getline(in, line))
+    bool loadedFromBackup = false;
+    if (mainFileExists)
     {
-        ++lineNumber;
-
-        if (!line.empty() && line.back() == '\r')
-            line.pop_back();
-
-        if (line.empty()) continue;
-
         try
         {
-            loadLine(state, line, lineNumber);
+            state = readDataFile(filePath);
         }
-        catch (const InputFormatException&)
+        catch (const std::exception& mainError)
         {
-            throw;
-        }
-        catch (const std::exception& e)
-        {
-            // любая другая проблема (дубликат, неверное значение, отсутствующая ссылка, ...) получает номер строки
-            throw InputFormatException(std::format("Line {}: {}", lineNumber, e.what()));
+            if (!backupFileExists)
+                throw;
+
+            try
+            {
+                state = readDataFile(backupPath);
+                loadedFromBackup = true;
+            }
+            catch (const std::exception& backupError)
+            {
+                throw FileOperationException(std::format(
+                    "The main data file '{}' is invalid ({}), and its backup '{}' is also invalid ({})",
+                    filePath.string(), mainError.what(), backupPath.string(), backupError.what()));
+            }
         }
     }
+    else
+    {
+        state = readDataFile(backupPath);
+        loadedFromBackup = true;
+    }
 
-    if (in.bad())
-        throw FileOperationException(std::format("Read error in file '{}'", filePath.string()));
+    if (loadedFromBackup)
+    {
+        // Сохраняет повреждённый файл отдельно и восстанавливает основной файл из проверенной копии.
+        std::filesystem::path recoveryTempPath = filePath;
+        recoveryTempPath += ".restore.tmp";
+        std::filesystem::path damagedPath = filePath;
+        damagedPath += ".corrupt";
 
-    in.close();
-    validateExtendedRelations(state, lineNumber);
+        error.clear();
+        std::filesystem::remove(recoveryTempPath, error);
+        if (error)
+            throw FileOperationException(std::format("Cannot remove stale recovery file '{}': {}",
+                                                     recoveryTempPath.string(), error.message()));
+
+        std::filesystem::copy_file(backupPath, recoveryTempPath,
+                                   std::filesystem::copy_options::overwrite_existing);
+
+        bool damagedFileMoved = false;
+        try
+        {
+            if (mainFileExists)
+            {
+                std::filesystem::remove(damagedPath, error);
+                if (error)
+                    throw FileOperationException(std::format("Cannot remove previous damaged file '{}': {}",
+                                                             damagedPath.string(), error.message()));
+                std::filesystem::rename(filePath, damagedPath);
+                damagedFileMoved = true;
+            }
+            std::filesystem::rename(recoveryTempPath, filePath);
+        }
+        catch (const std::filesystem::filesystem_error& restoreError)
+        {
+            if (damagedFileMoved)
+            {
+                std::error_code restoreErrorCode;
+                std::filesystem::rename(damagedPath, filePath, restoreErrorCode);
+            }
+            throw FileOperationException(std::format("Could not restore the data file from backup: {}",
+                                                     restoreError.what()));
+        }
+    }
 
     data.clients = std::move(state.clients);
     data.specialists = std::move(state.specialists);

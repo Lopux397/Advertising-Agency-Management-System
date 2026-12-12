@@ -78,7 +78,7 @@ struct TaskData
     std::int64_t startDay{};
     std::int64_t dueDay{};
     int estimatedMinutes{};
-    int recordedMinutes{};
+    std::int64_t recordedMinutes{};
 };
 
 struct SpecialistData

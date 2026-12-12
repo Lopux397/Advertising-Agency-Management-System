@@ -137,11 +137,22 @@ void Project::setPlannedEndDate(const Date& plannedEndDateTemp)
 }
 void Project::setActualEndDate(std::optional<Date> actualEndDateTemp)
 {
+    if (actualEndDateTemp && !isCompleted())
+        throw ValidationException("Use complete() to set the actual end date of an unfinished project");
     if (!actualEndDateTemp && isCompleted())
         throw ValidationException("Change the project status before clearing its actual end date");
 
     validateActualEndDate(actualEndDateTemp, startDate);
     actualEndDate = std::move(actualEndDateTemp);
+}
+void Project::complete(const Date& actualEndDateTemp)
+{
+    if (isCompleted())
+        throw ValidationException("The project is already completed");
+
+    validateActualEndDate(actualEndDateTemp, startDate);
+    actualEndDate = actualEndDateTemp;
+    status = ProjectStatus::Completed;
 }
 void Project::setStatus(ProjectStatus statusTemp)
 {

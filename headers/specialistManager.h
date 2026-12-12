@@ -31,7 +31,8 @@ public:
                       const SpecialistHistoryCollections& historyTemp, Logger& loggerTemp)
         : specialists(specialistsTemp), history(historyTemp), logger(loggerTemp) {}
 
-    int addSpecialist(std::string_view name, SpecialistType specialization, std::string_view phone, std::string_view email, int weeklyCapacityMinutes = 2400);
+    int addSpecialist(std::string_view name, SpecialistType specialization, std::string_view phone,
+                      std::string_view email, int weeklyCapacityMinutes = 2400, bool active = true);
     void updateSpecialist(int specialistId, std::string_view name, SpecialistType specialization, std::string_view phone, std::string_view email, int weeklyCapacityMinutes = 2400, bool active = true);
     void deactivateSpecialist(int specialistId);
     void deleteSpecialist(int specialistId, const User& actor);

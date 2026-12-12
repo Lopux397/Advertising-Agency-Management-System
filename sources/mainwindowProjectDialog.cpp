@@ -52,9 +52,11 @@ void populateProjectDialog(Ui::AddProjectDialog& form,
 
     form.projectStatusComboBox->clear();
     form.projectStatusComboBox->addItem(QStringLiteral("Запланирован"), std::to_underlying(ProjectStatus::Planned));
-    form.projectStatusComboBox->addItem(QStringLiteral("В процессе"), std::to_underlying(ProjectStatus::InProgress));
     if (editing)
+    {
+        form.projectStatusComboBox->addItem(QStringLiteral("В процессе"), std::to_underlying(ProjectStatus::InProgress));
         form.projectStatusComboBox->addItem(QStringLiteral("Завершён"), std::to_underlying(ProjectStatus::Completed));
+    }
     form.projectStatusComboBox->addItem(QStringLiteral("Приостановлен"), std::to_underlying(ProjectStatus::Suspended));
 
     if (!existing)

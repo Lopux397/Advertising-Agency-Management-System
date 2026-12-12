@@ -5,15 +5,17 @@
 #include "../headers/timeEntry.h"
 #include "../headers/specialist.h"
 
+#include <cstdint>
+
 struct SpecialistWorkload
 {
     int specialistId{};
     int activeTaskCount{};
     int completedTaskCount{};
     int overdueTaskCount{};
-    int estimatedMinutes{};
-    int recordedMinutes{};
-    int availableMinutes{};
+    std::int64_t estimatedMinutes{};
+    std::int64_t recordedMinutes{};
+    std::int64_t availableMinutes{};
     double utilizationPercent{};
 };
 

@@ -75,9 +75,9 @@ struct AgencyManagers
           taskManager(data.tasks, data.projects, data.specialists, data.users, logger),
           clientInteractionManager(data.clientInteractions, data.clients, data.users, logger),
           campaignExpenseManager(data.campaignExpenses, data.campaigns, data.users, logger),
-          taskCommentManager(data.taskComments, data.tasks, data.users, logger),
-          timeEntryManager(data.timeEntries, data.tasks, data.specialists, data.users, logger),
-          notificationManager(data.notifications, data.users, logger)
+          taskCommentManager(data.taskComments, data.tasks, data.users, data.specialists, logger),
+          timeEntryManager(data.timeEntries, data.tasks, data.projects, data.specialists, data.users, logger),
+          notificationManager(data.notifications, data.users, data.tasks, logger)
     {
     }
 };

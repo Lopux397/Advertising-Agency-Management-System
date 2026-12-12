@@ -10,10 +10,11 @@
 #include <utility>
 
 int SpecialistManager::addSpecialist(std::string_view name, SpecialistType specialization, std::string_view phone,
-                                     std::string_view email, int weeklyCapacityMinutes)
+                                     std::string_view email, int weeklyCapacityMinutes, bool active)
 {
     Specialist specialist(name, specialization, phone, email);
     specialist.setWeeklyCapacityMinutes(weeklyCapacityMinutes);
+    specialist.setActive(active);
     int specialistId = specialist.getId();
 
     if (!specialists.add(std::move(specialist)))
