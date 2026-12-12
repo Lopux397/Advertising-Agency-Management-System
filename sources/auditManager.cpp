@@ -24,6 +24,63 @@ void reportAuditLogFailure(std::string_view message) noexcept
     (void)std::fwrite(message.data(), sizeof(char), message.size(), stderr);
     (void)std::fputc('\n', stderr);
 }
+
+int getHighestDeletedId(const std::filesystem::path& filePath, std::string_view entityType,
+                        std::string_view entityName)
+{
+    std::error_code fileError;
+    const bool logExists = std::filesystem::exists(filePath, fileError);
+    if (fileError)
+        throw AuditLogException("Cannot inspect the audit log while restoring " +
+                                std::string(entityName) + " identifiers");
+    if (!logExists)
+        return 0;
+
+    std::ifstream in(filePath);
+    if (!in.is_open())
+        throw AuditLogException("Cannot read the audit log while restoring " +
+                                std::string(entityName) + " identifiers");
+
+    int highestDeletedId{};
+    std::string line;
+    while (std::getline(in, line))
+    {
+        const std::size_t timestampEnd = line.find('#');
+        if (timestampEnd == std::string::npos)
+            continue;
+        const std::size_t actorEnd = line.find('#', timestampEnd + 1);
+        if (actorEnd == std::string::npos)
+            continue;
+        const std::size_t actionEnd = line.find('#', actorEnd + 1);
+        if (actionEnd == std::string::npos)
+            continue;
+        const std::size_t entityTypeEnd = line.find('#', actionEnd + 1);
+        if (entityTypeEnd == std::string::npos)
+            continue;
+        const std::size_t entityIdEnd = line.find('#', entityTypeEnd + 1);
+        if (entityIdEnd == std::string::npos)
+            continue;
+
+        const std::string_view action(line.data() + actorEnd + 1, actionEnd - actorEnd - 1);
+        if (const std::string_view loggedEntityType(line.data() + actionEnd + 1,
+                                                    entityTypeEnd - actionEnd - 1);
+            action != "DELETE" || loggedEntityType != entityType)
+            continue;
+
+        int deletedId{};
+        const char* idBegin = line.data() + entityTypeEnd + 1;
+        const char* idEnd = line.data() + entityIdEnd;
+        const auto [parsedEnd, error] = std::from_chars(idBegin, idEnd, deletedId);
+        if (error == std::errc{} && parsedEnd == idEnd && deletedId > highestDeletedId)
+            highestDeletedId = deletedId;
+    }
+
+    if (in.bad())
+        throw AuditLogException("The audit log could not be read completely while restoring " +
+                                std::string(entityName) + " identifiers");
+
+    return highestDeletedId;
+}
 } // namespace
 
 AuditManager::AuditManager(const std::filesystem::path& filePathTemp) : filePath(filePathTemp)
@@ -102,109 +159,12 @@ std::vector<std::string> AuditManager::readRecentEntries(std::size_t limit) cons
 
 int AuditManager::getHighestDeletedUserId() const
 {
-    std::error_code fileError;
-    const bool logExists = std::filesystem::exists(filePath, fileError);
-    if (fileError)
-        throw AuditLogException("Cannot inspect the audit log while restoring user identifiers");
-    if (!logExists)
-        return 0;
-
-    std::ifstream in(filePath);
-    if (!in.is_open())
-        throw AuditLogException("Cannot read the audit log while restoring user identifiers");
-
-    int highestDeletedId{};
-    std::string line;
-    while (std::getline(in, line))
-    {
-        const std::size_t timestampEnd = line.find('#');
-        if (timestampEnd == std::string::npos)
-            continue;
-        const std::size_t actorEnd = line.find('#', timestampEnd + 1);
-        if (actorEnd == std::string::npos)
-            continue;
-        const std::size_t actionEnd = line.find('#', actorEnd + 1);
-        if (actionEnd == std::string::npos)
-            continue;
-        const std::size_t entityTypeEnd = line.find('#', actionEnd + 1);
-        if (entityTypeEnd == std::string::npos)
-            continue;
-        const std::size_t entityIdEnd = line.find('#', entityTypeEnd + 1);
-        if (entityIdEnd == std::string::npos)
-            continue;
-
-        const std::string_view action(line.data() + actorEnd + 1, actionEnd - actorEnd - 1);
-        if (const std::string_view entityType(line.data() + actionEnd + 1,
-                                              entityTypeEnd - actionEnd - 1);
-            action != "DELETE" || entityType != "USER")
-            continue;
-
-        int deletedUserId{};
-        const char* idBegin = line.data() + entityTypeEnd + 1;
-        const char* idEnd = line.data() + entityIdEnd;
-        const auto [parsedEnd, error] = std::from_chars(idBegin, idEnd, deletedUserId);
-        if (error == std::errc{} && parsedEnd == idEnd && deletedUserId > highestDeletedId)
-            highestDeletedId = deletedUserId;
-    }
-
-    if (in.bad())
-        throw AuditLogException("The audit log could not be read completely while restoring user identifiers");
-
-    return highestDeletedId;
+    return getHighestDeletedId(filePath, "USER", "user");
 }
-
 
 int AuditManager::getHighestDeletedSpecialistId() const
 {
-    std::error_code fileError;
-    const bool logExists = std::filesystem::exists(filePath, fileError);
-    if (fileError)
-        throw AuditLogException("Cannot inspect the audit log while restoring specialist identifiers");
-    if (!logExists)
-        return 0;
-
-    std::ifstream in(filePath);
-    if (!in.is_open())
-        throw AuditLogException("Cannot read the audit log while restoring specialist identifiers");
-
-    int highestDeletedId{};
-    std::string line;
-    while (std::getline(in, line))
-    {
-        const std::size_t timestampEnd = line.find('#');
-        if (timestampEnd == std::string::npos)
-            continue;
-        const std::size_t actorEnd = line.find('#', timestampEnd + 1);
-        if (actorEnd == std::string::npos)
-            continue;
-        const std::size_t actionEnd = line.find('#', actorEnd + 1);
-        if (actionEnd == std::string::npos)
-            continue;
-        const std::size_t entityTypeEnd = line.find('#', actionEnd + 1);
-        if (entityTypeEnd == std::string::npos)
-            continue;
-        const std::size_t entityIdEnd = line.find('#', entityTypeEnd + 1);
-        if (entityIdEnd == std::string::npos)
-            continue;
-
-        const std::string_view action(line.data() + actorEnd + 1, actionEnd - actorEnd - 1);
-        if (const std::string_view entityType(line.data() + actionEnd + 1,
-                                              entityTypeEnd - actionEnd - 1);
-            action != "DELETE" || entityType != "SPECIALIST")
-            continue;
-
-        int deletedSpecialistId{};
-        const char* idBegin = line.data() + entityTypeEnd + 1;
-        const char* idEnd = line.data() + entityIdEnd;
-        const auto [parsedEnd, error] = std::from_chars(idBegin, idEnd, deletedSpecialistId);
-        if (error == std::errc{} && parsedEnd == idEnd && deletedSpecialistId > highestDeletedId)
-            highestDeletedId = deletedSpecialistId;
-    }
-
-    if (in.bad())
-        throw AuditLogException("The audit log could not be read completely while restoring specialist identifiers");
-
-    return highestDeletedId;
+    return getHighestDeletedId(filePath, "SPECIALIST", "specialist");
 }
 
 const std::filesystem::path& AuditManager::getFilePath() const noexcept { return filePath; }
