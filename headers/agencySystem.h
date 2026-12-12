@@ -28,6 +28,7 @@
 #include "../headers/timeEntryManager.h"
 #include "../headers/notificationManager.h"
 #include "../headers/workloadService.h"
+#include "../headers/projectIntelligenceService.h"
 #include "../headers/reportService.h"
 #include "../headers/auditManager.h"
 
@@ -85,10 +86,13 @@ struct AgencyServices
 {
     WorkloadService workloadService;
     ReportService reportService;
+    ProjectIntelligenceService projectIntelligenceService;
 
     explicit AgencyServices(const AgencyData& data)
         : workloadService(data.tasks, data.timeEntries, data.specialists),
-          reportService(data.clients, data.specialists, data.campaigns, data.projects, data.tasks)
+          reportService(data.clients, data.specialists, data.campaigns, data.projects, data.tasks),
+          projectIntelligenceService(data.projects, data.campaigns, data.specialists, data.users,
+                                     data.tasks, data.timeEntries)
     {
     }
 };

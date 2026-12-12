@@ -17,6 +17,7 @@
 #include <QDateEdit>
 #include <QFileDialog>
 #include <QGridLayout>
+#include <QGroupBox>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFormLayout>
@@ -30,6 +31,8 @@
 #include <QVBoxLayout>
 #include <QPushButton>
 #include <QSpinBox>
+#include <QSignalBlocker>
+#include <QTabWidget>
 #include <QTableWidget>
 #include <QTextEdit>
 #include <algorithm>
@@ -590,6 +593,7 @@ void MainWindowManagementController::initializeManagementPages()
     addNavigationButton(finance.navigationButton, QStringLiteral("Финансы"), QStringLiteral("financeButton"));
     addNavigationButton(calendar.navigationButton, QStringLiteral("Календарь"), QStringLiteral("calendarButton"));
     addNavigationButton(reports.navigationButton, QStringLiteral("Отчёты"), QStringLiteral("reportsButton"));
+    addNavigationButton(intelligence.navigationButton, QStringLiteral("Анализ проектов"), QStringLiteral("projectIntelligenceButton"));
     addNavigationButton(notifications.navigationButton, QStringLiteral("Уведомления"), QStringLiteral("notificationsButton"));
     addNavigationButton(users.navigationButton, QStringLiteral("Пользователи"), QStringLiteral("usersButton"));
 
@@ -727,6 +731,121 @@ void MainWindowManagementController::initializeManagementPages()
     reportsLayout->addWidget(reports.exportButton, 0, Qt::AlignRight);
     ui->contentStack->addWidget(reports.page);
 
+    intelligence.page = std::make_unique<QWidget>(ui->contentStack).release();
+    intelligence.page->setObjectName(QStringLiteral("projectIntelligencePage"));
+    auto* intelligenceLayout = new QVBoxLayout(intelligence.page);
+    auto* intelligenceTitle = new QLabel(QStringLiteral("Интеллектуальный анализ проектов"), intelligence.page);
+    intelligenceTitle->setFont(titleFont);
+    intelligenceLayout->addWidget(intelligenceTitle);
+
+    auto* projectSelectionLayout = std::make_unique<QHBoxLayout>().release();
+    projectSelectionLayout->addWidget(new QLabel(QStringLiteral("Проект:"), intelligence.page));
+    intelligence.projectCombo = new QComboBox(intelligence.page);
+    intelligence.projectCombo->setMinimumWidth(260);
+    projectSelectionLayout->addWidget(intelligence.projectCombo, 1);
+    intelligenceLayout->addLayout(projectSelectionLayout);
+
+    intelligence.riskLabel = new QLabel(intelligence.page);
+    intelligence.riskLabel->setObjectName(QStringLiteral("projectRiskLabel"));
+    intelligence.riskLabel->setWordWrap(true);
+    intelligence.riskLabel->setStyleSheet(QStringLiteral(
+        "QLabel { background-color: #41467e; color: #FFFFFF; border: 1px solid #8050A0; "
+        "border-radius: 8px; padding: 10px; font-size: 12pt; font-weight: bold; }"));
+    intelligenceLayout->addWidget(intelligence.riskLabel);
+
+    intelligence.overviewLabel = new QLabel(intelligence.page);
+    intelligence.overviewLabel->setWordWrap(true);
+    intelligenceLayout->addWidget(intelligence.overviewLabel);
+
+    auto* intelligenceTabs = new QTabWidget(intelligence.page);
+    intelligenceTabs->setObjectName(QStringLiteral("projectIntelligenceTabs"));
+    auto* risksPage = new QWidget(intelligenceTabs);
+    risksPage->setObjectName(QStringLiteral("projectIntelligenceRisksPage"));
+    auto* risksLayout = new QVBoxLayout(risksPage);
+    auto* risksHint = new QLabel(
+        QStringLiteral("Система оценивает сроки, загруженность команды, бюджет и замечания проверки готовности. "
+                       "Каждый риск сопровождается объяснением и рекомендацией."), risksPage);
+    risksHint->setWordWrap(true);
+    risksLayout->addWidget(risksHint);
+    intelligence.risksTable = new QTableWidget(0, 5, risksPage);
+    intelligence.risksTable->setHorizontalHeaderLabels({QStringLiteral("Категория"),
+        QStringLiteral("Серьёзность"), QStringLiteral("Обнаруженная проблема"),
+        QStringLiteral("Почему это риск"), QStringLiteral("Рекомендация")});
+    prepareManagementTable(intelligence.risksTable);
+    intelligence.risksTable->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    intelligence.risksTable->horizontalHeader()->setStretchLastSection(true);
+    risksLayout->addWidget(intelligence.risksTable);
+    intelligenceTabs->addTab(risksPage, QStringLiteral("Риски и рекомендации"));
+
+    auto* assignmentsPage = new QWidget(intelligenceTabs);
+    assignmentsPage->setObjectName(QStringLiteral("projectIntelligenceAssignmentsPage"));
+    auto* assignmentsLayout = new QVBoxLayout(assignmentsPage);
+    intelligence.assignmentsSummaryLabel = new QLabel(assignmentsPage);
+    intelligence.assignmentsSummaryLabel->setWordWrap(true);
+    assignmentsLayout->addWidget(intelligence.assignmentsSummaryLabel);
+    intelligence.assignmentsTable = new QTableWidget(0, 5, assignmentsPage);
+    intelligence.assignmentsTable->setHorizontalHeaderLabels({QStringLiteral("Задача"),
+        QStringLiteral("Текущий исполнитель"), QStringLiteral("Предлагаемый исполнитель"),
+        QStringLiteral("Загрузка после назначения"), QStringLiteral("Причина")});
+    prepareManagementTable(intelligence.assignmentsTable);
+    intelligence.assignmentsTable->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    intelligence.assignmentsTable->horizontalHeader()->setStretchLastSection(true);
+    assignmentsLayout->addWidget(intelligence.assignmentsTable);
+    intelligence.applyAssignmentButton = new QPushButton(QStringLiteral("Применить выбранное назначение"), assignmentsPage);
+    intelligence.applyAssignmentButton->setEnabled(false);
+    assignmentsLayout->addWidget(intelligence.applyAssignmentButton, 0, Qt::AlignRight);
+    intelligenceTabs->addTab(assignmentsPage, QStringLiteral("Распределение нагрузки"));
+
+    auto* simulationPage = new QWidget(intelligenceTabs);
+    simulationPage->setObjectName(QStringLiteral("projectIntelligenceSimulationPage"));
+    auto* simulationLayout = new QVBoxLayout(simulationPage);
+    auto* simulationDescription = new QLabel(
+        QStringLiteral("Измените параметры и посмотрите, как они повлияют на оценку риска. "
+                       "Симуляция не меняет реальные сроки, бюджеты и назначения."), simulationPage);
+    simulationDescription->setWordWrap(true);
+    simulationLayout->addWidget(simulationDescription);
+    auto* scenarioGroup = new QGroupBox(QStringLiteral("Условия сценария"), simulationPage);
+    scenarioGroup->setObjectName(QStringLiteral("projectIntelligenceScenarioGroup"));
+    auto* scenarioForm = new QFormLayout(scenarioGroup);
+    intelligence.deadlineChangeSpinBox = new QSpinBox(scenarioGroup);
+    intelligence.deadlineChangeSpinBox->setRange(-30, 60);
+    intelligence.deadlineChangeSpinBox->setSuffix(QStringLiteral(" дн."));
+    intelligence.deadlineChangeSpinBox->setToolTip(
+        QStringLiteral("Отрицательное значение сокращает срок, положительное — продлевает его."));
+    scenarioForm->addRow(QStringLiteral("Изменение срока проекта:"), intelligence.deadlineChangeSpinBox);
+
+    intelligence.budgetReductionSpinBox = new QSpinBox(scenarioGroup);
+    intelligence.budgetReductionSpinBox->setRange(0, 100);
+    intelligence.budgetReductionSpinBox->setSuffix(QStringLiteral(" %"));
+    scenarioForm->addRow(QStringLiteral("Сокращение бюджета кампании:"), intelligence.budgetReductionSpinBox);
+
+    intelligence.capacityReductionSpinBox = new QSpinBox(scenarioGroup);
+    intelligence.capacityReductionSpinBox->setRange(0, 100);
+    intelligence.capacityReductionSpinBox->setSuffix(QStringLiteral(" %"));
+    scenarioForm->addRow(QStringLiteral("Снижение доступности команды:"), intelligence.capacityReductionSpinBox);
+
+    intelligence.unavailableSpecialistCombo = new QComboBox(scenarioGroup);
+    intelligence.unavailableSpecialistCombo->addItem(QStringLiteral("Никто не отсутствует"), 0);
+    scenarioForm->addRow(QStringLiteral("Временно недоступный специалист:"), intelligence.unavailableSpecialistCombo);
+    simulationLayout->addWidget(scenarioGroup);
+
+    intelligence.simulateButton = new QPushButton(QStringLiteral("Рассчитать сценарий"), simulationPage);
+    intelligence.simulateButton->setObjectName(QStringLiteral("simulateProjectScenarioButton"));
+    simulationLayout->addWidget(intelligence.simulateButton, 0, Qt::AlignLeft);
+    intelligence.simulationResultLabel = new QLabel(simulationPage);
+    intelligence.simulationResultLabel->setWordWrap(true);
+    intelligence.simulationResultLabel->setMinimumHeight(100);
+    intelligence.simulationResultLabel->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    intelligence.simulationResultLabel->setStyleSheet(QStringLiteral(
+        "QLabel { background-color: #41467e; color: #FFFFFF; border: 1px solid #8050A0; "
+        "border-radius: 8px; padding: 10px; }"));
+    simulationLayout->addWidget(intelligence.simulationResultLabel);
+    simulationLayout->addStretch(1);
+    intelligenceTabs->addTab(simulationPage, QStringLiteral("Симулятор «Что, если?»"));
+
+    intelligenceLayout->addWidget(intelligenceTabs, 1);
+    ui->contentStack->addWidget(intelligence.page);
+
     notifications.page = std::make_unique<QWidget>(ui->contentStack).release();
     notifications.page->setObjectName(QStringLiteral("notificationsPage"));
     auto* notificationsLayout = new QVBoxLayout(notifications.page);
@@ -744,7 +863,8 @@ void MainWindowManagementController::initializeManagementPages()
 
     const auto managementPageStyle = QStringLiteral(R"(
         QWidget#tasks.page, QWidget#users.page, QWidget#calendar.page,
-        QWidget#finance.page, QWidget#reports.page, QWidget#notifications.page {
+        QWidget#finance.page, QWidget#reports.page, QWidget#projectIntelligencePage,
+        QWidget#notifications.page {
             background-color: #4d1b7b;
             border: 1px solid #673888;
             border-radius: 12px;
@@ -752,6 +872,57 @@ void MainWindowManagementController::initializeManagementPages()
         QLabel {
             color: #FFFFFF;
             background: transparent;
+        }
+        QWidget#projectIntelligenceRisksPage,
+        QWidget#projectIntelligenceAssignmentsPage,
+        QWidget#projectIntelligenceSimulationPage {
+            background-color: #4d1b7b;
+            border: none;
+        }
+        QTabWidget#projectIntelligenceTabs {
+            background-color: transparent;
+            border: none;
+        }
+        QTabWidget#projectIntelligenceTabs::pane {
+            background-color: #4d1b7b;
+            border: 1px solid #8050A0;
+            border-radius: 8px;
+            top: -1px;
+        }
+        QTabWidget#projectIntelligenceTabs QTabBar::tab {
+            background-color: #673888;
+            color: #FFFFFF;
+            border: 1px solid #8050A0;
+            border-bottom: none;
+            border-top-left-radius: 6px;
+            border-top-right-radius: 6px;
+            padding: 7px 12px;
+            margin-right: 2px;
+        }
+        QTabWidget#projectIntelligenceTabs QTabBar::tab:hover {
+            background-color: #8050A0;
+            border-color: #C79DD7;
+        }
+        QTabWidget#projectIntelligenceTabs QTabBar::tab:selected {
+            background-color: #8050A0;
+            border-color: #C79DD7;
+            color: #FFFFFF;
+        }
+        QGroupBox#projectIntelligenceScenarioGroup {
+            background-color: #4d1b7b;
+            color: #FFFFFF;
+            border: 1px solid #8050A0;
+            border-radius: 8px;
+            margin-top: 10px;
+            padding: 8px 8px 4px 8px;
+        }
+        QGroupBox#projectIntelligenceScenarioGroup::title {
+            subcontrol-origin: margin;
+            subcontrol-position: top left;
+            left: 10px;
+            padding: 0 5px;
+            color: #FFFFFF;
+            background-color: #4d1b7b;
         }
         QPushButton {
             background-color: #673888;
@@ -802,7 +973,8 @@ void MainWindowManagementController::initializeManagementPages()
             alternate-background-color: #4d1b7b;
         }
     )");
-    for (QWidget* page : {tasks.page, users.page, calendar.page, finance.page, reports.page, notifications.page})
+    for (QWidget* page : {tasks.page, users.page, calendar.page, finance.page, reports.page,
+                          intelligence.page, notifications.page})
         page->setStyleSheet(managementPageStyle);
 
     account.statusLabel = new QLabel(&window);
@@ -825,6 +997,7 @@ void MainWindowManagementController::initializeManagementPages()
     refreshFinance();
     refreshNotifications();
     refreshReports();
+    refreshProjectIntelligence();
 }
 
 void MainWindowManagementController::requireCurrentPermission(Permission permission) const
@@ -850,6 +1023,7 @@ void MainWindowManagementController::configureRoleAccess()
     calendar.navigationButton->setVisible(true);
     notifications.navigationButton->setVisible(true);
     reports.navigationButton->setVisible(manager);
+    intelligence.navigationButton->setVisible(manager);
     if (account.addClientInteractionButton)
         account.addClientInteractionButton->setVisible(manager);
 
@@ -922,6 +1096,26 @@ void MainWindowManagementController::connectManagementActions()
         ui->contentStack->setCurrentWidget(reports.page);
         ui->pageTitleLabel->setText(QStringLiteral("Отчёты"));
         refreshReports();
+    });
+    QObject::connect(intelligence.navigationButton, &QPushButton::clicked, &window, [this]
+    {
+        ui->contentStack->setCurrentWidget(intelligence.page);
+        ui->pageTitleLabel->setText(QStringLiteral("Анализ проектов"));
+        refreshProjectIntelligence();
+    });
+    QObject::connect(intelligence.projectCombo, qOverload<int>(&QComboBox::currentIndexChanged), &window,
+                     [this](int) { window.runSafely(QStringLiteral("Анализ проекта"), [this] { refreshProjectIntelligence(); }); });
+    QObject::connect(intelligence.simulateButton, &QPushButton::clicked, &window, [this]
+    {
+        window.runSafely(QStringLiteral("Моделирование сценария проекта"), [this] { simulateProjectScenario(); });
+    });
+    QObject::connect(intelligence.applyAssignmentButton, &QPushButton::clicked, &window, [this]
+    {
+        window.runSafely(QStringLiteral("Применение рекомендации по назначению"), [this] { applySelectedAssignmentSuggestion(); });
+    });
+    QObject::connect(intelligence.assignmentsTable, &QTableWidget::itemSelectionChanged, &window, [this]
+    {
+        intelligence.applyAssignmentButton->setEnabled(intelligence.assignmentsTable->currentRow() >= 0);
     });
     QObject::connect(notifications.navigationButton, &QPushButton::clicked, &window, [this]
     {
@@ -1239,6 +1433,258 @@ void MainWindowManagementController::refreshReports()
         reports.workloadTable->setItem(row, 6, makeCell(QString::number(workload.utilizationPercent, 'f', 1)));
     }
     reports.workloadTable->setSortingEnabled(true);
+}
+
+void MainWindowManagementController::refreshProjectIntelligence()
+{
+    if (!intelligence.projectCombo || !intelligence.riskLabel || !intelligence.risksTable ||
+        !currentSession.isValid() ||
+        !AuthorizationManager::hasPermission(currentSession.getRole(), Permission::ViewAgencyReports))
+        return;
+
+    const int selectedProjectId = intelligence.projectCombo->currentData().toInt();
+    {
+        const QSignalBlocker blocker(intelligence.projectCombo);
+        intelligence.projectCombo->clear();
+        for (const Project& project : agency.getManagers().projectManager.getProjects())
+        {
+            intelligence.projectCombo->addItem(fromUtf8(project.getName()), project.getId());
+        }
+        const int selectedIndex = intelligence.projectCombo->findData(selectedProjectId);
+        intelligence.projectCombo->setCurrentIndex(selectedIndex >= 0 ? selectedIndex : 0);
+    }
+
+    const int projectId = intelligence.projectCombo->currentData().toInt();
+    const bool hasProject = projectId > 0;
+    for (QWidget* widget : {static_cast<QWidget*>(intelligence.projectCombo),
+                            static_cast<QWidget*>(intelligence.simulateButton),
+                            static_cast<QWidget*>(intelligence.deadlineChangeSpinBox),
+                            static_cast<QWidget*>(intelligence.budgetReductionSpinBox),
+                            static_cast<QWidget*>(intelligence.capacityReductionSpinBox),
+                            static_cast<QWidget*>(intelligence.unavailableSpecialistCombo)})
+    {
+        if (widget)
+            widget->setEnabled(hasProject);
+    }
+
+    const QSignalBlocker specialistBlocker(intelligence.unavailableSpecialistCombo);
+    const int unavailableSpecialistId = intelligence.unavailableSpecialistCombo->currentData().toInt();
+    intelligence.unavailableSpecialistCombo->clear();
+    intelligence.unavailableSpecialistCombo->addItem(QStringLiteral("Никто не отсутствует"), 0);
+    for (const Specialist& specialist : agency.getManagers().specialistManager.getSpecialists())
+    {
+        if (!specialist.isActive() || !hasActiveSpecialistAccount(agency, specialist.getId()))
+            continue;
+        intelligence.unavailableSpecialistCombo->addItem(fromUtf8(specialist.getName()), specialist.getId());
+    }
+    const int unavailableIndex = intelligence.unavailableSpecialistCombo->findData(unavailableSpecialistId);
+    intelligence.unavailableSpecialistCombo->setCurrentIndex(unavailableIndex >= 0 ? unavailableIndex : 0);
+
+    const TableRefreshGuard risksTableGuard(intelligence.risksTable);
+    const TableRefreshGuard assignmentsTableGuard(intelligence.assignmentsTable);
+    intelligence.risksTable->clearSpans();
+    intelligence.risksTable->setRowCount(0);
+    intelligence.assignmentsTable->setRowCount(0);
+    intelligence.applyAssignmentButton->setEnabled(false);
+    intelligence.simulationResultLabel->clear();
+
+    if (!hasProject)
+    {
+        intelligence.riskLabel->setText(QStringLiteral("Нет проектов для анализа."));
+        intelligence.overviewLabel->clear();
+        intelligence.assignmentsSummaryLabel->setText(QStringLiteral("Для анализа необходим хотя бы один проект."));
+        return;
+    }
+
+    const Date today = fromQDate(QDate::currentDate());
+    const auto analysis = agency.getServices().projectIntelligenceService.analyzeProject(projectId, today);
+    const QString riskColor = analysis.riskLevel == ProjectIntelligence::RiskLevel::Low
+        ? QStringLiteral("#4da879")
+        : analysis.riskLevel == ProjectIntelligence::RiskLevel::Moderate
+            ? QStringLiteral("#b58a35")
+            : analysis.riskLevel == ProjectIntelligence::RiskLevel::High
+                ? QStringLiteral("#d96b45") : QStringLiteral("#d94464");
+    intelligence.riskLabel->setText(QStringLiteral("Индекс риска: %1/100 — %2")
+        .arg(analysis.riskScore)
+        .arg(QString::fromUtf8(ProjectIntelligence::riskLevelName(analysis.riskLevel))));
+    intelligence.riskLabel->setStyleSheet(QStringLiteral(
+        "QLabel { background-color: %1; color: #FFFFFF; border: 1px solid #8050A0; "
+        "border-radius: 8px; padding: 10px; font-size: 12pt; font-weight: bold; }").arg(riskColor));
+
+    const QString remainingHours = QString::number(analysis.remainingEstimatedMinutes / 60.0, 'f', 1);
+    intelligence.overviewLabel->setText(
+        QStringLiteral("Готовность по задачам: %1%    Активные: %2    Выполненные: %3    "
+                       "Просроченные: %4    Заблокированные: %5    Без исполнителя: %6\n"
+                       "До планового завершения: %7 дн.    Осталось работ: %8 ч.    "
+                       "Бюджет: %9%    Перегруженные специалисты: %10    Превышение оценок: %11")
+            .arg(analysis.completionPercent).arg(analysis.activeTaskCount)
+            .arg(analysis.completedTaskCount).arg(analysis.overdueTaskCount)
+            .arg(analysis.blockedTaskCount).arg(analysis.unassignedTaskCount)
+            .arg(analysis.daysUntilDeadline).arg(remainingHours)
+            .arg(QString::number(analysis.budgetPressurePercent, 'f', 1))
+            .arg(analysis.overloadedSpecialistCount).arg(analysis.timeOverrunTaskCount));
+
+    for (const auto& factor : analysis.riskFactors)
+    {
+        const int row = intelligence.risksTable->rowCount();
+        intelligence.risksTable->insertRow(row);
+        intelligence.risksTable->setItem(row, 0, makeCell(QString::fromUtf8(
+            ProjectIntelligence::riskCategoryName(factor.category))));
+        intelligence.risksTable->setItem(row, 1, makeCell(QStringLiteral("%1/100").arg(factor.severity)));
+        intelligence.risksTable->setItem(row, 2, makeCell(fromUtf8(factor.title)));
+        intelligence.risksTable->setItem(row, 3, makeCell(fromUtf8(factor.details)));
+        intelligence.risksTable->setItem(row, 4, makeCell(fromUtf8(factor.recommendation)));
+    }
+    if (analysis.riskFactors.empty())
+    {
+        intelligence.risksTable->setRowCount(1);
+        intelligence.risksTable->setItem(0, 0, makeCell(QStringLiteral("—")));
+        intelligence.risksTable->setItem(0, 1, makeCell(QStringLiteral("0/100")));
+        intelligence.risksTable->setItem(0, 2, makeCell(QStringLiteral("Существенные риски не обнаружены")));
+        intelligence.risksTable->setItem(0, 3, makeCell(QStringLiteral(
+            "Текущие показатели не превышают пороговые значения системы.")));
+        intelligence.risksTable->setItem(0, 4, makeCell(QStringLiteral(
+            "Продолжайте контролировать сроки, бюджет и загрузку команды.")));
+    }
+
+    for (const auto& suggestion : analysis.assignmentSuggestions)
+    {
+        const int row = intelligence.assignmentsTable->rowCount();
+        intelligence.assignmentsTable->insertRow(row);
+        auto* taskItem = makeCell(fromUtf8(suggestion.taskTitle), suggestion.taskId);
+        taskItem->setData(Qt::UserRole, suggestion.taskId);
+        intelligence.assignmentsTable->setItem(row, 0, taskItem);
+        intelligence.assignmentsTable->setItem(row, 1, makeCell(fromUtf8(suggestion.currentSpecialistName)));
+        auto* specialistItem = makeCell(fromUtf8(suggestion.recommendedSpecialistName),
+                                        suggestion.recommendedSpecialistId);
+        specialistItem->setData(Qt::UserRole, suggestion.recommendedSpecialistId);
+        intelligence.assignmentsTable->setItem(row, 2, specialistItem);
+        intelligence.assignmentsTable->setItem(row, 3, makeCell(
+            QStringLiteral("%1%").arg(QString::number(suggestion.projectedUtilizationPercent, 'f', 1))));
+        intelligence.assignmentsTable->setItem(row, 4, makeCell(fromUtf8(suggestion.reason)));
+    }
+    intelligence.assignmentsSummaryLabel->setText(analysis.assignmentSuggestions.empty()
+        ? QStringLiteral("Автоматическое распределение не нашло назначений, которые заметно улучшили бы загрузку. "
+                         "Проверьте специализации и доступность исполнителей.")
+        : QStringLiteral("Найдено предложений по перераспределению: %1. Предложения не применяются автоматически.")
+            .arg(static_cast<qulonglong>(analysis.assignmentSuggestions.size())));
+}
+
+void MainWindowManagementController::simulateProjectScenario()
+{
+    requireCurrentPermission(Permission::ViewAgencyReports);
+    const int projectId = intelligence.projectCombo->currentData().toInt();
+    if (projectId <= 0)
+        return;
+
+    ProjectIntelligence::Scenario scenario;
+    scenario.deadlineChangeDays = intelligence.deadlineChangeSpinBox->value();
+    scenario.budgetReductionPercent = intelligence.budgetReductionSpinBox->value();
+    scenario.capacityReductionPercent = intelligence.capacityReductionSpinBox->value();
+    const int unavailableSpecialistId = intelligence.unavailableSpecialistCombo->currentData().toInt();
+    if (unavailableSpecialistId > 0)
+        scenario.unavailableSpecialistId = unavailableSpecialistId;
+
+    const auto result = agency.getServices().projectIntelligenceService.simulateProject(
+        projectId, fromQDate(QDate::currentDate()), scenario);
+    const QString changeText = result.riskChange > 0
+        ? QStringLiteral("+%1").arg(result.riskChange)
+        : QString::number(result.riskChange);
+    QString text = QStringLiteral(
+        "Базовый риск: %1/100 (%2).\nРиск в выбранном сценарии: %3/100 (%4).\n"
+        "Изменение: %5 пунктов.\n\n")
+        .arg(result.baselineRiskScore)
+        .arg(QString::fromUtf8(ProjectIntelligence::riskLevelName(result.baselineRiskLevel)))
+        .arg(result.simulatedRiskScore)
+        .arg(QString::fromUtf8(ProjectIntelligence::riskLevelName(result.simulatedRiskLevel)))
+        .arg(changeText);
+
+    if (result.simulatedAnalysis.riskFactors.empty())
+        text += QStringLiteral("Сценарий не выявил существенных рисков.");
+    else
+    {
+        text += QStringLiteral("Наиболее значимые факторы:\n");
+        const std::size_t visibleFactors = std::min<std::size_t>(3, result.simulatedAnalysis.riskFactors.size());
+        for (std::size_t index = 0; index < visibleFactors; ++index)
+        {
+            const auto& factor = result.simulatedAnalysis.riskFactors[index];
+            text += QStringLiteral("• %1 — %2\n")
+                .arg(fromUtf8(factor.title), fromUtf8(factor.recommendation));
+        }
+    }
+
+    const QString resultColor = result.simulatedRiskLevel == ProjectIntelligence::RiskLevel::Low
+        ? QStringLiteral("#4da879")
+        : result.simulatedRiskLevel == ProjectIntelligence::RiskLevel::Moderate
+            ? QStringLiteral("#b58a35")
+            : result.simulatedRiskLevel == ProjectIntelligence::RiskLevel::High
+                ? QStringLiteral("#d96b45") : QStringLiteral("#d94464");
+    intelligence.simulationResultLabel->setText(text);
+    intelligence.simulationResultLabel->setStyleSheet(QStringLiteral(
+        "QLabel { background-color: #41467e; color: #FFFFFF; border: 2px solid %1; "
+        "border-radius: 8px; padding: 10px; }").arg(resultColor));
+}
+
+void MainWindowManagementController::applySelectedAssignmentSuggestion()
+{
+    requireCurrentPermission(Permission::ManageTasks);
+    const int row = intelligence.assignmentsTable->currentRow();
+    if (row < 0)
+        return;
+
+    const QTableWidgetItem* taskItem = intelligence.assignmentsTable->item(row, 0);
+    const QTableWidgetItem* specialistItem = intelligence.assignmentsTable->item(row, 2);
+    if (taskItem == nullptr || specialistItem == nullptr)
+        throw ValidationException("The selected assignment recommendation is incomplete");
+
+    const int taskId = taskItem->data(Qt::UserRole).toInt();
+    const int specialistId = specialistItem->data(Qt::UserRole).toInt();
+    const Task* task = agency.getManagers().taskManager.findTaskById(taskId);
+    const Specialist* specialist = agency.getManagers().specialistManager.findSpecialistById(specialistId);
+    if (task == nullptr || specialist == nullptr)
+        throw EntityNotFoundException("The task or recommended specialist no longer exists");
+
+    const int projectId = intelligence.projectCombo->currentData().toInt();
+    if (task->getProjectId() != projectId)
+        throw ValidationException("The selected task no longer belongs to the analyzed project");
+
+    const auto currentAnalysis = agency.getServices().projectIntelligenceService.analyzeProject(
+        projectId, fromQDate(QDate::currentDate()));
+    const auto currentSuggestion = std::ranges::find_if(currentAnalysis.assignmentSuggestions,
+        [taskId, specialistId](const ProjectIntelligence::AssignmentSuggestion& suggestion)
+        {
+            return suggestion.taskId == taskId && suggestion.recommendedSpecialistId == specialistId;
+        });
+    if (currentSuggestion == currentAnalysis.assignmentSuggestions.end() ||
+        task->getAssignedSpecialistId() != currentSuggestion->currentSpecialistId)
+        throw ValidationException("The recommendation is no longer current. Refresh the project analysis and try again");
+
+    const QString confirmation = QStringLiteral(
+        "Назначить задачу «%1» специалисту «%2»?\n\n"
+        "При переназначении статус задачи будет установлен в «Назначена» согласно правилам Task::assignSpecialist.")
+        .arg(fromUtf8(task->getTitle()), fromUtf8(specialist->getName()));
+    if (QMessageBox::question(&window, QStringLiteral("Подтверждение назначения"), confirmation,
+                              QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
+        return;
+
+    const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
+    if (actor == nullptr)
+        throw AuthorizationException("Current user account was not found");
+
+    const int previousSpecialistId = task->getAssignedSpecialistId().value_or(0);
+    agency.getManagers().taskManager.assignSpecialist(taskId, specialistId, *actor);
+    notifyAssignedTask(agency, specialistId, taskId);
+    agency.recordAudit(currentSession.getUserId(), "REASSIGN", "TASK", taskId,
+        "Task reassigned from specialist ID " + std::to_string(previousSpecialistId) +
+        " to specialist ID " + std::to_string(specialistId) + " by project intelligence recommendation");
+    window.persistData();
+    refreshTasks();
+    refreshCalendar();
+    refreshNotifications();
+    refreshReports();
+    refreshProjectIntelligence();
+    QMessageBox::information(&window, QStringLiteral("Назначение обновлено"),
+                             QStringLiteral("Исполнитель задачи успешно изменён."));
 }
 
 void MainWindowManagementController::markSelectedNotificationRead()
@@ -1994,7 +2440,7 @@ void MainWindowManagementController::resetSelectedUserPassword()
 
     bool accepted = false;
     const QString password = QInputDialog::getText(&window, QStringLiteral("Сброс пароля"),
-        QStringLiteral("Введите новый пароль (не менее 10 символов):"), QLineEdit::Password, {}, &accepted);
+        QStringLiteral("Введите новый пароль (не менее 8 символов):"), QLineEdit::Password, {}, &accepted);
     if (!accepted)
         return;
 

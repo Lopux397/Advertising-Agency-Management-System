@@ -86,6 +86,7 @@ void MainWindow::refreshAll()
     managementController->refreshFinance();
     managementController->refreshNotifications();
     managementController->refreshReports();
+    managementController->refreshProjectIntelligence();
 }
 
 

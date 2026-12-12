@@ -2,6 +2,9 @@
 
 #include "../headers/mainwindow.h"
 
+class QComboBox;
+class QSpinBox;
+
 class MainWindowManagementController
 {
 private:
@@ -81,6 +84,26 @@ private:
     };
     NotificationWidgets notifications;
 
+    struct ProjectIntelligenceWidgets
+    {
+        QWidget* page{};
+        QPushButton* navigationButton{};
+        QComboBox* projectCombo{};
+        QLabel* riskLabel{};
+        QLabel* overviewLabel{};
+        QTableWidget* risksTable{};
+        QLabel* assignmentsSummaryLabel{};
+        QTableWidget* assignmentsTable{};
+        QPushButton* applyAssignmentButton{};
+        QSpinBox* deadlineChangeSpinBox{};
+        QSpinBox* budgetReductionSpinBox{};
+        QSpinBox* capacityReductionSpinBox{};
+        QComboBox* unavailableSpecialistCombo{};
+        QPushButton* simulateButton{};
+        QLabel* simulationResultLabel{};
+    };
+    ProjectIntelligenceWidgets intelligence;
+
     struct AccountWidgets
     {
         QPushButton* addClientInteractionButton{};
@@ -105,6 +128,9 @@ public:
     void refreshFinance();
     void refreshNotifications();
     void refreshReports();
+    void refreshProjectIntelligence();
+    void simulateProjectScenario();
+    void applySelectedAssignmentSuggestion();
     void createDeadlineNotifications();
     void markSelectedNotificationRead();
     void exportReport();

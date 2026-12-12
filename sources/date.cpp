@@ -2,6 +2,7 @@
 
 #include "../exceptions/validationException.h"
 #include <array>
+#include <cstddef>
 
 Date::Date(int dayTemp, int monthTemp, int yearTemp) : year(yearTemp), month(monthTemp), day(dayTemp)
 {
@@ -50,7 +51,7 @@ bool Date::isValidDate(int dayTemp, int monthTemp, int yearTemp) const
 
     const std::array<int, 12> daysInMonth = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
 
-    int maxDays = daysInMonth[monthTemp - 1];
+    int maxDays = daysInMonth[static_cast<std::size_t>(monthTemp - 1)];
 
     if (bool leapYear = (yearTemp % 400 == 0) || (yearTemp % 4 == 0 && yearTemp % 100 != 0); monthTemp == 2 && leapYear)
         maxDays = 29;
