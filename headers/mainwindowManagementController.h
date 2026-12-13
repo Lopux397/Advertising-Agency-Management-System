@@ -3,6 +3,7 @@
 #include "../headers/mainwindow.h"
 
 class QComboBox;
+class QFont;
 class QSpinBox;
 
 class MainWindowManagementController
@@ -113,6 +114,16 @@ private:
         QLabel* statusLabel{};
     };
     AccountWidgets account;
+
+    QFont initializeTasksPage();
+    void initializeUsersPage(const QFont& titleFont);
+    void initializeCalendarPage(const QFont& titleFont);
+    void initializeFinancePage(const QFont& titleFont);
+    void initializeReportsPage(const QFont& titleFont);
+    void initializeProjectIntelligencePage(const QFont& titleFont);
+    void initializeNotificationsPage(const QFont& titleFont);
+    void applyManagementPageStyle();
+    void initializeAccountControls();
 
 public:
     explicit MainWindowManagementController(MainWindow& window);

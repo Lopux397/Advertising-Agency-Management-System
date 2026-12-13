@@ -20,7 +20,18 @@ add_executable(Advertising-Agency-Management-System WIN32
     sources/mainwindowSpecialists.cpp
     sources/mainwindowCampaigns.cpp
     sources/mainwindowProjects.cpp
+
+    # Контроллер разделов управления и построение страниц
     sources/mainwindowManagement.cpp
+    sources/mainwindowManagementPages.cpp
+
+    # Обработчики основных разделов управления
+    sources/mainwindowManagementTasks.cpp
+    sources/mainwindowManagementUsers.cpp
+    sources/mainwindowManagementDashboard.cpp
+    sources/mainwindowManagementProjectIntelligence.cpp
+    sources/mainwindowManagementHelpers.cpp
+
     sources/mainwindowProjectDialog.cpp
     sources/projectDialogHelpers.cpp
 
@@ -113,6 +124,7 @@ add_executable(Advertising-Agency-Management-System WIN32
     headers/logger.h
     headers/mainwindow.h
     headers/mainwindowManagementController.h
+    headers/mainwindowManagementHelpers.h
     headers/mainwindowUtils.h
     headers/notification.h
     headers/notificationManager.h

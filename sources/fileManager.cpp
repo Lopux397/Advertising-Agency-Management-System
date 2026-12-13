@@ -17,12 +17,12 @@
 #include "../exceptions/validationException.h"
 #include "../exceptions/dateTimeException.h"
 
+#include <algorithm>
 #include <charconv>
 #include <cmath>
 #include <format>
 #include <fstream>
 #include <optional>
-#include <ranges>
 #include <system_error>
 #include <unordered_map>
 #include <utility>
