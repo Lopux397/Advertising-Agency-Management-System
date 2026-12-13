@@ -15,7 +15,6 @@ class MainWindowManagementController
     friend class MainWindowUsersController;
     friend class MainWindowProjectIntelligenceController;
 
-private:
     MainWindow& window;
     AgencySystem& agency;
     std::unique_ptr<Ui::MainWindow>& ui;
