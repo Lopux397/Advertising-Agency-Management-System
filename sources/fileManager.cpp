@@ -166,7 +166,7 @@ void FileManager::writeRecords(const std::filesystem::path& path, const Collecti
         throw FileOperationException(std::format("The file at the path '{}' could not be opened", path.string()));
 
     // Версия формата позволяет расширять набор записей и сохранять совместимость со старыми файлами.
-    out << "FORMAT#2\n";
+    out << "FORMAT#1\n";
 
     // Порядок записей важен при загрузке: запись может ссылаться только на уже прочитанные сущности.
     for (const auto& client : data.clients)
@@ -519,7 +519,7 @@ void FileManager::loadLine(LoadState& state, const std::string& line, int lineNu
     if (type == "FORMAT")
     {
         checkFields(fields, 1, lineNumber, "FORMAT");
-        if (fields.front() != "2")
+        if (fields.front() != "1" && fields.front() != "2")
             throw InputFormatException(std::format("Line {}: unsupported data format version '{}'", lineNumber, fields.front()));
     }
     else if (type == "CLIENT")
