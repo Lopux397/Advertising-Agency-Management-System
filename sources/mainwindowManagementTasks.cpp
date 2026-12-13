@@ -1,5 +1,5 @@
 #include "../headers/mainwindow.h"
-#include "../headers/mainwindowManagementController.h"
+#include "../headers/mainwindowManagementSubcontrollers.h"
 #include "../headers/mainwindowManagementHelpers.h"
 #include "../headers/mainwindowUtils.h"
 #include "ui_mainwindow.h"
@@ -38,12 +38,20 @@
 using namespace MainWindowUtils;
 using namespace MainWindowManagementHelpers;
 
-void MainWindowManagementController::refreshTasks()
+
+MainWindowTasksController::MainWindowTasksController(MainWindowManagementController& controllerTemp)
+    : controller(controllerTemp), window(controllerTemp.window), agency(controllerTemp.agency),
+      currentSession(controllerTemp.currentSession), widgets(controllerTemp.tasks)
 {
-    if (!tasks.table)
+}
+
+
+void MainWindowTasksController::refreshTasks()
+{
+    if (!widgets.table)
         return;
 
-    if (tasks.summaryLabel)
+    if (widgets.summaryLabel)
     {
         if (currentSession.getRole() == Role::Specialist && currentSession.getSpecialistId().has_value())
         {
@@ -52,7 +60,7 @@ void MainWindowManagementController::refreshTasks()
             const QDate weekEnd = weekStart.addDays(6);
             const auto workload = agency.getServices().workloadService.calculateWorkload(
                 *currentSession.getSpecialistId(), fromQDate(weekStart), fromQDate(weekEnd), fromQDate(today));
-            tasks.summaryLabel->setText(QStringLiteral(
+            widgets.summaryLabel->setText(QStringLiteral(
                 "Моя загрузка за текущую неделю: активных задач — %1, выполнено — %2, просрочено — %3. "
                 "Планируемое время — %4 ч., фактическое — %5 ч., расчётная загрузка — %6 %%. "
                 "План учитывает часть оценки задач, приходящуюся на выбранную неделю.")
@@ -62,17 +70,17 @@ void MainWindowManagementController::refreshTasks()
                 .arg(static_cast<double>(workload.estimatedMinutes) / 60.0, 0, 'f', 1)
                 .arg(static_cast<double>(workload.recordedMinutes) / 60.0, 0, 'f', 1)
                 .arg(workload.utilizationPercent, 0, 'f', 1));
-            tasks.summaryLabel->show();
+            widgets.summaryLabel->show();
         }
         else
         {
-            tasks.summaryLabel->clear();
-            tasks.summaryLabel->hide();
+            widgets.summaryLabel->clear();
+            widgets.summaryLabel->hide();
         }
     }
 
-    tasks.table->setSortingEnabled(false);
-    tasks.table->setRowCount(0);
+    widgets.table->setSortingEnabled(false);
+    widgets.table->setRowCount(0);
     for (const auto& task : agency.getData().tasks)
     {
         if (currentSession.getRole() == Role::Specialist &&
@@ -82,23 +90,23 @@ void MainWindowManagementController::refreshTasks()
         const Project* project = agency.getManagers().projectManager.findProjectById(task.getProjectId());
         const Specialist* specialist = task.getAssignedSpecialistId().has_value()
             ? agency.getManagers().specialistManager.findSpecialistById(*task.getAssignedSpecialistId()) : nullptr;
-        const int row = tasks.table->rowCount();
-        tasks.table->insertRow(row);
-        tasks.table->setItem(row, 0, makeCell(QString::number(task.getId()), task.getId()));
-        tasks.table->setItem(row, 1, makeCell(QString::fromUtf8(task.getTitle().data(), static_cast<qsizetype>(task.getTitle().size()))));
-        tasks.table->setItem(row, 2, makeCell(project ? QString::fromUtf8(project->getName().data(), static_cast<qsizetype>(project->getName().size())) : QStringLiteral("—")));
-        tasks.table->setItem(row, 3, makeCell(specialist ? QString::fromUtf8(specialist->getName().data(), static_cast<qsizetype>(specialist->getName().size())) : QStringLiteral("Не назначен")));
-        tasks.table->setItem(row, 4, makeCell(toQDateValue(task.getDueDate()).toString(QStringLiteral("dd.MM.yyyy"))));
-        tasks.table->setItem(row, 5, makeCell(taskPriorityText(task.getPriority())));
-        tasks.table->setItem(row, 6, makeCell(taskStatusText(task.getStatus())));
+        const int row = widgets.table->rowCount();
+        widgets.table->insertRow(row);
+        widgets.table->setItem(row, 0, makeCell(QString::number(task.getId()), task.getId()));
+        widgets.table->setItem(row, 1, makeCell(QString::fromUtf8(task.getTitle().data(), static_cast<qsizetype>(task.getTitle().size()))));
+        widgets.table->setItem(row, 2, makeCell(project ? QString::fromUtf8(project->getName().data(), static_cast<qsizetype>(project->getName().size())) : QStringLiteral("—")));
+        widgets.table->setItem(row, 3, makeCell(specialist ? QString::fromUtf8(specialist->getName().data(), static_cast<qsizetype>(specialist->getName().size())) : QStringLiteral("Не назначен")));
+        widgets.table->setItem(row, 4, makeCell(toQDateValue(task.getDueDate()).toString(QStringLiteral("dd.MM.yyyy"))));
+        widgets.table->setItem(row, 5, makeCell(taskPriorityText(task.getPriority())));
+        widgets.table->setItem(row, 6, makeCell(taskStatusText(task.getStatus())));
     }
-    tasks.table->setSortingEnabled(true);
-    refreshCalendar();
+    widgets.table->setSortingEnabled(true);
+    controller.refreshCalendar();
 }
 
-void MainWindowManagementController::addTask()
+void MainWindowTasksController::addTask()
 {
-    requireCurrentPermission(Permission::ManageTasks);
+    controller.requireCurrentPermission(Permission::ManageTasks);
     if (agency.getManagers().projectManager.getProjects().empty())
     {
         QMessageBox::information(&window, QStringLiteral("Создание задачи"),
@@ -139,10 +147,10 @@ void MainWindowManagementController::addTask()
     refreshTasks();
 }
 
-void MainWindowManagementController::editSelectedTask()
+void MainWindowTasksController::editSelectedTask()
 {
-    requireCurrentPermission(Permission::ManageTasks);
-    const int taskId = window.selectedId(tasks.table);
+    controller.requireCurrentPermission(Permission::ManageTasks);
+    const int taskId = window.selectedId(widgets.table);
     const Task* existing = agency.getManagers().taskManager.findTaskById(taskId);
     if (!existing)
         return;
@@ -212,13 +220,13 @@ void MainWindowManagementController::editSelectedTask()
         return;
 
     refreshTasks();
-    refreshCalendar();
-    refreshReports();
+    controller.refreshCalendar();
+    controller.refreshReports();
 }
 
-void MainWindowManagementController::showSelectedTaskDetails()
+void MainWindowTasksController::showSelectedTaskDetails()
 {
-    const int taskId = window.selectedId(tasks.table);
+    const int taskId = window.selectedId(widgets.table);
     const Task* task = agency.getManagers().taskManager.findTaskById(taskId);
     if (!task)
         return;
@@ -287,10 +295,10 @@ void MainWindowManagementController::showSelectedTaskDetails()
     dialog.exec();
 }
 
-void MainWindowManagementController::assignSelectedTask()
+void MainWindowTasksController::assignSelectedTask()
 {
-    requireCurrentPermission(Permission::ManageTasks);
-    const int taskId = window.selectedId(tasks.table);
+    controller.requireCurrentPermission(Permission::ManageTasks);
+    const int taskId = window.selectedId(widgets.table);
     if (taskId <= 0)
         return;
     const Task* task = agency.getManagers().taskManager.findTaskById(taskId);
@@ -341,9 +349,9 @@ void MainWindowManagementController::assignSelectedTask()
     refreshTasks();
 }
 
-void MainWindowManagementController::changeSelectedTaskStatus(TaskStatus status)
+void MainWindowTasksController::changeSelectedTaskStatus(TaskStatus status)
 {
-    const int taskId = window.selectedId(tasks.table);
+    const int taskId = window.selectedId(widgets.table);
     if (taskId <= 0)
         return;
 
@@ -377,9 +385,9 @@ void MainWindowManagementController::changeSelectedTaskStatus(TaskStatus status)
     refreshTasks();
 }
 
-void MainWindowManagementController::addCommentToSelectedTask()
+void MainWindowTasksController::addCommentToSelectedTask()
 {
-    const int taskId = window.selectedId(tasks.table);
+    const int taskId = window.selectedId(widgets.table);
     if (taskId <= 0) return;
     bool accepted = false;
     const QString text = QInputDialog::getMultiLineText(&window, QStringLiteral("Комментарий"),
@@ -398,9 +406,9 @@ void MainWindowManagementController::addCommentToSelectedTask()
         return;
 }
 
-void MainWindowManagementController::recordTimeForSelectedTask()
+void MainWindowTasksController::recordTimeForSelectedTask()
 {
-    const int taskId = window.selectedId(tasks.table);
+    const int taskId = window.selectedId(widgets.table);
     if (taskId <= 0) return;
     bool accepted = false;
     const int minutes = QInputDialog::getInt(&window, QStringLiteral("Учёт времени"),

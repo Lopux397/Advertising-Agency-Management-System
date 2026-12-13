@@ -17,6 +17,9 @@ class QWidget;
 class QCalendarWidget;
 class QLabel;
 class MainWindowManagementController;
+class MainWindowTasksController;
+class MainWindowUsersController;
+class MainWindowProjectIntelligenceController;
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -29,6 +32,9 @@ class MainWindow : public QMainWindow
     Q_OBJECT
 
     friend class MainWindowManagementController;
+    friend class MainWindowTasksController;
+    friend class MainWindowUsersController;
+    friend class MainWindowProjectIntelligenceController;
 
 private:
     std::unique_ptr<Ui::MainWindow> ui;

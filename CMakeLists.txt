@@ -124,6 +124,7 @@ add_executable(Advertising-Agency-Management-System WIN32
     headers/logger.h
     headers/mainwindow.h
     headers/mainwindowManagementController.h
+    headers/mainwindowManagementSubcontrollers.h
     headers/mainwindowManagementHelpers.h
     headers/mainwindowUtils.h
     headers/notification.h

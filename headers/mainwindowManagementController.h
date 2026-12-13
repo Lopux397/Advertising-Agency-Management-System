@@ -5,15 +5,26 @@
 class QComboBox;
 class QFont;
 class QSpinBox;
+class MainWindowTasksController;
+class MainWindowUsersController;
+class MainWindowProjectIntelligenceController;
 
 class MainWindowManagementController
 {
+    friend class MainWindowTasksController;
+    friend class MainWindowUsersController;
+    friend class MainWindowProjectIntelligenceController;
+
 private:
     MainWindow& window;
     AgencySystem& agency;
     std::unique_ptr<Ui::MainWindow>& ui;
     UserSession& currentSession;
     bool& dataLoaded;
+
+    std::unique_ptr<MainWindowTasksController> taskController;
+    std::unique_ptr<MainWindowUsersController> userController;
+    std::unique_ptr<MainWindowProjectIntelligenceController> projectIntelligenceController;
 
     struct TaskWidgets
     {
@@ -127,38 +138,20 @@ private:
 
 public:
     explicit MainWindowManagementController(MainWindow& window);
+    ~MainWindowManagementController();
 
     bool initializeUsersAndAuthenticate();
     void initializeManagementPages();
     void configureRoleAccess();
     void requireCurrentPermission(Permission permission) const;
     void connectManagementActions();
-    void refreshTasks();
-    void refreshUsers();
+    void refreshManagementPages();
     void refreshCalendar();
     void refreshFinance();
     void refreshNotifications();
     void refreshReports();
-    void refreshProjectIntelligence();
-    void simulateProjectScenario();
-    void applySelectedAssignmentSuggestion();
     void createDeadlineNotifications();
     void markSelectedNotificationRead();
     void exportReport();
     void addClientInteraction();
-    void addTask();
-    void editSelectedTask();
-    void showSelectedTaskDetails();
-    void assignSelectedTask();
-    void changeSelectedTaskStatus(TaskStatus status);
-    void addCommentToSelectedTask();
-    void recordTimeForSelectedTask();
-    void addUser();
-    void toggleSelectedUser();
-    void changeSelectedUserRole();
-    void resetSelectedUserPassword();
-    void removeSelectedUser();
-    void viewAuditLog();
-    void changeOwnPassword();
-    void logout();
 };

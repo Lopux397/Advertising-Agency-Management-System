@@ -1,5 +1,5 @@
 #include "../headers/mainwindow.h"
-#include "../headers/mainwindowManagementController.h"
+#include "../headers/mainwindowManagementSubcontrollers.h"
 #include "../headers/mainwindowManagementHelpers.h"
 #include "../headers/mainwindowUtils.h"
 #include "ui_mainwindow.h"
@@ -32,34 +32,43 @@
 using namespace MainWindowUtils;
 using namespace MainWindowManagementHelpers;
 
-void MainWindowManagementController::refreshUsers()
+
+MainWindowUsersController::MainWindowUsersController(MainWindowManagementController& controllerTemp)
+    : controller(controllerTemp), window(controllerTemp.window), agency(controllerTemp.agency),
+      currentSession(controllerTemp.currentSession), dataLoaded(controllerTemp.dataLoaded),
+      widgets(controllerTemp.users)
+{
+}
+
+
+void MainWindowUsersController::refreshUsers()
 {
     if (!currentSession.isValid() || currentSession.getRole() != Role::Admin)
         return;
-    if (!users.table)
+    if (!widgets.table)
         return;
-    users.table->setSortingEnabled(false);
-    users.table->setRowCount(0);
+    widgets.table->setSortingEnabled(false);
+    widgets.table->setRowCount(0);
     for (const auto& user : agency.getData().users)
     {
         const Specialist* specialist = user.getSpecialistId().has_value()
             ? agency.getManagers().specialistManager.findSpecialistById(*user.getSpecialistId()) : nullptr;
-        const int row = users.table->rowCount();
-        users.table->insertRow(row);
-        users.table->setItem(row, 0, makeCell(QString::number(user.getId()), user.getId()));
-        users.table->setItem(row, 1, makeCell(QString::fromUtf8(user.getUsername().data(), static_cast<qsizetype>(user.getUsername().size()))));
-        users.table->setItem(row, 2, makeCell(roleText(user.getRole())));
-        users.table->setItem(row, 3, makeCell(specialist ? QString::fromUtf8(specialist->getName().data(), static_cast<qsizetype>(specialist->getName().size())) : QStringLiteral("—")));
+        const int row = widgets.table->rowCount();
+        widgets.table->insertRow(row);
+        widgets.table->setItem(row, 0, makeCell(QString::number(user.getId()), user.getId()));
+        widgets.table->setItem(row, 1, makeCell(QString::fromUtf8(user.getUsername().data(), static_cast<qsizetype>(user.getUsername().size()))));
+        widgets.table->setItem(row, 2, makeCell(roleText(user.getRole())));
+        widgets.table->setItem(row, 3, makeCell(specialist ? QString::fromUtf8(specialist->getName().data(), static_cast<qsizetype>(specialist->getName().size())) : QStringLiteral("—")));
         QString accountState = user.isActive() ? QStringLiteral("Активна") : QStringLiteral("Заблокирована");
         if (user.isActive() && user.getRole() == Role::Specialist && (!specialist || !specialist->isActive()))
             accountState = QStringLiteral("Профиль специалиста неактивен");
-        users.table->setItem(row, 4, makeCell(accountState));
+        widgets.table->setItem(row, 4, makeCell(accountState));
     }
-    users.table->setSortingEnabled(true);
-    users.removeButton->setEnabled(false);
+    widgets.table->setSortingEnabled(true);
+    widgets.removeButton->setEnabled(false);
 }
 
-void MainWindowManagementController::addUser()
+void MainWindowUsersController::addUser()
 {
     QDialog dialog(&window);
     dialog.setWindowTitle(QStringLiteral("Новая учётная запись"));
@@ -113,9 +122,9 @@ void MainWindowManagementController::addUser()
     refreshUsers();
 }
 
-void MainWindowManagementController::toggleSelectedUser()
+void MainWindowUsersController::toggleSelectedUser()
 {
-    const int userId = window.selectedId(users.table);
+    const int userId = window.selectedId(widgets.table);
     if (userId <= 0) return;
     const User* user = agency.getManagers().userManager.findUserById(userId);
     if (!user) return;
@@ -133,9 +142,9 @@ void MainWindowManagementController::toggleSelectedUser()
     refreshUsers();
 }
 
-void MainWindowManagementController::removeSelectedUser()
+void MainWindowUsersController::removeSelectedUser()
 {
-    const int userId = window.selectedId(users.table);
+    const int userId = window.selectedId(widgets.table);
     if (userId <= 0)
         return;
 
@@ -187,9 +196,9 @@ void MainWindowManagementController::removeSelectedUser()
         QStringLiteral("Учётная запись «%1» удалена.").arg(username));
 }
 
-void MainWindowManagementController::changeSelectedUserRole()
+void MainWindowUsersController::changeSelectedUserRole()
 {
-    const int userId = window.selectedId(users.table);
+    const int userId = window.selectedId(widgets.table);
     const User* existing = agency.getManagers().userManager.findUserById(userId);
     if (!existing)
         return;
@@ -246,9 +255,9 @@ void MainWindowManagementController::changeSelectedUserRole()
     window.refreshAll();
 }
 
-void MainWindowManagementController::resetSelectedUserPassword()
+void MainWindowUsersController::resetSelectedUserPassword()
 {
-    const int userId = window.selectedId(users.table);
+    const int userId = window.selectedId(widgets.table);
     if (userId <= 0 || !agency.getManagers().userManager.findUserById(userId))
         return;
 
@@ -268,7 +277,7 @@ void MainWindowManagementController::resetSelectedUserPassword()
                              QStringLiteral("Пароль пользователя успешно изменён."));
 }
 
-void MainWindowManagementController::viewAuditLog()
+void MainWindowUsersController::viewAuditLog()
 {
     const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
     if (!actor)
@@ -293,7 +302,7 @@ void MainWindowManagementController::viewAuditLog()
     dialog.exec();
 }
 
-void MainWindowManagementController::changeOwnPassword()
+void MainWindowUsersController::changeOwnPassword()
 {
     QDialog dialog(&window);
     dialog.setWindowTitle(QStringLiteral("Смена пароля"));
@@ -335,7 +344,7 @@ void MainWindowManagementController::changeOwnPassword()
                              QStringLiteral("Пароль успешно изменён."));
 }
 
-void MainWindowManagementController::logout()
+void MainWindowUsersController::logout()
 {
     if (const auto answer = QMessageBox::question(&window, QStringLiteral("Выход из системы"),
             QStringLiteral("Завершить текущий сеанс?"), QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
@@ -349,13 +358,13 @@ void MainWindowManagementController::logout()
     if (!window.runSafely(QStringLiteral("Сохранение журнала выхода"), [this] { window.persistData(); }))
         return;
     currentSession.clear();
-    if (!initializeUsersAndAuthenticate())
+    if (!controller.initializeUsersAndAuthenticate())
     {
         window.close();
         return;
     }
 
     window.setDataActionsEnabled(dataLoaded);
-    configureRoleAccess();
+    controller.configureRoleAccess();
     window.refreshAll();
 }

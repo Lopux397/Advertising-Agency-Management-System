@@ -1,5 +1,5 @@
 #include "../headers/mainwindow.h"
-#include "../headers/mainwindowManagementController.h"
+#include "../headers/mainwindowManagementSubcontrollers.h"
 #include "../headers/mainwindowManagementHelpers.h"
 #include "../headers/mainwindowUtils.h"
 #include "ui_mainwindow.h"
@@ -34,7 +34,12 @@ MainWindowManagementController::MainWindowManagementController(MainWindow& windo
     : window(windowTemp), agency(window.agency), ui(window.ui),
       currentSession(window.currentSession), dataLoaded(window.dataLoaded)
 {
+    taskController = std::make_unique<MainWindowTasksController>(*this);
+    userController = std::make_unique<MainWindowUsersController>(*this);
+    projectIntelligenceController = std::make_unique<MainWindowProjectIntelligenceController>(*this);
 }
+
+MainWindowManagementController::~MainWindowManagementController() = default;
 
 bool MainWindowManagementController::initializeUsersAndAuthenticate()
 {
@@ -162,13 +167,18 @@ void MainWindowManagementController::initializeManagementPages()
     applyManagementPageStyle();
     initializeAccountControls();
 
-    refreshTasks();
-    refreshUsers();
+    refreshManagementPages();
+}
+
+void MainWindowManagementController::refreshManagementPages()
+{
+    taskController->refreshTasks();
+    userController->refreshUsers();
     refreshCalendar();
     refreshFinance();
     refreshNotifications();
     refreshReports();
-    refreshProjectIntelligence();
+    projectIntelligenceController->refreshProjectIntelligence();
 }
 
 void MainWindowManagementController::requireCurrentPermission(Permission permission) const
@@ -242,13 +252,13 @@ void MainWindowManagementController::connectManagementActions()
     {
         ui->contentStack->setCurrentWidget(tasks.page);
         ui->pageTitleLabel->setText(QStringLiteral("Задачи"));
-        refreshTasks();
+        taskController->refreshTasks();
     });
     QObject::connect(users.navigationButton, &QPushButton::clicked, &window, [this]
     {
         ui->contentStack->setCurrentWidget(users.page);
         ui->pageTitleLabel->setText(QStringLiteral("Пользователи"));
-        refreshUsers();
+        userController->refreshUsers();
     });
     QObject::connect(finance.navigationButton, &QPushButton::clicked, &window, [this]
     {
@@ -272,17 +282,17 @@ void MainWindowManagementController::connectManagementActions()
     {
         ui->contentStack->setCurrentWidget(intelligence.page);
         ui->pageTitleLabel->setText(QStringLiteral("Анализ проектов"));
-        refreshProjectIntelligence();
+        projectIntelligenceController->refreshProjectIntelligence();
     });
     QObject::connect(intelligence.projectCombo, qOverload<int>(&QComboBox::currentIndexChanged), &window,
-                     [this](int) { window.runSafely(QStringLiteral("Анализ проекта"), [this] { refreshProjectIntelligence(); }); });
+                     [this](int) { window.runSafely(QStringLiteral("Анализ проекта"), [this] { projectIntelligenceController->refreshProjectIntelligence(); }); });
     QObject::connect(intelligence.simulateButton, &QPushButton::clicked, &window, [this]
     {
-        window.runSafely(QStringLiteral("Моделирование сценария проекта"), [this] { simulateProjectScenario(); });
+        window.runSafely(QStringLiteral("Моделирование сценария проекта"), [this] { projectIntelligenceController->simulateProjectScenario(); });
     });
     QObject::connect(intelligence.applyAssignmentButton, &QPushButton::clicked, &window, [this]
     {
-        window.runSafely(QStringLiteral("Применение рекомендации по назначению"), [this] { applySelectedAssignmentSuggestion(); });
+        window.runSafely(QStringLiteral("Применение рекомендации по назначению"), [this] { projectIntelligenceController->applySelectedAssignmentSuggestion(); });
     });
     QObject::connect(intelligence.assignmentsTable, &QTableWidget::itemSelectionChanged, &window, [this]
     {
@@ -309,34 +319,34 @@ void MainWindowManagementController::connectManagementActions()
         {
             window.runSafely(QStringLiteral("История взаимодействия с клиентом"), [this] { addClientInteraction(); });
         });
-    QObject::connect(tasks.addButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Создание задачи"), [this] { addTask(); }); });
-    QObject::connect(tasks.editButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Изменение задачи"), [this] { editSelectedTask(); }); });
-    QObject::connect(tasks.assignButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Назначение исполнителя"), [this] { assignSelectedTask(); }); });
-    QObject::connect(tasks.startButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Начало выполнения задачи"), [this] { changeSelectedTaskStatus(TaskStatus::InProgress); }); });
-    QObject::connect(tasks.submitButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Передача задачи на проверку"), [this] { changeSelectedTaskStatus(TaskStatus::OnReview); }); });
-    QObject::connect(tasks.blockButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Блокировка задачи"), [this] { changeSelectedTaskStatus(TaskStatus::Blocked); }); });
-    QObject::connect(tasks.acceptButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Приём результата задачи"), [this] { changeSelectedTaskStatus(TaskStatus::Completed); }); });
-    QObject::connect(tasks.returnButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Возврат задачи на доработку"), [this] { changeSelectedTaskStatus(TaskStatus::InProgress); }); });
-    QObject::connect(tasks.cancelButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Отмена задачи"), [this] { changeSelectedTaskStatus(TaskStatus::Cancelled); }); });
-    QObject::connect(tasks.commentButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Добавление комментария"), [this] { addCommentToSelectedTask(); }); });
-    QObject::connect(tasks.timeButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Учёт времени"), [this] { recordTimeForSelectedTask(); }); });
-    QObject::connect(users.addButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Создание пользователя"), [this] { addUser(); }); });
-    QObject::connect(users.toggleButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Изменение состояния пользователя"), [this] { toggleSelectedUser(); }); });
-    QObject::connect(users.changeRoleButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Изменение роли пользователя"), [this] { changeSelectedUserRole(); }); });
-    QObject::connect(users.resetPasswordButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Сброс пароля пользователя"), [this] { resetSelectedUserPassword(); }); });
+    QObject::connect(tasks.addButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Создание задачи"), [this] { taskController->addTask(); }); });
+    QObject::connect(tasks.editButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Изменение задачи"), [this] { taskController->editSelectedTask(); }); });
+    QObject::connect(tasks.assignButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Назначение исполнителя"), [this] { taskController->assignSelectedTask(); }); });
+    QObject::connect(tasks.startButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Начало выполнения задачи"), [this] { taskController->changeSelectedTaskStatus(TaskStatus::InProgress); }); });
+    QObject::connect(tasks.submitButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Передача задачи на проверку"), [this] { taskController->changeSelectedTaskStatus(TaskStatus::OnReview); }); });
+    QObject::connect(tasks.blockButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Блокировка задачи"), [this] { taskController->changeSelectedTaskStatus(TaskStatus::Blocked); }); });
+    QObject::connect(tasks.acceptButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Приём результата задачи"), [this] { taskController->changeSelectedTaskStatus(TaskStatus::Completed); }); });
+    QObject::connect(tasks.returnButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Возврат задачи на доработку"), [this] { taskController->changeSelectedTaskStatus(TaskStatus::InProgress); }); });
+    QObject::connect(tasks.cancelButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Отмена задачи"), [this] { taskController->changeSelectedTaskStatus(TaskStatus::Cancelled); }); });
+    QObject::connect(tasks.commentButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Добавление комментария"), [this] { taskController->addCommentToSelectedTask(); }); });
+    QObject::connect(tasks.timeButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Учёт времени"), [this] { taskController->recordTimeForSelectedTask(); }); });
+    QObject::connect(users.addButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Создание пользователя"), [this] { userController->addUser(); }); });
+    QObject::connect(users.toggleButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Изменение состояния пользователя"), [this] { userController->toggleSelectedUser(); }); });
+    QObject::connect(users.changeRoleButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Изменение роли пользователя"), [this] { userController->changeSelectedUserRole(); }); });
+    QObject::connect(users.resetPasswordButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Сброс пароля пользователя"), [this] { userController->resetSelectedUserPassword(); }); });
     QObject::connect(users.removeButton, &QPushButton::clicked, &window, [this]
     {
-        window.runSafely(QStringLiteral("Удаление учётной записи"), [this] { removeSelectedUser(); });
+        window.runSafely(QStringLiteral("Удаление учётной записи"), [this] { userController->removeSelectedUser(); });
     });
     QObject::connect(users.table, &QTableWidget::itemSelectionChanged, &window, [this]
     {
         users.removeButton->setEnabled(users.table->currentRow() >= 0);
     });
-    QObject::connect(account.viewAuditLogButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Просмотр журнала действий"), [this] { viewAuditLog(); }); });
-    QObject::connect(account.changePasswordButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Изменение собственного пароля"), [this] { changeOwnPassword(); }); });
-    QObject::connect(account.logoutButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Выход из учётной записи"), [this] { logout(); }); });
+    QObject::connect(account.viewAuditLogButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Просмотр журнала действий"), [this] { userController->viewAuditLog(); }); });
+    QObject::connect(account.changePasswordButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Изменение собственного пароля"), [this] { userController->changeOwnPassword(); }); });
+    QObject::connect(account.logoutButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Выход из учётной записи"), [this] { userController->logout(); }); });
     QObject::connect(tasks.table, &QTableWidget::itemDoubleClicked, &window, [this]
     {
-        window.runSafely(QStringLiteral("Просмотр задачи"), [this] { showSelectedTaskDetails(); });
+        window.runSafely(QStringLiteral("Просмотр задачи"), [this] { taskController->showSelectedTaskDetails(); });
     });
 }

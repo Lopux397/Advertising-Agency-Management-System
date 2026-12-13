@@ -80,13 +80,7 @@ void MainWindow::refreshAll()
     refreshSpecialists(ui->specialistsSearchEdit->text());
     refreshCampaigns(ui->campaignsSearchEdit->text());
     refreshProjects(ui->projectsSearchEdit->text());
-    managementController->refreshTasks();
-    managementController->refreshUsers();
-    managementController->refreshCalendar();
-    managementController->refreshFinance();
-    managementController->refreshNotifications();
-    managementController->refreshReports();
-    managementController->refreshProjectIntelligence();
+    managementController->refreshManagementPages();
 }
 
 
