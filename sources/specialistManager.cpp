@@ -1,5 +1,5 @@
 #include "../headers/specialistManager.h"
-#include "../headers/authorizationManager.h"
+#include "../headers/authorizationUtils.h"
 #include "../exceptions/duplicateEntityException.h"
 #include "../exceptions/entityNotFoundException.h"
 #include "../exceptions/validationException.h"
@@ -65,7 +65,7 @@ void SpecialistManager::deactivateSpecialist(int specialistId)
 
 void SpecialistManager::deleteSpecialist(int specialistId, const User& actor)
 {
-    AuthorizationManager::requirePermission(history.users, actor, Permission::ManageSpecialists);
+    Authorization::requirePermission(history.users, actor, Permission::ManageSpecialists);
     const Specialist* specialist = specialists.findById(specialistId);
     if (specialist == nullptr)
         throw EntityNotFoundException("Specialist not found");

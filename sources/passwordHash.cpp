@@ -1,4 +1,4 @@
-#include "../headers/passwordHasher.h"
+#include "../headers/passwordHash.h"
 #include "../exceptions/validationException.h"
 
 #include <QByteArray>
@@ -54,7 +54,9 @@ bool constantTimeEquals(const QByteArray& first, const QByteArray& second) noexc
 }
 }
 
-std::pair<std::string, std::string> PasswordHasher::createHash(std::string_view password)
+namespace PasswordHash
+{
+std::pair<std::string, std::string> createHash(std::string_view password)
 {
     if (password.size() > 1024)
         throw ValidationException("Password is too long");
@@ -72,7 +74,7 @@ std::pair<std::string, std::string> PasswordHasher::createHash(std::string_view 
     return {hash.toHex().toStdString(), salt.toHex().toStdString()};
 }
 
-bool PasswordHasher::verify(std::string_view password, std::string_view expectedHash,
+bool verify(std::string_view password, std::string_view expectedHash,
                             std::string_view saltHex)
 {
     if (expectedHash.empty() || saltHex.empty() || password.size() > 1024)
@@ -85,3 +87,4 @@ bool PasswordHasher::verify(std::string_view password, std::string_view expected
 
     return constantTimeEquals(deriveKey(password, salt), expected);
 }
+} // namespace PasswordHash

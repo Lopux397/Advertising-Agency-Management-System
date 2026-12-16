@@ -1,4 +1,4 @@
-#include "../headers/csvExporter.h"
+#include "../headers/csvExport.h"
 #include "../exceptions/fileOperationException.h"
 
 #include <charconv>
@@ -47,7 +47,9 @@ std::string escapeCsv(std::string_view value)
 }
 }
 
-void CsvExporter::write(const std::filesystem::path& filePath,
+namespace CsvExport
+{
+void write(const std::filesystem::path& filePath,
                         const std::vector<std::vector<std::string>>& rows)
 {
     if (filePath.empty())
@@ -71,3 +73,4 @@ void CsvExporter::write(const std::filesystem::path& filePath,
     if (!out)
         throw FileOperationException("CSV file could not be written");
 }
+} // namespace CsvExport

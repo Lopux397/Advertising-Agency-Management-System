@@ -20,7 +20,6 @@
 #include "../headers/notification.h"
 #include "../headers/userManager.h"
 #include "../headers/authManager.h"
-#include "../headers/authorizationManager.h"
 #include "../headers/taskManager.h"
 #include "../headers/clientInteractionManager.h"
 #include "../headers/campaignExpenseManager.h"

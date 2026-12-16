@@ -1,5 +1,5 @@
 #include "../headers/timeEntryManager.h"
-#include "../headers/authorizationManager.h"
+#include "../headers/authorizationUtils.h"
 #include "../exceptions/authorizationException.h"
 #include "../exceptions/entityNotFoundException.h"
 #include "../exceptions/validationException.h"
@@ -15,7 +15,7 @@ int TimeEntryManager::addEntry(int taskId, const User& actor, const Date& date,
     const Task* task = tasks.findById(taskId);
     if (task == nullptr)
         throw EntityNotFoundException("Task not found");
-    const User& authenticatedActor = AuthorizationManager::requireStoredUser(users, actor);
+    const User& authenticatedActor = Authorization::requireStoredUser(users, actor);
     const Project* project = projects.findById(task->getProjectId());
     if (project == nullptr)
         throw EntityNotFoundException("The task project was not found");

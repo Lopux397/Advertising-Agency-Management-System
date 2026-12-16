@@ -1,5 +1,5 @@
 #include "../headers/taskCommentManager.h"
-#include "../headers/authorizationManager.h"
+#include "../headers/authorizationUtils.h"
 #include "../exceptions/authorizationException.h"
 #include "../exceptions/entityNotFoundException.h"
 #include "../exceptions/duplicateEntityException.h"
@@ -10,7 +10,7 @@ int TaskCommentManager::addComment(int taskId, const User& author, const Date& d
 {
     if (tasks.findById(taskId) == nullptr)
         throw EntityNotFoundException("Task not found");
-    const User& storedAuthor = AuthorizationManager::requireStoredUser(users, author);
+    const User& storedAuthor = Authorization::requireStoredUser(users, author);
     if (storedAuthor.getRole() == Role::Specialist)
     {
         if (const Task& task = tasks.getById(taskId);

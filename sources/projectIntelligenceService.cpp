@@ -1,4 +1,5 @@
 #include "../headers/projectIntelligenceService.h"
+#include "../headers/projectIntelligenceEngine.h"
 #include "../headers/projectReadinessChecker.h"
 #include "../exceptions/entityNotFoundException.h"
 
@@ -176,11 +177,11 @@ ProjectIntelligence::ProjectData ProjectIntelligenceService::buildProjectData(in
 ProjectIntelligence::Analysis ProjectIntelligenceService::analyzeProject(int projectId,
                                                                          const Date& currentDate) const
 {
-    return ProjectIntelligence::Engine::analyze(buildProjectData(projectId), currentDate.daysSinceEpoch());
+    return ProjectIntelligence::analyze(buildProjectData(projectId), currentDate.daysSinceEpoch());
 }
 
 ProjectIntelligence::SimulationResult ProjectIntelligenceService::simulateProject(
     int projectId, const Date& currentDate, const ProjectIntelligence::Scenario& scenario) const
 {
-    return ProjectIntelligence::Engine::simulate(buildProjectData(projectId), currentDate.daysSinceEpoch(), scenario);
+    return ProjectIntelligence::simulate(buildProjectData(projectId), currentDate.daysSinceEpoch(), scenario);
 }

@@ -1,6 +1,6 @@
 #include "../headers/taskManager.h"
 #include "../headers/serviceEligibility.h"
-#include "../headers/authorizationManager.h"
+#include "../headers/authorizationUtils.h"
 #include "../exceptions/duplicateEntityException.h"
 #include "../exceptions/authorizationException.h"
 #include "../exceptions/entityNotFoundException.h"
@@ -12,7 +12,7 @@
 
 int TaskManager::addTask(const Task::CreateData& data, const User& actor)
 {
-    AuthorizationManager::requirePermission(users, actor, Permission::ManageTasks);
+    Authorization::requirePermission(users, actor, Permission::ManageTasks);
     const Project* project = projects.findById(data.projectId);
     if (project == nullptr)
         throw EntityNotFoundException("Project not found");
@@ -33,7 +33,7 @@ int TaskManager::addTask(const Task::CreateData& data, const User& actor)
 
 void TaskManager::updateTask(int taskId, const Task::UpdateData& data, const User& actor)
 {
-    AuthorizationManager::requirePermission(users, actor, Permission::ManageTasks);
+    Authorization::requirePermission(users, actor, Permission::ManageTasks);
     Task* task = tasks.findById(taskId);
     if (task == nullptr)
         throw EntityNotFoundException("Task not found");
@@ -56,7 +56,7 @@ void TaskManager::updateTask(int taskId, const Task::UpdateData& data, const Use
 
 void TaskManager::assignSpecialist(int taskId, int specialistId, const User& actor)
 {
-    AuthorizationManager::requirePermission(users, actor, Permission::ManageTasks);
+    Authorization::requirePermission(users, actor, Permission::ManageTasks);
     const Specialist* specialist = specialists.findById(specialistId);
     if (specialist == nullptr)
         throw EntityNotFoundException("Specialist not found");
@@ -92,7 +92,7 @@ void TaskManager::assignSpecialist(int taskId, int specialistId, const User& act
 
 void TaskManager::removeAssignee(int taskId, const User& actor)
 {
-    AuthorizationManager::requirePermission(users, actor, Permission::ManageTasks);
+    Authorization::requirePermission(users, actor, Permission::ManageTasks);
     Task* task = tasks.findById(taskId);
     if (task == nullptr)
         throw EntityNotFoundException("Task not found");
@@ -110,7 +110,7 @@ void TaskManager::validateSpecialistTransition(
         task.getAssignedSpecialistId() != actor.getSpecialistId())
         throw AuthorizationException("A specialist can change only their assigned tasks");
 
-    AuthorizationManager::requirePermission(actor, Permission::UpdateAssignedTasks);
+    Authorization::requirePermission(actor, Permission::UpdateAssignedTasks);
     const bool allowed =
         (current == Assigned && target == InProgress) ||
         (current == InProgress &&
@@ -125,7 +125,7 @@ void TaskManager::validateManagerTransition(
     TaskStatus current, TaskStatus target, const User& actor) const
 {
     using enum TaskStatus;
-    AuthorizationManager::requirePermission(users, actor, Permission::ManageTasks);
+    Authorization::requirePermission(users, actor, Permission::ManageTasks);
     if (current == Completed || current == Cancelled)
         throw ValidationException("A completed or cancelled task cannot be changed");
 
@@ -142,7 +142,7 @@ void TaskManager::validateManagerTransition(
 
 void TaskManager::changeStatus(int taskId, TaskStatus status, const User& actor)
 {
-    const User& authenticatedActor = AuthorizationManager::requireStoredUser(users, actor);
+    const User& authenticatedActor = Authorization::requireStoredUser(users, actor);
     Task* task = tasks.findById(taskId);
     if (task == nullptr)
         throw EntityNotFoundException("Task not found");
@@ -175,7 +175,7 @@ void TaskManager::changeStatus(int taskId, TaskStatus status, const User& actor)
 
 void TaskManager::removeTask(int taskId, const User& actor)
 {
-    AuthorizationManager::requirePermission(users, actor, Permission::ManageTasks);
+    Authorization::requirePermission(users, actor, Permission::ManageTasks);
     Task* task = tasks.findById(taskId);
     if (task == nullptr)
         throw EntityNotFoundException("Task not found");

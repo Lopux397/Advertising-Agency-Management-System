@@ -1,5 +1,5 @@
 #include "../headers/campaignExpenseManager.h"
-#include "../headers/authorizationManager.h"
+#include "../headers/authorizationUtils.h"
 #include "../exceptions/entityNotFoundException.h"
 #include "../exceptions/duplicateEntityException.h"
 
@@ -9,7 +9,7 @@
 int CampaignExpenseManager::addExpense(int campaignId, double amount, ExpenseCategory category,
                                        std::string_view description, const Date& date, const User& actor)
 {
-    AuthorizationManager::requirePermission(users, actor, Permission::ManageBudgets);
+    Authorization::requirePermission(users, actor, Permission::ManageBudgets);
     AdvertisingCampaign* campaign = campaigns.findById(campaignId);
     if (campaign == nullptr)
         throw EntityNotFoundException("Campaign not found");

@@ -4,7 +4,7 @@
 #include "../headers/mainwindowUtils.h"
 #include "ui_mainwindow.h"
 
-#include "../headers/authorizationManager.h"
+#include "../headers/authorizationUtils.h"
 #include "../exceptions/authenticationException.h"
 #include "../exceptions/authorizationException.h"
 
@@ -186,7 +186,7 @@ void MainWindowManagementController::requireCurrentPermission(Permission permiss
     const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
     if (actor == nullptr || !currentSession.isValid())
         throw AuthorizationException("No authenticated user session is active");
-    AuthorizationManager::requirePermission(*actor, permission);
+    Authorization::requirePermission(*actor, permission);
 }
 
 void MainWindowManagementController::configureRoleAccess()
