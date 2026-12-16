@@ -1,5 +1,5 @@
 #include "../headers/authManager.h"
-#include "../headers/passwordHasher.h"
+#include "../headers/passwordHash.h"
 #include "../exceptions/authenticationException.h"
 
 #include <format>
@@ -8,7 +8,7 @@ UserSession AuthManager::authenticate(std::string_view username, std::string_vie
 {
     const User* user = userManager.findUserByUsername(username);
     if (user == nullptr || !user->isActive() ||
-        !PasswordHasher::verify(password, user->getPasswordHash(), user->getPasswordSalt()))
+        !PasswordHash::verify(password, user->getPasswordHash(), user->getPasswordSalt()))
     {
         logger.log(LogLevel::Warning, std::format("Failed authentication attempt for username '{}'", username));
         throw AuthenticationException("Incorrect username or password");

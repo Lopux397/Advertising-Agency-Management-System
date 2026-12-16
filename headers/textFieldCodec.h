@@ -5,10 +5,9 @@
 #include <vector>
 #include <utility>
 
-class TextFieldCodec
+namespace TextFieldCodec
 {
-public:
-    static std::string encode(std::string_view value)
+    inline std::string encode(std::string_view value)
     {
         std::string result;
         result.reserve(value.size());
@@ -38,7 +37,7 @@ public:
         return result;
     }
 
-    static std::vector<std::string> split(const std::string& line)
+    inline std::vector<std::string> split(const std::string& line)
     {
         std::vector<std::string> fields;
         std::string field;
@@ -87,4 +86,4 @@ public:
         fields.push_back(std::move(field));
         return fields;
     }
-};
+} // namespace TextFieldCodec

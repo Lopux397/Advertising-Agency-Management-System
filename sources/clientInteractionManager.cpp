@@ -1,5 +1,5 @@
 #include "../headers/clientInteractionManager.h"
-#include "../headers/authorizationManager.h"
+#include "../headers/authorizationUtils.h"
 #include "../exceptions/entityNotFoundException.h"
 #include "../exceptions/validationException.h"
 #include "../exceptions/duplicateEntityException.h"
@@ -13,7 +13,7 @@ int ClientInteractionManager::addInteraction(int clientId, const User& actor, In
 {
     if (clients.findById(clientId) == nullptr)
         throw EntityNotFoundException("Client not found");
-    AuthorizationManager::requirePermission(users, actor, Permission::ManageClients);
+    Authorization::requirePermission(users, actor, Permission::ManageClients);
 
     ClientInteraction interaction(clientId, actor.getId(), type, date, description, nextContactDate);
     const int id = interaction.getId();

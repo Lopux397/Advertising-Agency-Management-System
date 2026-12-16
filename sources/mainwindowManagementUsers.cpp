@@ -3,8 +3,8 @@
 #include "../headers/mainwindowManagementHelpers.h"
 #include "../headers/mainwindowUtils.h"
 #include "ui_mainwindow.h"
+#include "../headers/authorizationUtils.h"
 
-#include "../headers/passwordHasher.h"
 #include "../exceptions/authenticationException.h"
 #include "../exceptions/authorizationException.h"
 #include "../exceptions/validationException.h"
@@ -282,7 +282,7 @@ void MainWindowUsersController::viewAuditLog()
     const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
     if (!actor)
         throw AuthorizationException("Current user account was not found");
-    AuthorizationManager::requirePermission(*actor, Permission::ViewAuditLog);
+    Authorization::requirePermission(*actor, Permission::ViewAuditLog);
 
     QDialog dialog(&window);
     dialog.setWindowTitle(QStringLiteral("Журнал действий пользователей"));

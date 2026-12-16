@@ -669,7 +669,7 @@ void appendReadinessRisks(Analysis& result, const std::vector<std::string>& read
 }
 } // анонимное пространство имён
 
-Analysis Engine::analyze(const ProjectData& project, std::int64_t currentDay, const Scenario& scenario)
+Analysis analyze(const ProjectData& project, std::int64_t currentDay, const Scenario& scenario)
 {
     validateScenario(project, scenario);
 
@@ -745,7 +745,7 @@ Analysis Engine::analyze(const ProjectData& project, std::int64_t currentDay, co
     return result;
 }
 
-SimulationResult Engine::simulate(const ProjectData& project, std::int64_t currentDay,
+SimulationResult simulate(const ProjectData& project, std::int64_t currentDay,
                                   const Scenario& scenario)
 {
     const Analysis baseline = analyze(project, currentDay);

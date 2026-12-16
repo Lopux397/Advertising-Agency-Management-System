@@ -62,9 +62,9 @@ add_executable(Advertising-Agency-Management-System WIN32
     # Пользователи и авторизация
     sources/user.cpp
     sources/userSession.cpp
-    sources/passwordHasher.cpp
+    sources/passwordHash.cpp
     sources/authManager.cpp
-    sources/authorizationManager.cpp
+    sources/authorizationUtils.cpp
     sources/userManager.cpp
 
     # Задачи, комментарии и учёт времени
@@ -87,7 +87,7 @@ add_executable(Advertising-Agency-Management-System WIN32
     # Аналитика и экспорт
     sources/workloadService.cpp
     sources/reportService.cpp
-    sources/csvExporter.cpp
+    sources/csvExport.cpp
 
     # Формы Qt Designer
     forms/mainwindow.ui
@@ -104,7 +104,7 @@ add_executable(Advertising-Agency-Management-System WIN32
     headers/auditEvent.h
     headers/auditManager.h
     headers/authManager.h
-    headers/authorizationManager.h
+    headers/authorizationUtils.h
     headers/budget.h
     headers/campaignExpense.h
     headers/campaignExpenseManager.h
@@ -116,7 +116,7 @@ add_executable(Advertising-Agency-Management-System WIN32
     headers/collection.h
     headers/collectionUtils.h
     headers/copywritingService.h
-    headers/csvExporter.h
+    headers/csvExport.h
     headers/date.h
     headers/designService.h
     headers/fileManager.h
@@ -129,7 +129,7 @@ add_executable(Advertising-Agency-Management-System WIN32
     headers/mainwindowUtils.h
     headers/notification.h
     headers/notificationManager.h
-    headers/passwordHasher.h
+    headers/passwordHash.h
     headers/project.h
     headers/projectDialogHelpers.h
     headers/projectManager.h

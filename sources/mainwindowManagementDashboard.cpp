@@ -4,7 +4,8 @@
 #include "../headers/mainwindowUtils.h"
 #include "ui_mainwindow.h"
 
-#include "../headers/csvExporter.h"
+#include "../headers/csvExport.h"
+#include "../headers/authorizationUtils.h"
 #include "../exceptions/authorizationException.h"
 #include "../exceptions/validationException.h"
 
@@ -102,7 +103,7 @@ void MainWindowManagementController::refreshCalendar()
 void MainWindowManagementController::refreshFinance()
 {
     if (!finance.table || !finance.summaryLabel || !currentSession.isValid() ||
-        !AuthorizationManager::hasPermission(currentSession.getRole(), Permission::ViewAgencyReports))
+        !Authorization::hasPermission(currentSession.getRole(), Permission::ViewAgencyReports))
         return;
 
     double allocatedTotal = 0.0;
@@ -173,7 +174,7 @@ void MainWindowManagementController::refreshNotifications()
 
 void MainWindowManagementController::refreshReports()
 {
-    if (!currentSession.isValid() || !AuthorizationManager::hasPermission(currentSession.getRole(), Permission::ViewAgencyReports))
+    if (!currentSession.isValid() || !Authorization::hasPermission(currentSession.getRole(), Permission::ViewAgencyReports))
         return;
     if (!reports.summaryLabel || !reports.workloadTable)
         return;
@@ -280,7 +281,7 @@ void MainWindowManagementController::exportReport()
             std::to_string(workload.utilizationPercent)});
     }
 
-    CsvExporter::write(pathFromQString(fileName), rows);
+    CsvExport::write(pathFromQString(fileName), rows);
     agency.recordAudit(currentSession.getUserId(), "EXPORT", "REPORT", 0, "Agency report exported to CSV");
     QMessageBox::information(&window, QStringLiteral("Экспорт завершён"),
                              QStringLiteral("Отчёт сохранён в выбранный файл."));

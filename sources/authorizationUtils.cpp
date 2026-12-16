@@ -1,12 +1,13 @@
-#include "../headers/authorizationManager.h"
+#include "../headers/authorizationUtils.h"
 #include "../exceptions/authorizationException.h"
-
-bool AuthorizationManager::hasPermission(const User& user, Permission permission) noexcept
+namespace Authorization
+{
+bool hasPermission(const User& user, Permission permission) noexcept
 {
     return user.isActive() && hasPermission(user.getRole(), permission);
 }
 
-bool AuthorizationManager::hasPermission(Role role, Permission permission) noexcept
+bool hasPermission(Role role, Permission permission) noexcept
 {
     using enum Permission;
     if (role == Role::Admin)
@@ -41,13 +42,13 @@ bool AuthorizationManager::hasPermission(Role role, Permission permission) noexc
     return false;
 }
 
-void AuthorizationManager::requirePermission(const User& user, Permission permission)
+void requirePermission(const User& user, Permission permission)
 {
     if (!hasPermission(user, permission))
         throw AuthorizationException("The current user does not have permission to perform this operation");
 }
 
-const User& AuthorizationManager::requireStoredUser(const Collection<User>& users, const User& actor)
+const User& requireStoredUser(const Collection<User>& users, const User& actor)
 {
     const User* stored = users.findById(actor.getId());
     if (stored == nullptr || !stored->isActive())
@@ -60,8 +61,9 @@ const User& AuthorizationManager::requireStoredUser(const Collection<User>& user
     return *stored;
 }
 
-void AuthorizationManager::requirePermission(const Collection<User>& users, const User& actor,
+void requirePermission(const Collection<User>& users, const User& actor,
                                              Permission permission)
 {
     requirePermission(requireStoredUser(users, actor), permission);
 }
+} // namespace Authorization

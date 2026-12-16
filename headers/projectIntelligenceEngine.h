@@ -178,14 +178,10 @@ struct SimulationResult
     Analysis simulatedAnalysis;
 };
 
-class Engine
-{
-public:
-    static Analysis analyze(const ProjectData& project, std::int64_t currentDay,
-                            const Scenario& scenario = {});
-    static SimulationResult simulate(const ProjectData& project, std::int64_t currentDay,
-                                     const Scenario& scenario);
-};
+Analysis analyze(const ProjectData& project, std::int64_t currentDay,
+                 const Scenario& scenario = {});
+SimulationResult simulate(const ProjectData& project, std::int64_t currentDay,
+                          const Scenario& scenario);
 
 const char* riskLevelName(RiskLevel level) noexcept;
 const char* riskCategoryName(RiskCategory category) noexcept;

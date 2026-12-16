@@ -1,6 +1,6 @@
 #include "../headers/userManager.h"
-#include "../headers/passwordHasher.h"
-#include "../headers/authorizationManager.h"
+#include "../headers/passwordHash.h"
+#include "../headers/authorizationUtils.h"
 #include "../exceptions/duplicateEntityException.h"
 #include "../exceptions/entityNotFoundException.h"
 #include "../exceptions/validationException.h"
@@ -33,11 +33,11 @@ void UserManager::validateSpecialistLink(Role role, std::optional<int> specialis
 int UserManager::createUser(std::string_view username, std::string_view password,
                             Role role, const User& actor, std::optional<int> specialistId)
 {
-    AuthorizationManager::requirePermission(users, actor, Permission::ManageUsers);
+    Authorization::requirePermission(users, actor, Permission::ManageUsers);
     if (findUserByUsername(username) != nullptr)
         throw DuplicateEntityException("Username already exists");
     validateSpecialistLink(role, specialistId);
-    auto [hash, salt] = PasswordHasher::createHash(password);
+    auto [hash, salt] = PasswordHash::createHash(password);
     User user(username, hash, salt, role, specialistId);
     const int id = user.getId();
     if (!users.add(std::move(user)))
@@ -50,7 +50,7 @@ int UserManager::createInitialAdmin(std::string_view username, std::string_view 
 {
     if (!users.empty())
         throw ValidationException("The initial administrator can only be created when no users exist");
-    auto [hash, salt] = PasswordHasher::createHash(password);
+    auto [hash, salt] = PasswordHash::createHash(password);
     User user(username, hash, salt, Role::Admin);
     const int id = user.getId();
     if (!users.add(std::move(user)))
@@ -61,20 +61,20 @@ int UserManager::createInitialAdmin(std::string_view username, std::string_view 
 
 void UserManager::changePassword(int userId, std::string_view newPassword, const User& actor)
 {
-    if (const User& authenticatedActor = AuthorizationManager::requireStoredUser(users, actor);
+    if (const User& authenticatedActor = Authorization::requireStoredUser(users, actor);
         authenticatedActor.getId() != userId)
-        AuthorizationManager::requirePermission(authenticatedActor, Permission::ManageUsers);
+        Authorization::requirePermission(authenticatedActor, Permission::ManageUsers);
     User* user = users.findById(userId);
     if (user == nullptr)
         throw EntityNotFoundException("User not found");
-    auto [hash, salt] = PasswordHasher::createHash(newPassword);
+    auto [hash, salt] = PasswordHash::createHash(newPassword);
     user->setPassword(hash, salt);
     logger.log(LogLevel::Info, std::format("User password changed: ID = {}", userId));
 }
 
 void UserManager::setRole(int userId, Role role, const User& actor, std::optional<int> specialistId)
 {
-    AuthorizationManager::requirePermission(users, actor, Permission::ManageUsers);
+    Authorization::requirePermission(users, actor, Permission::ManageUsers);
     if (actor.getId() == userId)
         throw ValidationException("An administrator cannot change their own role");
     User* user = users.findById(userId);
@@ -109,7 +109,7 @@ void UserManager::setRole(int userId, Role role, const User& actor, std::optiona
 
 void UserManager::setActive(int userId, bool active, const User& actor)
 {
-    AuthorizationManager::requirePermission(users, actor, Permission::ManageUsers);
+    Authorization::requirePermission(users, actor, Permission::ManageUsers);
     if (actor.getId() == userId && !active)
         throw ValidationException("An administrator cannot block their own active session");
     User* user = users.findById(userId);
@@ -174,7 +174,7 @@ bool UserManager::hasWorkHistory(const User& user) const
 
 void UserManager::removeUser(int userId, const User& actor)
 {
-    AuthorizationManager::requirePermission(users, actor, Permission::ManageUsers);
+    Authorization::requirePermission(users, actor, Permission::ManageUsers);
     if (actor.getId() == userId)
         throw ValidationException("The current user account cannot be deleted");
 

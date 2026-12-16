@@ -3,6 +3,7 @@
 #include "../headers/mainwindowManagementHelpers.h"
 #include "../headers/mainwindowUtils.h"
 #include "ui_mainwindow.h"
+#include "../headers/authorizationUtils.h"
 
 #include "../headers/serviceEligibility.h"
 #include "../exceptions/authorizationException.h"
@@ -44,7 +45,7 @@ void MainWindowProjectIntelligenceController::refreshProjectIntelligence()
 {
     if (!widgets.projectCombo || !widgets.riskLabel || !widgets.risksTable ||
         !currentSession.isValid() ||
-        !AuthorizationManager::hasPermission(currentSession.getRole(), Permission::ViewAgencyReports))
+        !Authorization::hasPermission(currentSession.getRole(), Permission::ViewAgencyReports))
         return;
 
     const int selectedProjectId = widgets.projectCombo->currentData().toInt();

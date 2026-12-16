@@ -1,5 +1,5 @@
 #include "../headers/notificationManager.h"
-#include "../headers/authorizationManager.h"
+#include "../headers/authorizationUtils.h"
 #include "../exceptions/authorizationException.h"
 #include "../exceptions/entityNotFoundException.h"
 #include "../exceptions/duplicateEntityException.h"
@@ -27,7 +27,7 @@ void NotificationManager::markAsRead(int notificationId, const User& actor)
     Notification* notification = notifications.findById(notificationId);
     if (notification == nullptr)
         throw EntityNotFoundException("Notification not found");
-    if (const User& authenticatedActor = AuthorizationManager::requireStoredUser(users, actor);
+    if (const User& authenticatedActor = Authorization::requireStoredUser(users, actor);
         authenticatedActor.getId() != notification->getRecipientUserId() &&
         authenticatedActor.getRole() != Role::Admin)
         throw AuthorizationException("A user can mark only their own notifications as read");
