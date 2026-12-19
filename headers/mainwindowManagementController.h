@@ -20,6 +20,8 @@ class MainWindowManagementController
     std::unique_ptr<Ui::MainWindow>& ui;
     UserSession& currentSession;
     bool& dataLoaded;
+    bool guestMode{}; // Отдельный режим чтения без создания пользовательской роли.
+    QWidget* guestPage{};
 
     std::unique_ptr<MainWindowTasksController> taskController;
     std::unique_ptr<MainWindowUsersController> userController;
@@ -134,6 +136,7 @@ class MainWindowManagementController
     void initializeNotificationsPage(const QFont& titleFont);
     void applyManagementPageStyle();
     void initializeAccountControls();
+    void initializeGuestPage();
 
 public:
     explicit MainWindowManagementController(MainWindow& window);
@@ -141,6 +144,7 @@ public:
 
     bool initializeUsersAndAuthenticate();
     void initializeManagementPages();
+    bool isGuestMode() const noexcept;
     void configureRoleAccess();
     void requireCurrentPermission(Permission permission) const;
     void connectManagementActions();

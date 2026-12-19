@@ -8,12 +8,14 @@
 #include "../exceptions/authenticationException.h"
 #include "../exceptions/authorizationException.h"
 
+#include <QAbstractItemView>
 #include <QCalendarWidget>
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFont>
 #include <QFormLayout>
+#include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
@@ -23,6 +25,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <array>
 #include <memory>
 #include <string>
 #include <utility>
@@ -43,6 +46,8 @@ MainWindowManagementController::~MainWindowManagementController() = default;
 
 bool MainWindowManagementController::initializeUsersAndAuthenticate()
 {
+    guestMode = false;
+
     while (agency.getData().users.empty())
     {
         QDialog dialog(&window);
@@ -50,7 +55,7 @@ bool MainWindowManagementController::initializeUsersAndAuthenticate()
         dialog.setMinimumWidth(390);
         auto* layout = std::make_unique<QVBoxLayout>(&dialog).release();
         auto* description = new QLabel(
-            QStringLiteral("В системе пока нет учётных записей. Создайте первоначальную учётную запись администратора."),
+            QStringLiteral("В системе пока нет учётных записей. Создайте первоначальную учётную запись администратора для управления системой или продолжите работу в гостевом режиме."),
             &dialog);
         description->setWordWrap(true);
         layout->addWidget(description);
@@ -67,12 +72,22 @@ bool MainWindowManagementController::initializeUsersAndAuthenticate()
         layout->addLayout(form);
 
         auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
+        auto* guestButton = new QPushButton(QStringLiteral("Продолжить как гость"), &dialog);
+        buttons->addButton(guestButton, QDialogButtonBox::ActionRole);
         layout->addWidget(buttons);
         QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
         QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        QObject::connect(guestButton, &QPushButton::clicked, &dialog, [this, &dialog]
+        {
+            currentSession.clear();
+            guestMode = true;
+            dialog.accept();
+        });
 
         if (dialog.exec() != QDialog::Accepted)
             return false;
+        if (guestMode)
+            return true;
         if (passwordEdit->text() != confirmEdit->text())
         {
             QMessageBox::warning(&window, QStringLiteral("Проверка пароля"),
@@ -114,12 +129,22 @@ bool MainWindowManagementController::initializeUsersAndAuthenticate()
         auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
         buttons->button(QDialogButtonBox::Ok)->setText(QStringLiteral("Войти"));
         buttons->button(QDialogButtonBox::Cancel)->setText(QStringLiteral("Выход"));
+        auto* guestButton = new QPushButton(QStringLiteral("Продолжить как гость"), &dialog);
+        buttons->addButton(guestButton, QDialogButtonBox::ActionRole);
         layout->addWidget(buttons);
         QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
         QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        QObject::connect(guestButton, &QPushButton::clicked, &dialog, [this, &dialog]
+        {
+            currentSession.clear();
+            guestMode = true;
+            dialog.accept();
+        });
 
         if (dialog.exec() != QDialog::Accepted)
             return false;
+        if (guestMode)
+            return true;
 
         try
         {
@@ -166,12 +191,121 @@ void MainWindowManagementController::initializeManagementPages()
     initializeNotificationsPage(titleFont);
     applyManagementPageStyle();
     initializeAccountControls();
+    initializeGuestPage();
 
-    refreshManagementPages();
+    if (!guestMode)
+        refreshManagementPages();
+}
+
+void MainWindowManagementController::initializeGuestPage()
+{
+    guestPage = new QWidget(&window);
+    guestPage->setObjectName(QStringLiteral("guestPage"));
+    guestPage->setStyleSheet(QStringLiteral(R"(
+        QWidget#guestPage { background-color: #4d1b7b; border: 1px solid #673888; border-radius: 12px; }
+        QLabel { color: #FFFFFF; background: transparent; }
+        QLabel#guestNotice { background-color: #673888; border: 1px solid #8050A0;
+                            border-radius: 8px; padding: 10px; }
+        QTableWidget { background-color: #41467e; color: #FFFFFF; gridline-color: #8050A0;
+                       border: 1px solid #8050A0; border-radius: 8px; }
+        QTableWidget::item { padding: 8px 10px; }
+        QHeaderView::section { background-color: #673888; color: #FFFFFF;
+                               border: 1px solid #8050A0; padding: 7px; font-weight: 600; }
+    )"));
+
+    auto* pageLayout = new QVBoxLayout(guestPage);
+    pageLayout->setContentsMargins(22, 22, 22, 22);
+    pageLayout->setSpacing(14);
+
+    auto* title = new QLabel(QStringLiteral("Информация о рекламном агентстве"), guestPage);
+    QFont titleFont = title->font();
+    titleFont.setPointSize(17);
+    titleFont.setBold(true);
+    title->setFont(titleFont);
+    pageLayout->addWidget(title);
+
+    auto* introduction = new QLabel(
+        QStringLiteral("Система предназначена для организации работы рекламного агентства: "
+                       "управления клиентами, рекламными кампаниями, проектами, услугами и задачами. "
+                       "В гостевом режиме доступна только общая информация и перечень поддерживаемых видов услуг."),
+        guestPage);
+    introduction->setWordWrap(true);
+    pageLayout->addWidget(introduction);
+
+    auto* servicesTitle = new QLabel(QStringLiteral("Виды рекламных услуг, доступные в системе"), guestPage);
+    QFont sectionFont = servicesTitle->font();
+    sectionFont.setPointSize(12);
+    sectionFont.setBold(true);
+    servicesTitle->setFont(sectionFont);
+    pageLayout->addWidget(servicesTitle);
+
+    auto* servicesTable = new QTableWidget(3, 3, guestPage);
+    servicesTable->setObjectName(QStringLiteral("guestServicesTable"));
+    servicesTable->setHorizontalHeaderLabels({QStringLiteral("Вид услуги"),
+                                               QStringLiteral("Описание"),
+                                               QStringLiteral("Формирование стоимости")});
+    servicesTable->verticalHeader()->setVisible(false);
+    servicesTable->verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
+    servicesTable->verticalHeader()->setDefaultSectionSize(90);
+    servicesTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    servicesTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    servicesTable->setSelectionMode(QAbstractItemView::NoSelection);
+    servicesTable->setFocusPolicy(Qt::NoFocus);
+    servicesTable->setAlternatingRowColors(true);
+    servicesTable->setWordWrap(true);
+    servicesTable->setTextElideMode(Qt::ElideNone);
+    // Fixed row heights avoid oversized rows from resizeRowsToContents() before
+    // the layout has assigned the table's final column widths.
+    servicesTable->setFixedHeight(320);
+
+    const std::array<std::array<QString, 3>, 3> serviceRows{{
+        {{QStringLiteral("Дизайнерские услуги"),
+          QStringLiteral("Разработка визуальных макетов и графических материалов."),
+          QStringLiteral("Цена за единицу × количество × коэффициент сложности (1,0; 1,5; 2,0).")}},
+        {{QStringLiteral("Копирайтинг"),
+          QStringLiteral("Подготовка рекламных и информационных текстов."),
+          QStringLiteral("Цена за 1000 слов × количество слов / 1000.")}},
+        {{QStringLiteral("Продвижение"),
+          QStringLiteral("Продвижение материалов по выбранным каналам в течение заданного периода."),
+          QStringLiteral("Цена за канал × количество каналов × число месяцев.")}}
+    }};
+
+    for (int row = 0; row < static_cast<int>(serviceRows.size()); ++row)
+    {
+        for (int column = 0; column < static_cast<int>(serviceRows[static_cast<std::size_t>(row)].size()); ++column)
+        {
+            auto* item = new QTableWidgetItem(serviceRows[static_cast<std::size_t>(row)][static_cast<std::size_t>(column)]);
+            item->setTextAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+            servicesTable->setItem(row, column, item);
+        }
+        servicesTable->setRowHeight(row, 90);
+    }
+    pageLayout->addWidget(servicesTable);
+
+    auto* notice = new QLabel(
+        QStringLiteral("Гостевой режим не требует регистрации. Просмотр клиентских данных, "
+                       "специалистов, кампаний, проектов, бюджетов и внутренних отчётов, "
+                       "а также любые операции изменения данных доступны только после входа в систему. "
+                       "Единый фиксированный прайс-лист не задан: стоимость рассчитывается по параметрам конкретной услуги."),
+        guestPage);
+    notice->setObjectName(QStringLiteral("guestNotice"));
+    notice->setWordWrap(true);
+    pageLayout->addWidget(notice);
+    pageLayout->addStretch(1);
+
+    ui->contentStack->addWidget(guestPage);
+}
+
+bool MainWindowManagementController::isGuestMode() const noexcept
+{
+    return guestMode;
 }
 
 void MainWindowManagementController::refreshManagementPages()
 {
+    if (guestMode)
+        return;
+
     taskController->refreshTasks();
     userController->refreshUsers();
     refreshCalendar();
@@ -183,6 +317,9 @@ void MainWindowManagementController::refreshManagementPages()
 
 void MainWindowManagementController::requireCurrentPermission(Permission permission) const
 {
+    if (guestMode)
+        throw AuthorizationException("Guest mode is read-only and does not allow management operations");
+
     const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
     if (actor == nullptr || !currentSession.isValid())
         throw AuthorizationException("No authenticated user session is active");
@@ -191,6 +328,52 @@ void MainWindowManagementController::requireCurrentPermission(Permission permiss
 
 void MainWindowManagementController::configureRoleAccess()
 {
+    if (guestMode)
+    {
+        for (auto* button : {ui->clientsButton, ui->specialistsButton, ui->campaignsButton,
+                             ui->projectsButton, tasks.navigationButton, finance.navigationButton,
+                             calendar.navigationButton, reports.navigationButton,
+                             intelligence.navigationButton, notifications.navigationButton,
+                             users.navigationButton, ui->saveButton, ui->addClientButton,
+                             ui->editClientButton, ui->removeClientButton, ui->addSpecialistsButton,
+                             ui->editSpecialistButton, ui->removeSpecialistButton, ui->deleteSpecialistButton,
+                             ui->addCampaignsButton, ui->editCampaignButton, ui->removeCampaignButton,
+                             ui->addCampaignExpenseButton, ui->addProjectButton, ui->editProjectButton,
+                             ui->removeProjectButton})
+        {
+            button->setVisible(false);
+            button->setEnabled(false);
+        }
+
+        for (auto* button : {tasks.addButton, tasks.editButton, tasks.assignButton,
+                             tasks.startButton, tasks.submitButton, tasks.blockButton,
+                             tasks.acceptButton, tasks.returnButton, tasks.cancelButton,
+                             tasks.commentButton, tasks.timeButton, users.addButton,
+                             users.toggleButton, users.changeRoleButton,
+                             users.resetPasswordButton, users.removeButton,
+                             reports.exportButton,
+                             notifications.markReadButton, intelligence.applyAssignmentButton,
+                             intelligence.simulateButton, account.changePasswordButton,
+                             account.viewAuditLogButton, account.addClientInteractionButton})
+        {
+            if (button)
+            {
+                button->setVisible(false);
+                button->setEnabled(false);
+            }
+        }
+
+        account.statusLabel->setText(QStringLiteral("Гостевой режим — просмотр общедоступной информации"));
+        account.logoutButton->setText(QStringLiteral("Закрыть приложение"));
+        account.changePasswordButton->setVisible(false);
+        ui->saveButton->setVisible(false);
+        ui->contentStack->setCurrentWidget(guestPage);
+        ui->pageTitleLabel->setText(QStringLiteral("Гостевой доступ"));
+        return;
+    }
+
+    account.changePasswordButton->setVisible(true);
+    account.logoutButton->setText(QStringLiteral("Выйти"));
     const bool administrator = currentSession.getRole() == Role::Admin;
     const bool manager = administrator || currentSession.getRole() == Role::Manager;
 
@@ -344,7 +527,15 @@ void MainWindowManagementController::connectManagementActions()
     });
     QObject::connect(account.viewAuditLogButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Просмотр журнала действий"), [this] { userController->viewAuditLog(); }); });
     QObject::connect(account.changePasswordButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Изменение собственного пароля"), [this] { userController->changeOwnPassword(); }); });
-    QObject::connect(account.logoutButton, &QPushButton::clicked, &window, [this] { window.runSafely(QStringLiteral("Выход из учётной записи"), [this] { userController->logout(); }); });
+    QObject::connect(account.logoutButton, &QPushButton::clicked, &window, [this]
+    {
+        if (guestMode)
+        {
+            window.close();
+            return;
+        }
+        window.runSafely(QStringLiteral("Выход из учётной записи"), [this] { userController->logout(); });
+    });
     QObject::connect(tasks.table, &QTableWidget::itemDoubleClicked, &window, [this]
     {
         window.runSafely(QStringLiteral("Просмотр задачи"), [this] { taskController->showSelectedTaskDetails(); });

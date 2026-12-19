@@ -61,21 +61,28 @@ MainWindow::MainWindow(QWidget *parent)
     managementController->initializeManagementPages();
     connectActions();
     managementController->connectManagementActions();
-    setDataActionsEnabled(dataLoaded);
+    if (!managementController->isGuestMode())
+        setDataActionsEnabled(dataLoaded);
     managementController->configureRoleAccess();
-    runSafely(QStringLiteral("Первичное обновление интерфейса"), [this] { refreshAll(); });
-    agency.logInfo("Application window started");
+    if (!managementController->isGuestMode())
+        runSafely(QStringLiteral("Первичное обновление интерфейса"), [this] { refreshAll(); });
+    if (!managementController->isGuestMode())
+        agency.logInfo("Application window started");
 }
 
 
 MainWindow::~MainWindow()
 {
-    agency.logInfo("Application window closed");
+    if (!managementController || !managementController->isGuestMode())
+        agency.logInfo("Application window closed");
 }
 
 
 void MainWindow::refreshAll()
 {
+    if (managementController && managementController->isGuestMode())
+        return;
+
     refreshClients(ui->clientsSearchEdit->text());
     refreshSpecialists(ui->specialistsSearchEdit->text());
     refreshCampaigns(ui->campaignsSearchEdit->text());
@@ -92,11 +99,17 @@ void MainWindow::requireCurrentPermission(Permission permission) const
 
 void MainWindow::persistData()
 {
+    if (managementController && managementController->isGuestMode())
+        return;
+
     agency.saveAll();
 }
 
 bool MainWindow::saveData()
 {
+    if (managementController && managementController->isGuestMode())
+        return false;
+
     if (!dataLoaded)
     {
         QMessageBox::warning(this, QStringLiteral("Сохранение недоступно"),
@@ -141,6 +154,12 @@ void MainWindow::setDataActionsEnabled(bool enabled)
 
 void MainWindow::closeEvent(QCloseEvent* event)
 {
+    if (managementController && managementController->isGuestMode())
+    {
+        event->accept();
+        return;
+    }
+
     if (currentSession.isValid() && dataLoaded)
         agency.recordAudit(currentSession.getUserId(), "LOGOUT", "USER", currentSession.getUserId(), "User session ended");
 

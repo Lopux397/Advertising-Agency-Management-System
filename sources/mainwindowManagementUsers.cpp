@@ -364,7 +364,9 @@ void MainWindowUsersController::logout()
         return;
     }
 
-    window.setDataActionsEnabled(dataLoaded);
+    if (!controller.isGuestMode())
+        window.setDataActionsEnabled(dataLoaded);
     controller.configureRoleAccess();
-    window.refreshAll();
+    if (!controller.isGuestMode())
+        window.refreshAll();
 }
