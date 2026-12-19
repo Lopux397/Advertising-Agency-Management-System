@@ -33,6 +33,27 @@
 using namespace MainWindowUtils;
 using namespace MainWindowManagementHelpers;
 
+namespace
+{
+template <typename GuestAction>
+void setupDialogButtonsWithGuestAccess(QDialog& dialog, QDialogButtonBox& buttons,
+                                       QVBoxLayout& layout, GuestAction&& onGuestSelected)
+{
+    auto* guestButton = new QPushButton(QStringLiteral("Продолжить как гость"), &dialog);
+    buttons.addButton(guestButton, QDialogButtonBox::ActionRole);
+    layout.addWidget(&buttons);
+
+    QObject::connect(&buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    QObject::connect(&buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    QObject::connect(guestButton, &QPushButton::clicked, &dialog,
+                     [&dialog, action = std::forward<GuestAction>(onGuestSelected)]() mutable
+    {
+        action();
+        dialog.accept();
+    });
+}
+} // namespace
+
 MainWindowManagementController::MainWindowManagementController(MainWindow& windowTemp)
     : window(windowTemp), agency(window.agency), ui(window.ui),
       currentSession(window.currentSession), dataLoaded(window.dataLoaded)
@@ -47,6 +68,11 @@ MainWindowManagementController::~MainWindowManagementController() = default;
 bool MainWindowManagementController::initializeUsersAndAuthenticate()
 {
     guestMode = false;
+    const auto enterGuestMode = [this]
+    {
+        currentSession.clear();
+        guestMode = true;
+    };
 
     while (agency.getData().users.empty())
     {
@@ -72,17 +98,7 @@ bool MainWindowManagementController::initializeUsersAndAuthenticate()
         layout->addLayout(form);
 
         auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
-        auto* guestButton = new QPushButton(QStringLiteral("Продолжить как гость"), &dialog);
-        buttons->addButton(guestButton, QDialogButtonBox::ActionRole);
-        layout->addWidget(buttons);
-        QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-        QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-        QObject::connect(guestButton, &QPushButton::clicked, &dialog, [this, &dialog]
-        {
-            currentSession.clear();
-            guestMode = true;
-            dialog.accept();
-        });
+        setupDialogButtonsWithGuestAccess(dialog, *buttons, *layout, enterGuestMode);
 
         if (dialog.exec() != QDialog::Accepted)
             return false;
@@ -129,17 +145,7 @@ bool MainWindowManagementController::initializeUsersAndAuthenticate()
         auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
         buttons->button(QDialogButtonBox::Ok)->setText(QStringLiteral("Войти"));
         buttons->button(QDialogButtonBox::Cancel)->setText(QStringLiteral("Выход"));
-        auto* guestButton = new QPushButton(QStringLiteral("Продолжить как гость"), &dialog);
-        buttons->addButton(guestButton, QDialogButtonBox::ActionRole);
-        layout->addWidget(buttons);
-        QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-        QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-        QObject::connect(guestButton, &QPushButton::clicked, &dialog, [this, &dialog]
-        {
-            currentSession.clear();
-            guestMode = true;
-            dialog.accept();
-        });
+        setupDialogButtonsWithGuestAccess(dialog, *buttons, *layout, enterGuestMode);
 
         if (dialog.exec() != QDialog::Accepted)
             return false;
@@ -274,9 +280,11 @@ void MainWindowManagementController::initializeGuestPage()
     {
         for (int column = 0; column < static_cast<int>(serviceRows[static_cast<std::size_t>(row)].size()); ++column)
         {
-            auto* item = new QTableWidgetItem(serviceRows[static_cast<std::size_t>(row)][static_cast<std::size_t>(column)]);
+            auto item = std::make_unique<QTableWidgetItem>(
+                serviceRows[static_cast<std::size_t>(row)][static_cast<std::size_t>(column)]);
             item->setTextAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-            servicesTable->setItem(row, column, item);
+            // QTableWidget takes ownership of the item after setItem().
+            servicesTable->setItem(row, column, item.release());
         }
         servicesTable->setRowHeight(row, 90);
     }
