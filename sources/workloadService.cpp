@@ -10,6 +10,7 @@
 namespace
 {
 
+// Рассчитывает доступное специалисту время за выбранный период с учётом рабочей ёмкости.
 std::int64_t calculateAvailableMinutes(int weeklyCapacity, std::int64_t periodDays)
 {
     const std::int64_t capacity = weeklyCapacity;
@@ -20,6 +21,7 @@ std::int64_t calculateAvailableMinutes(int weeklyCapacity, std::int64_t periodDa
     return periodCapacity / 7 + (periodCapacity % 7 == 0 ? 0 : 1);
 }
 
+// Оценивает рабочее время специалиста за заданный период.
 std::int64_t estimateMinutesInPeriod(int estimatedMinutes, std::int64_t overlapDays,
                                      std::int64_t taskDurationDays)
 {
@@ -31,6 +33,7 @@ std::int64_t estimateMinutesInPeriod(int estimatedMinutes, std::int64_t overlapD
     return static_cast<std::int64_t>(std::ceil(estimate));
 }
 
+// Добавляет указанное количество минут к значению времени с проверкой допустимого диапазона.
 void addMinutes(std::int64_t& total, std::int64_t minutes)
 {
     if (minutes > 0 && total > std::numeric_limits<std::int64_t>::max() - minutes)
@@ -39,6 +42,7 @@ void addMinutes(std::int64_t& total, std::int64_t minutes)
 }
 } // анонимное пространство имён
 
+// Рассчитывает загрузку специалиста по назначенным задачам и зарегистрированному времени.
 SpecialistWorkload WorkloadService::calculateWorkload(int specialistId, const Date& periodStart,
                                                        const Date& periodEnd, const Date& currentDate) const
 {

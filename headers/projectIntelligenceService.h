@@ -22,6 +22,7 @@ private:
     ProjectIntelligence::ProjectData buildProjectData(int projectId) const;
 
 public:
+    // Сохраняет ссылки на коллекции, необходимые для подготовки и анализа данных проекта.
     ProjectIntelligenceService(const Collection<Project>& projectsTemp,
                                const Collection<AdvertisingCampaign>& campaignsTemp,
                                const Collection<Specialist>& specialistsTemp,

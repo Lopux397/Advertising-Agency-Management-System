@@ -13,12 +13,14 @@
 
 namespace
 {
+// Возвращает общий мьютекс, который защищает одновременную запись в журнал.
 std::mutex& logMutex()
 {
     static std::mutex mutex;
     return mutex;
 }
 
+// Преобразует временную метку в безопасное строковое представление.
 std::string safeTimestamp() noexcept
 {
     try
@@ -33,6 +35,7 @@ std::string safeTimestamp() noexcept
     }
 }
 
+// Возвращает текстовое обозначение уровня сообщения журнала.
 std::string_view levelName(LogLevel level) noexcept
 {
     using enum LogLevel;
@@ -45,6 +48,7 @@ std::string_view levelName(LogLevel level) noexcept
     return "UNKNOWN";
 }
 
+// Записывает аварийное сообщение напрямую в журнал при невозможности обычного логирования.
 void writeEmergencyLine(LogLevel level, std::string_view message) noexcept
 {
     try
@@ -69,6 +73,7 @@ void writeEmergencyLine(LogLevel level, std::string_view message) noexcept
 }
 } // анонимное пространство имён
 
+// Инициализирует журналирование и подготавливает файл для записи сообщений.
 Logger::Logger(const std::filesystem::path& filePathTemp) : filePath(filePathTemp)
 {
     if (filePath.empty())
@@ -84,16 +89,19 @@ Logger::Logger(const std::filesystem::path& filePathTemp) : filePath(filePathTem
     }
 }
 
+// Формирует строку с текущими датой и временем.
 std::string Logger::curTimeStr() const
 {
     return safeTimestamp();
 }
 
+// Преобразует уровень журналирования в строку.
 std::string_view Logger::levelToString(LogLevel level) const noexcept
 {
     return levelName(level);
 }
 
+// Записывает сообщение указанного уровня в журнал.
 void Logger::log(LogLevel level, std::string_view message) const noexcept
 {
     try
@@ -118,6 +126,7 @@ void Logger::log(LogLevel level, std::string_view message) const noexcept
     }
 }
 
+// Записывает критическое сообщение аварийным способом.
 void Logger::logEmergency(LogLevel level, std::string_view message) noexcept
 {
     writeEmergencyLine(level, message);

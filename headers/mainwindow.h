@@ -57,6 +57,7 @@ private:
     void reportException(QWidget* parent, const QString& context, const std::exception& error) noexcept;
     void reportUnknownException(QWidget* parent, const QString& context) noexcept;
 
+    // Выполняет переданную операцию и перехватывает исключения, чтобы безопасно обработать ошибку.
     template <typename Callable>
     bool runSafely(const QString& context, Callable&& callable) noexcept
     {

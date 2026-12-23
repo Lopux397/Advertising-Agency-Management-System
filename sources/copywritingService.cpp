@@ -4,6 +4,7 @@
 #include <cmath>
 #include <format>
 
+// Создаёт услугу копирайтинга и проверяет цену и количество слов.
 CopywritingService::CopywritingService(std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp, double pricePerThousandWordsTemp, int wordCountTemp)
     : Service(nameTemp, descriptionTemp, specialistIdsTemp), pricePerThousandWords(pricePerThousandWordsTemp), wordCount(wordCountTemp)
 {
@@ -12,6 +13,7 @@ CopywritingService::CopywritingService(std::string_view nameTemp, std::string_vi
     if (wordCountTemp < 1)
         throw ValidationException("Word count cannot be negative or equal to zero");
 }
+// Создаёт услугу копирайтинга и проверяет цену и количество слов.
 CopywritingService::CopywritingService(const RestoreData& data)
     : Service(data.id, data.name, data.description, data.specialistIds), pricePerThousandWords(data.pricePerThousandWords), wordCount(data.wordCount)
 {
@@ -21,6 +23,7 @@ CopywritingService::CopywritingService(const RestoreData& data)
         throw ValidationException("Word count cannot be negative or equal to zero");
 }
 
+// Восстанавливает объект из ранее сохранённых данных, повторно создавая его поля и параметры.
 std::unique_ptr<Service> CopywritingService::restore(int idTemp, std::string_view nameTemp, std::string_view descriptionTemp, const std::vector<int>& specialistIdsTemp, double pricePerThousandWordsTemp, int wordCountTemp)
 {
     return std::make_unique<CopywritingService>(RestoreData{
@@ -33,9 +36,12 @@ std::unique_ptr<Service> CopywritingService::restore(int idTemp, std::string_vie
     });
 }
 
+// Возвращает цену за тысячу слов.
 double CopywritingService::getPricePerThousandWords() const { return pricePerThousandWords; }
+// Возвращает количество слов в услуге копирайтинга.
 int CopywritingService::getWordCount() const { return wordCount; }
 
+// Изменяет цену за тысячу слов.
 void CopywritingService::setPricePerThousandWords(double pricePerThousandWordsTemp)
 {
     if (!std::isfinite(pricePerThousandWordsTemp) || pricePerThousandWordsTemp < 0)
@@ -43,6 +49,7 @@ void CopywritingService::setPricePerThousandWords(double pricePerThousandWordsTe
 
     pricePerThousandWords = pricePerThousandWordsTemp;
 }
+// Изменяет количество слов в услуге копирайтинга.
 void CopywritingService::setWordCount(int wordCountTemp)
 {
     if (wordCountTemp < 1)
@@ -51,12 +58,15 @@ void CopywritingService::setWordCount(int wordCountTemp)
     wordCount = wordCountTemp;
 }
 
+// Рассчитывает стоимость услуги по её собственным параметрам.
 double CopywritingService::calculateCost() const
 {
     return (pricePerThousandWords * wordCount) / 1000;
 }
+// Возвращает тип текущего объекта для дальнейшей обработки или отображения.
 std::string_view CopywritingService::getType() const { return "CopywritingService"; }
 
+// Сериализует поля объекта в выходной поток в формате, используемом при сохранении данных.
 void CopywritingService::save(std::ostream& os) const
 {
     os << "COPYWRITING#";

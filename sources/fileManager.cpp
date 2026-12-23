@@ -36,6 +36,7 @@ private:
     const std::filesystem::path& path;
 
 public:
+    // Обеспечивает автоматическую очистку временного файла при выходе объекта из области видимости.
     explicit TemporaryFileCleanup(const std::filesystem::path& pathTemp) noexcept
         : path(pathTemp)
     {
@@ -44,6 +45,7 @@ public:
     TemporaryFileCleanup(const TemporaryFileCleanup&) = delete;
     TemporaryFileCleanup& operator=(const TemporaryFileCleanup&) = delete;
 
+    // Освобождает ресурсы объекта и выполняет необходимые завершающие действия.
     ~TemporaryFileCleanup() noexcept
     {
         std::error_code error;
@@ -51,6 +53,7 @@ public:
     }
 };
 
+// Проверяет количество и структуру полей записи перед её разбором.
 void checkFields(const std::vector<std::string>& fields, std::size_t expected,
                  int lineNumber, std::string_view type)
 {
@@ -58,6 +61,7 @@ void checkFields(const std::vector<std::string>& fields, std::size_t expected,
         throw InputFormatException(std::format("Line {}: {} needs {} fields, got {}", lineNumber, type, expected, fields.size()));
 }
 
+// Преобразует текстовое поле в целое число и сообщает об ошибке при неверном формате.
 int parseInt(const std::string& text, int lineNumber, std::string_view fieldName)
 {
     int value{};
@@ -72,6 +76,7 @@ int parseInt(const std::string& text, int lineNumber, std::string_view fieldName
     return value;
 }
 
+// Преобразует текстовое поле в вещественное число и проверяет корректность значения.
 double parseDouble(const std::string& text, int lineNumber, std::string_view fieldName)
 {
     double value{};
@@ -86,6 +91,7 @@ double parseDouble(const std::string& text, int lineNumber, std::string_view fie
     return value;
 }
 
+// Разбирает строковое представление даты и проверяет её допустимость.
 Date parseDate(const std::string& day, const std::string& month, const std::string& year,
                int lineNumber, std::string_view fieldName)
 {
@@ -113,11 +119,13 @@ private:
     int lineNumber;
 
 public:
+    // Подготавливает последовательное чтение полей из одной строки файла.
     FieldReader(const std::vector<std::string>& fieldsTemp, int lineNumberTemp)
         : fields(fieldsTemp), lineNumber(lineNumberTemp)
     {
     }
 
+    // Читает и возвращает следующее поле текущей записи.
     const std::string& next(std::string_view fieldName)
     {
         if (position >= fields.size())
@@ -126,9 +134,12 @@ public:
         return fields[position++];
     }
 
+    // Возвращает оставшуюся часть строки, ещё не обработанную считывателем полей.
     std::size_t remaining() const { return fields.size() - position; }
+    // Возвращает исходную строку, которую в данный момент разбирает считыватель.
     int line() const { return lineNumber; }
 
+    // Проверяет, что после ожидаемых полей не осталось лишних данных.
     void expectEnd(std::string_view type) const
     {
         if (position != fields.size())
@@ -136,11 +147,13 @@ public:
     }
 };
 
+// Инициализирует файловый менеджер и задаёт путь, используемый для хранения данных.
 FileManager::FileManager(const std::filesystem::path& filePathTemp)
 {
     setFilePath(filePathTemp);
 }
 
+// Изменяет путь к файлу, используемому для сохранения и загрузки данных.
 void FileManager::setFilePath(const std::filesystem::path& filePathTemp)
 {
     if (filePathTemp.empty())
@@ -158,6 +171,7 @@ void FileManager::setFilePath(const std::filesystem::path& filePathTemp)
     filePath = filePathTemp;
 }
 
+// Записывает подготовленные записи всех типов объектов в указанный файл.
 void FileManager::writeRecords(const std::filesystem::path& path, const CollectionsView& data) const
 {
     std::ofstream out(path, std::ios::out | std::ios::trunc);
@@ -238,6 +252,7 @@ void FileManager::writeRecords(const std::filesystem::path& path, const Collecti
         throw FileOperationException(std::format("The file at the path '{}' could not be closed", path.string()));
 }
 
+// Объединяет переданные коллекции в общий набор и передаёт его процедуре сохранения.
 void FileManager::save(const Collection<Client>& clients, const Collection<Specialist>& specialists,
                        const Collection<AdvertisingCampaign>& campaigns, const Collection<Project>& projects) const
 {
@@ -252,6 +267,7 @@ void FileManager::save(const Collection<Client>& clients, const Collection<Speci
           tasks, comments, timeEntries, notifications});
 }
 
+// Записывает все коллекции системы во временный файл и безопасно заменяет основной файл, используя резервную копию.
 void FileManager::save(const CollectionsView& data) const
 {
     std::filesystem::path tempPath = filePath;
@@ -297,6 +313,7 @@ void FileManager::save(const CollectionsView& data) const
     }
 }
 
+// Подготавливает временные коллекции и передаёт их основной процедуре загрузки данных.
 bool FileManager::load(Collection<Client>& clients, Collection<Specialist>& specialists,
                        Collection<AdvertisingCampaign>& campaigns, Collection<Project>& projects) const
 {
@@ -311,6 +328,7 @@ bool FileManager::load(Collection<Client>& clients, Collection<Specialist>& spec
                  tasks, comments, timeEntries, notifications});
 }
 
+// Загружает и проверяет записи основного файла, а при необходимости использует резервную копию; рабочие коллекции обновляются только после успешной проверки.
 bool FileManager::load(const MutableCollectionsView& data) const
 {
     std::filesystem::path backupPath = filePath;
@@ -368,6 +386,7 @@ bool FileManager::load(const MutableCollectionsView& data) const
     return true;
 }
 
+// Читает основной файл данных и подготавливает его записи к загрузке.
 FileManager::LoadState FileManager::readDataFile(const std::filesystem::path& path) const
 {
     std::ifstream in(path, std::ios::in);
@@ -415,6 +434,7 @@ FileManager::LoadState FileManager::readDataFile(const std::filesystem::path& pa
     return state;
 }
 
+// Пытается восстановить данные из резервной копии, если чтение основного файла завершилось ошибкой.
 FileManager::LoadState FileManager::readBackupAfterFailure(const std::filesystem::path& backupPath,
                                                             std::string_view mainError) const
 {
@@ -436,6 +456,7 @@ FileManager::LoadState FileManager::readBackupAfterFailure(const std::filesystem
     }
 }
 
+// Очищает рабочие коллекции перед переносом в них новой загруженной информации.
 void FileManager::clearCollections(const MutableCollectionsView& data) const
 {
     data.clients.clear();
@@ -451,6 +472,7 @@ void FileManager::clearCollections(const MutableCollectionsView& data) const
     data.notifications.clear();
 }
 
+// Восстанавливает основной файл данных из резервной копии.
 void FileManager::restoreFromBackup(const std::filesystem::path& backupPath, bool mainFileExists) const
 {
     // Сохраняет повреждённый файл отдельно и восстанавливает основной файл из проверенной копии.
@@ -494,6 +516,7 @@ void FileManager::restoreFromBackup(const std::filesystem::path& backupPath, boo
     }
 }
 
+// Переносит полностью проверенные временные данные в рабочие коллекции системы.
 void FileManager::assignLoadedData(const MutableCollectionsView& data, LoadState&& state) const
 {
     data.clients = std::move(state.clients);
@@ -509,6 +532,7 @@ void FileManager::assignLoadedData(const MutableCollectionsView& data, LoadState
     data.notifications = std::move(state.notifications);
 }
 
+// Разбирает одну строку файла и направляет её в обработчик соответствующего типа записи.
 void FileManager::loadLine(LoadState& state, const std::string& line, int lineNumber) const
 {
     std::vector<std::string> fields = TextFieldCodec::split(line);
@@ -548,6 +572,7 @@ void FileManager::loadLine(LoadState& state, const std::string& line, int lineNu
         throw InputFormatException(std::format("Line {}: unknown record type '{}'", lineNumber, type));
 }
 
+// Восстанавливает клиента из одной записи файла и проверяет его поля.
 void FileManager::loadClient(LoadState& state, const std::vector<std::string>& fields, int lineNumber) const
 {
     checkFields(fields, 5, lineNumber, "CLIENT");
@@ -560,6 +585,7 @@ void FileManager::loadClient(LoadState& state, const std::vector<std::string>& f
         throw DuplicateEntityException(std::format("Duplicate client ID {}", id));
 }
 
+// Восстанавливает специалиста из записи файла с проверкой его параметров.
 void FileManager::loadSpecialist(LoadState& state, const std::vector<std::string>& fields, int lineNumber) const
 {
     if (fields.size() != 5 && fields.size() != 7)
@@ -589,6 +615,7 @@ void FileManager::loadSpecialist(LoadState& state, const std::vector<std::string
         throw DuplicateEntityException(std::format("Duplicate specialist ID {}", id));
 }
 
+// Восстанавливает рекламную кампанию и её бюджет из записи файла.
 void FileManager::loadCampaign(LoadState& state, const std::vector<std::string>& fields, int lineNumber) const
 {
     checkFields(fields, 13, lineNumber, "CAMPAIGN");
@@ -625,6 +652,7 @@ void FileManager::loadCampaign(LoadState& state, const std::vector<std::string>&
         throw DuplicateEntityException(std::format("Duplicate campaign ID {}", id));
 }
 
+// Восстанавливает проект и входящие в него услуги из сохранённой записи.
 void FileManager::loadProject(LoadState& state, const std::vector<std::string>& fields, int lineNumber) const
 {
     FieldReader reader(fields, lineNumber);
@@ -699,6 +727,7 @@ void FileManager::loadProject(LoadState& state, const std::vector<std::string>& 
         throw DuplicateEntityException(std::format("Duplicate project ID {}", id));
 }
 
+// Создаёт объект нужного производного типа услуги по данным файла.
 ServicePtr FileManager::loadService(LoadState& state, FieldReader& reader) const
 {
     const int lineNumber = reader.line();
@@ -776,6 +805,7 @@ ServicePtr FileManager::loadService(LoadState& state, FieldReader& reader) const
 }
 
 
+// Восстанавливает учётную запись пользователя и её параметры безопасности.
 void FileManager::loadUser(LoadState& state, const std::vector<std::string>& fields, int lineNumber) const
 {
     checkFields(fields, 7, lineNumber, "USER");
@@ -800,6 +830,7 @@ void FileManager::loadUser(LoadState& state, const std::vector<std::string>& fie
         throw DuplicateEntityException(std::format("Duplicate user ID {}", id));
 }
 
+// Восстанавливает запись истории взаимодействия с клиентом.
 void FileManager::loadClientInteraction(LoadState& state, const std::vector<std::string>& fields, int lineNumber) const
 {
     checkFields(fields, 11, lineNumber, "CLIENT_INTERACTION");
@@ -819,6 +850,7 @@ void FileManager::loadClientInteraction(LoadState& state, const std::vector<std:
         throw DuplicateEntityException(std::format("Duplicate client interaction ID {}", id));
 }
 
+// Восстанавливает запись фактического расхода рекламной кампании.
 void FileManager::loadCampaignExpense(LoadState& state, const std::vector<std::string>& fields, int lineNumber) const
 {
     checkFields(fields, 9, lineNumber, "CAMPAIGN_EXPENSE");
@@ -837,6 +869,7 @@ void FileManager::loadCampaignExpense(LoadState& state, const std::vector<std::s
         throw DuplicateEntityException(std::format("Duplicate campaign expense ID {}", id));
 }
 
+// Восстанавливает задачу и её связи с проектом и исполнителем.
 void FileManager::loadTask(LoadState& state, const std::vector<std::string>& fields, int lineNumber) const
 {
     checkFields(fields, 16, lineNumber, "TASK");
@@ -863,6 +896,7 @@ void FileManager::loadTask(LoadState& state, const std::vector<std::string>& fie
         throw DuplicateEntityException(std::format("Duplicate task ID {}", id));
 }
 
+// Восстанавливает комментарий к задаче и его автора.
 void FileManager::loadTaskComment(LoadState& state, const std::vector<std::string>& fields, int lineNumber) const
 {
     checkFields(fields, 7, lineNumber, "TASK_COMMENT");
@@ -875,6 +909,7 @@ void FileManager::loadTaskComment(LoadState& state, const std::vector<std::strin
         throw DuplicateEntityException(std::format("Duplicate task comment ID {}", id));
 }
 
+// Восстанавливает запись затраченного времени.
 void FileManager::loadTimeEntry(LoadState& state, const std::vector<std::string>& fields, int lineNumber) const
 {
     checkFields(fields, 8, lineNumber, "TIME_ENTRY");
@@ -888,6 +923,7 @@ void FileManager::loadTimeEntry(LoadState& state, const std::vector<std::string>
         throw DuplicateEntityException(std::format("Duplicate time entry ID {}", id));
 }
 
+// Восстанавливает уведомление и его получателя.
 void FileManager::loadNotification(LoadState& state, const std::vector<std::string>& fields, int lineNumber) const
 {
     checkFields(fields, 9, lineNumber, "NOTIFICATION");
@@ -908,6 +944,7 @@ void FileManager::loadNotification(LoadState& state, const std::vector<std::stri
         throw DuplicateEntityException(std::format("Duplicate notification ID {}", id));
 }
 
+// Проверяет дополнительные связи между загруженными объектами системы.
 void FileManager::validateExtendedRelations(const LoadState& state, int lineNumber) const
 {
     validateUsers(state, lineNumber);
@@ -919,6 +956,7 @@ void FileManager::validateExtendedRelations(const LoadState& state, int lineNumb
     validateNotifications(state, lineNumber);
 }
 
+// Проверяет корректность пользователей и связей их учётных записей со специалистами.
 void FileManager::validateUsers(const LoadState& state, int lineNumber) const
 {
     if (!state.users.empty())
@@ -948,6 +986,7 @@ void FileManager::validateUsers(const LoadState& state, int lineNumber) const
     }
 }
 
+// Проверяет ссылки и значения в истории взаимодействия с клиентами.
 void FileManager::validateClientInteractions(const LoadState& state, int lineNumber) const
 {
     for (const auto& interaction : state.clientInteractions)
@@ -960,6 +999,7 @@ void FileManager::validateClientInteractions(const LoadState& state, int lineNum
     }
 }
 
+// Проверяет корректность записей фактических расходов и их связь с кампаниями.
 void FileManager::validateCampaignExpenses(const LoadState& state, int lineNumber) const
 {
     std::unordered_map<int, double> expensesByCampaign;
@@ -985,6 +1025,7 @@ void FileManager::validateCampaignExpenses(const LoadState& state, int lineNumbe
     }
 }
 
+// Проверяет задачи и корректность их связей с проектами, услугами и исполнителями.
 void FileManager::validateTasks(const LoadState& state, int lineNumber) const
 {
     for (const auto& task : state.tasks)
@@ -1007,6 +1048,7 @@ void FileManager::validateTasks(const LoadState& state, int lineNumber) const
     }
 }
 
+// Проверяет комментарии и ссылки на существующие задачи и авторов.
 void FileManager::validateTaskComments(const LoadState& state, int lineNumber) const
 {
     for (const auto& comment : state.taskComments)
@@ -1019,6 +1061,7 @@ void FileManager::validateTaskComments(const LoadState& state, int lineNumber) c
     }
 }
 
+// Проверяет записи рабочего времени и их связи с задачами и специалистами.
 void FileManager::validateTimeEntries(const LoadState& state, int lineNumber) const
 {
     for (const auto& entry : state.timeEntries)
@@ -1031,6 +1074,7 @@ void FileManager::validateTimeEntries(const LoadState& state, int lineNumber) co
     }
 }
 
+// Проверяет получателей и связанные объекты в загруженных уведомлениях.
 void FileManager::validateNotifications(const LoadState& state, int lineNumber) const
 {
     for (const auto& notification : state.notifications)

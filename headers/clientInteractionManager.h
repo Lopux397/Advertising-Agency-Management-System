@@ -18,6 +18,7 @@ private:
     const Collection<User>& users;
     Logger& logger;
 public:
+    // Сохраняет ссылки на историю взаимодействий, клиентов и пользователей.
     ClientInteractionManager(Collection<ClientInteraction>& interactionsTemp,
                              const Collection<Client>& clientsTemp,
                              const Collection<User>& usersTemp, Logger& loggerTemp)

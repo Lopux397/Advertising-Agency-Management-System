@@ -26,6 +26,7 @@ private:
     const Collection<TimeEntry>& timeEntries;
     const Collection<Specialist>& specialists;
 public:
+    // Сохраняет ссылки на задачи, записи рабочего времени и специалистов для расчёта загрузки.
     WorkloadService(const Collection<Task>& tasksTemp, const Collection<TimeEntry>& entriesTemp,
                     const Collection<Specialist>& specialistsTemp)
         : tasks(tasksTemp), timeEntries(entriesTemp), specialists(specialistsTemp) {}

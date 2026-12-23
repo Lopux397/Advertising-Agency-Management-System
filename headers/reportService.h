@@ -34,6 +34,7 @@ private:
     const Collection<Project>& projects;
     const Collection<Task>& tasks;
 public:
+    // Сохраняет ссылки на коллекции, по которым формируются сводные отчёты агентства.
     ReportService(const Collection<Client>& clientsTemp, const Collection<Specialist>& specialistsTemp,
                   const Collection<AdvertisingCampaign>& campaignsTemp, const Collection<Project>& projectsTemp,
                   const Collection<Task>& tasksTemp)

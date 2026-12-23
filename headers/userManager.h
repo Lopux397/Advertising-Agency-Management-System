@@ -42,6 +42,7 @@ private:
     bool hasWorkHistory(const User& user) const;
 
 public:
+    // Сохраняет ссылки на пользователей, специалистов и историю учётных записей.
     UserManager(Collection<User>& usersTemp, Collection<Specialist>& specialistsTemp,
                 const UserHistoryCollections& historyTemp, Logger& loggerTemp)
         : users(usersTemp), specialists(specialistsTemp), history(historyTemp), logger(loggerTemp) {}

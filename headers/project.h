@@ -87,6 +87,7 @@ public:
 
     void save(std::ostream& os) const;
 
+    // Восстанавливает объект из ранее сохранённых данных, повторно создавая его поля и параметры.
     inline static Project restore(RestoreData data)
     {
         return Project(std::move(data));

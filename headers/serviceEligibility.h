@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <string_view>
 
+// Проверяет условие: специалист eligible for услуга.
 inline bool isSpecialistEligibleForService(const Specialist& specialist, const Service& service) noexcept
 {
     if (const auto& explicitlyAssigned = service.getSpecialistIds();

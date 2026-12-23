@@ -16,6 +16,7 @@ private:
     const Collection<Specialist>& specialists;
     Logger& logger;
 public:
+    // Сохраняет ссылки на комментарии, задачи, пользователей и специалистов.
     TaskCommentManager(Collection<TaskComment>& commentsTemp, const Collection<Task>& tasksTemp,
                        const Collection<User>& usersTemp, const Collection<Specialist>& specialistsTemp,
                        Logger& loggerTemp)

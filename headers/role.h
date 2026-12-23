@@ -22,6 +22,7 @@ enum class Permission
     ViewAuditLog
 };
 
+// Преобразует роль пользователя в строковое обозначение.
 inline const char* roleToString(Role role) noexcept
 {
     using enum Role;
@@ -34,6 +35,7 @@ inline const char* roleToString(Role role) noexcept
     return "Unknown";
 }
 
+// Проверяет, входит ли указанное значение в перечень допустимых ролей.
 inline bool isValidRole(Role role) noexcept
 {
     using enum Role;

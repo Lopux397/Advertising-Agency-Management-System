@@ -7,6 +7,7 @@
 #include <format>
 #include <utility>
 
+// Проверяет введённые сведения и добавляет нового клиента в коллекцию.
 int ClientManager::addClient(std::string_view name, std::string_view contactPerson, std::string_view phone, std::string_view email)
 {
     Client client(name, contactPerson, phone, email);
@@ -19,6 +20,7 @@ int ClientManager::addClient(std::string_view name, std::string_view contactPers
     return clientId;
 }
 
+// Обновляет контактные и основные данные существующего клиента.
 void ClientManager::updateClient(int clientId, std::string_view name, std::string_view contactPerson, std::string_view phone, std::string_view email)
 {
     Client* client = clients.findById(clientId);
@@ -43,6 +45,7 @@ void ClientManager::updateClient(int clientId, std::string_view name, std::strin
     logger.log(LogLevel::Info, std::format("Client updated: ID = {}", clientId));
 }
 
+// Удаляет клиента после проверки отсутствия связанных объектов, запрещающих удаление.
 void ClientManager::removeClient(int clientId)
 {
     if (clients.findById(clientId) == nullptr)
@@ -63,16 +66,19 @@ void ClientManager::removeClient(int clientId)
     logger.log(LogLevel::Info, std::format("Client removed: ID = {}", clientId));
 }
 
+// Находит клиента по идентификатору.
 const Client* ClientManager::findClientById(int clientId) const
 {
     return clients.findById(clientId);
 }
 
+// Возвращает коллекцию клиентов агентства.
 const Collection<Client>& ClientManager::getClients() const
 {
     return clients;
 }
 
+// Ищет клиентов по имени или названию организации.
 std::vector<const Client*> ClientManager::findClientsByName(std::string_view name) const
 {
     return std::as_const(clients).findIf([name](const Client& client)
@@ -80,6 +86,7 @@ std::vector<const Client*> ClientManager::findClientsByName(std::string_view nam
         return client.getName().contains(name);
     });
 }
+// Сортирует клиентов по названию или имени.
 void ClientManager::sortClientsByName()
 {
     clients.sort([](const Client& first, const Client& second)

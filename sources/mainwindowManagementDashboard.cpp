@@ -39,6 +39,7 @@
 using namespace MainWindowUtils;
 using namespace MainWindowManagementHelpers;
 
+// Создаёт уведомления о приближающихся и просроченных сроках выполнения работ.
 void MainWindowManagementController::createDeadlineNotifications()
 {
     const QDate today = QDate::currentDate();
@@ -78,6 +79,7 @@ void MainWindowManagementController::createDeadlineNotifications()
         window.persistData();
 }
 
+// Перестраивает календарь по текущей дате и выбранным фильтрам.
 void MainWindowManagementController::refreshCalendar()
 {
     if (!calendar.tasksTable || !calendar.calendar)
@@ -100,6 +102,7 @@ void MainWindowManagementController::refreshCalendar()
     calendar.tasksTable->setSortingEnabled(true);
 }
 
+// Обновляет финансовые показатели и сведения о расходах кампаний.
 void MainWindowManagementController::refreshFinance()
 {
     if (!finance.table || !finance.summaryLabel || !currentSession.isValid() ||
@@ -141,6 +144,7 @@ void MainWindowManagementController::refreshFinance()
     finance.table->setSortingEnabled(true);
 }
 
+// Обновляет список уведомлений и их состояние прочтения.
 void MainWindowManagementController::refreshNotifications()
 {
     if (!notifications.table || !currentSession.isValid())
@@ -172,6 +176,7 @@ void MainWindowManagementController::refreshNotifications()
         : QStringLiteral("Уведомления"));
 }
 
+// Пересчитывает и отображает актуальные сводные показатели агентства.
 void MainWindowManagementController::refreshReports()
 {
     if (!currentSession.isValid() || !Authorization::hasPermission(currentSession.getRole(), Permission::ViewAgencyReports))
@@ -219,6 +224,7 @@ void MainWindowManagementController::refreshReports()
     reports.workloadTable->setSortingEnabled(true);
 }
 
+// Отмечает выбранное уведомление как прочитанное.
 void MainWindowManagementController::markSelectedNotificationRead()
 {
     const int notificationId = window.selectedId(notifications.table);
@@ -234,6 +240,7 @@ void MainWindowManagementController::markSelectedNotificationRead()
     refreshNotifications();
 }
 
+// Экспортирует сформированный отчёт в файл CSV.
 void MainWindowManagementController::exportReport()
 {
     requireCurrentPermission(Permission::ViewAgencyReports);
@@ -287,6 +294,7 @@ void MainWindowManagementController::exportReport()
                              QStringLiteral("Отчёт сохранён в выбранный файл."));
 }
 
+// Открывает ввод новой записи об общении с клиентом и сохраняет её.
 void MainWindowManagementController::addClientInteraction()
 {
     requireCurrentPermission(Permission::ManageClients);

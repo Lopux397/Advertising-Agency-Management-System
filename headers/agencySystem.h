@@ -62,6 +62,7 @@ struct AgencyManagers
     TimeEntryManager timeEntryManager;
     NotificationManager notificationManager;
 
+    // Связывает менеджеры с коллекциями данных и общими служебными объектами.
     AgencyManagers(AgencyData& data, const AuditManager& auditManager, Logger& logger)
         : clientManager(data.clients, data.campaigns, data.clientInteractions, logger),
           specialistManager(data.specialists,
@@ -87,6 +88,7 @@ struct AgencyServices
     ReportService reportService;
     ProjectIntelligenceService projectIntelligenceService;
 
+    // Связывает аналитические сервисы с коллекциями основной системы.
     explicit AgencyServices(const AgencyData& data)
         : workloadService(data.tasks, data.timeEntries, data.specialists),
           reportService(data.clients, data.specialists, data.campaigns, data.projects, data.tasks),
@@ -113,24 +115,37 @@ public:
     AgencySystem(AgencySystem&&) = delete;
     AgencySystem& operator=(AgencySystem&&) = delete;
 
+    // Возвращает коллекции данных предметной области.
     AgencyData& getData() noexcept { return data; }
+    // Возвращает коллекции данных предметной области.
     const AgencyData& getData() const noexcept { return data; }
+    // Возвращает набор менеджеров, выполняющих операции над данными.
     AgencyManagers& getManagers() noexcept { return managers; }
+    // Возвращает набор менеджеров, выполняющих операции над данными.
     const AgencyManagers& getManagers() const noexcept { return managers; }
+    // Возвращает набор сервисов, выполняющих расчёты и анализ.
     AgencyServices& getServices() noexcept { return services; }
+    // Возвращает набор сервисов, выполняющих расчёты и анализ.
     const AgencyServices& getServices() const noexcept { return services; }
 
+    // Возвращает менеджер, отвечающий за аутентификацию пользователей.
     AuthManager getAuthManager() { return AuthManager(managers.userManager, data.specialists, logger); }
+    // Возвращает менеджер журнала аудита.
     const AuditManager& getAuditManager() const noexcept { return auditManager; }
 
+    // Передаёт сведения о действии пользователя в менеджер аудита.
     void recordAudit(int userId, std::string_view action, std::string_view entityType,
                      int entityId, std::string_view details) const noexcept
     { auditManager.record(userId, action, entityType, entityId, details); }
 
     void saveAll() const;
     void loadAll();
+    // Возвращает путь к основному файлу данных системы.
     const std::filesystem::path& getDataFilePath() const noexcept { return fileManager.getFilePath(); }
+    // Записывает информационное сообщение в журнал.
     void logInfo(std::string_view message) const noexcept { logger.log(LogLevel::Info, message); }
+    // Записывает предупреждение в журнал.
     void logWarning(std::string_view message) const noexcept { logger.log(LogLevel::Warning, message); }
+    // Записывает сообщение об ошибке в журнал.
     void logError(std::string_view message) const noexcept { logger.log(LogLevel::Error, message); }
 };

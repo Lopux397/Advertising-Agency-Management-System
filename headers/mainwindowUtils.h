@@ -26,32 +26,38 @@
 
 namespace MainWindowUtils
 {
+// Преобразует строку UTF-8 в строковый тип Qt.
 inline QString fromUtf8(std::string_view value)
 {
     return QString::fromUtf8(value.data(), static_cast<qsizetype>(value.size()));
 }
 
+// Преобразует строку Qt в стандартную строку std::string.
 inline std::string toStdString(const QString& value)
 {
     return value.trimmed().toStdString();
 }
 
+// Форматирует денежное значение для отображения в интерфейсе.
 inline QString money(double value)
 {
     const QLocale locale(QLocale::Russian, QLocale::Belarus);
     return locale.toString(value, 'f', 2) + QStringLiteral(" BYN");
 }
 
+// Преобразует дату модели в формат QDate библиотеки Qt.
 inline QDate toQDate(const Date& value)
 {
     return QDate(value.getYear(), value.getMonth(), value.getDay());
 }
 
+// Преобразует значение QDate в дату предметной области.
 inline Date toDate(const QDate& value)
 {
     return Date(value.day(), value.month(), value.year());
 }
 
+// Возвращает текстовое представление статуса рекламной кампании.
 inline QString campaignStatusText(CampaignStatus status)
 {
     using enum CampaignStatus;
@@ -65,6 +71,7 @@ inline QString campaignStatusText(CampaignStatus status)
     return QStringLiteral("Неизвестно");
 }
 
+// Возвращает текстовое представление статуса проекта.
 inline QString projectStatusText(ProjectStatus status)
 {
     using enum ProjectStatus;
@@ -78,6 +85,7 @@ inline QString projectStatusText(ProjectStatus status)
     return QStringLiteral("Неизвестно");
 }
 
+// Возвращает текстовое представление специализации специалиста.
 inline QString specialistTypeText(SpecialistType type)
 {
     using enum SpecialistType;
@@ -91,6 +99,7 @@ inline QString specialistTypeText(SpecialistType type)
     return QStringLiteral("Не указана");
 }
 
+// Возвращает текстовое представление типа услуги.
 inline QString serviceTypeText(const Service& service)
 {
     const std::string_view type = service.getType();
@@ -109,6 +118,7 @@ public:
 
     // Qt выполняет пользовательскую сортировку QTableWidget через виртуальный operator<.
     // Заменить его на operator<=> нельзя: это не переопределит интерфейс QTableWidgetItem.
+    // Сравнивает объекты по значению сортировочного ключа или их основных полей.
     bool operator<(const QTableWidgetItem& other) const override // NOSONAR
     {
         const QVariant left = data(TableSortRole);
@@ -145,6 +155,7 @@ private:
     Qt::SortOrder sortOrder{Qt::AscendingOrder};
 
 public:
+    // Временно отключает сортировку таблицы на время обновления и восстанавливает её после завершения операции.
     explicit TableRefreshGuard(QTableWidget* tableWidget) noexcept
         : table(tableWidget),
           sortingWasEnabled(tableWidget && tableWidget->isSortingEnabled())
@@ -159,6 +170,7 @@ public:
     TableRefreshGuard(const TableRefreshGuard&) = delete;
     TableRefreshGuard& operator=(const TableRefreshGuard&) = delete;
 
+    // Освобождает ресурсы объекта и выполняет необходимые завершающие действия.
     ~TableRefreshGuard() noexcept
     {
         if (!table)
@@ -169,6 +181,7 @@ public:
     }
 };
 
+// Устанавливает или изменяет значение: ячейка.
 inline void setCell(QTableWidget* table,
                     int row,
                     int column,
@@ -183,6 +196,7 @@ inline void setCell(QTableWidget* table,
     table->setItem(row, column, item.release());
 }
 
+// Применяет единое оформление к таблице агентства.
 inline void applyAgencyTableStyle(QTableWidget* table)
 {
     if (!table)
@@ -227,6 +241,7 @@ inline void applyAgencyTableStyle(QTableWidget* table)
     table->setShowGrid(true);
 }
 
+// Настраивает таблицу данных: заголовки, сортировку, выделение и отображение столбцов.
 inline void prepareDataTable(QTableWidget* table)
 {
     applyAgencyTableStyle(table);

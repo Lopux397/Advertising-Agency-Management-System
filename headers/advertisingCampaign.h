@@ -64,6 +64,7 @@ public:
 
     void save(std::ostream& os) const;
 
+    // Восстанавливает объект из ранее сохранённых данных, повторно создавая его поля и параметры.
     inline static AdvertisingCampaign restore(RestoreData data)
     {
         return AdvertisingCampaign(std::move(data));

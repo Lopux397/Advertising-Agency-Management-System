@@ -2,11 +2,13 @@
 #include "../exceptions/authorizationException.h"
 namespace Authorization
 {
+// Проверяет, предоставляет ли роль пользователя указанное разрешение.
 bool hasPermission(const User& user, Permission permission) noexcept
 {
     return user.isActive() && hasPermission(user.getRole(), permission);
 }
 
+// Проверяет, предоставляет ли роль пользователя указанное разрешение.
 bool hasPermission(Role role, Permission permission) noexcept
 {
     using enum Permission;
@@ -42,12 +44,14 @@ bool hasPermission(Role role, Permission permission) noexcept
     return false;
 }
 
+// Проверяет разрешение пользователя и прерывает операцию при его отсутствии.
 void requirePermission(const User& user, Permission permission)
 {
     if (!hasPermission(user, permission))
         throw AuthorizationException("The current user does not have permission to perform this operation");
 }
 
+// Проверяет, что выполняющий действие пользователь присутствует среди сохранённых учётных записей.
 const User& requireStoredUser(const Collection<User>& users, const User& actor)
 {
     const User* stored = users.findById(actor.getId());
@@ -61,6 +65,7 @@ const User& requireStoredUser(const Collection<User>& users, const User& actor)
     return *stored;
 }
 
+// Проверяет разрешение пользователя и прерывает операцию при его отсутствии.
 void requirePermission(const Collection<User>& users, const User& actor,
                                              Permission permission)
 {

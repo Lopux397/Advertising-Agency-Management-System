@@ -7,6 +7,7 @@
 #include <ranges>
 #include <unordered_set>
 
+// Проверяет связи и создаёт новый проект в системе.
 int ProjectManager::addProject(Project project)
 {
     if (campaigns.findById(project.getCampaignId()) == nullptr)
@@ -25,6 +26,7 @@ int ProjectManager::addProject(Project project)
     return projectId;
 }
 
+// Обновляет название и описание существующего проекта.
 void ProjectManager::updateProject(int projectId, std::string_view name, std::string_view description)
 {
     Project* project = projects.findById(projectId);
@@ -37,6 +39,7 @@ void ProjectManager::updateProject(int projectId, std::string_view name, std::st
     logger.log(LogLevel::Info, std::format("Project updated: ID = {}", projectId));
 }
 
+// Проверяет, выполнены ли условия для перевода проекта в состояние выполнения.
 void ProjectManager::validateProjectCanStart(const Project& replacement, int projectId)
 {
     readinessChecker.checkProject(replacement, campaigns, projects, specialists, users, tasks, false);
@@ -60,6 +63,7 @@ void ProjectManager::validateProjectCanStart(const Project& replacement, int pro
         throw ValidationException("Total costs of the campaign projects exceed the allocated campaign budget");
 }
 
+// Проверяет, что все обязательные задачи проекта завершены перед закрытием проекта.
 void ProjectManager::validateProjectTasksCanComplete(int projectId) const
 {
     bool hasTasks = false;
@@ -76,6 +80,7 @@ void ProjectManager::validateProjectTasksCanComplete(int projectId) const
         throw ValidationException("A project cannot be completed without tasks");
 }
 
+// Проверяет возможность завершения проекта с учётом его состояния и связанных задач.
 void ProjectManager::validateProjectCanComplete(const Project& replacement, int projectId) const
 {
     if (!replacement.getActualEndDate().has_value())
@@ -83,6 +88,7 @@ void ProjectManager::validateProjectCanComplete(const Project& replacement, int 
     validateProjectTasksCanComplete(projectId);
 }
 
+// Проверяет корректность услуг, переданных при замене состава услуг проекта.
 std::unordered_set<int> ProjectManager::validateReplacementServices(
     const Project& replacement, int projectId) const
 {
@@ -111,6 +117,7 @@ std::unordered_set<int> ProjectManager::validateReplacementServices(
     return serviceIds;
 }
 
+// Проверяет согласованность связей задач с услугами проекта.
 void ProjectManager::validateTaskServiceRelations(
     int projectId, const std::unordered_set<int>& serviceIds) const
 {
@@ -122,6 +129,7 @@ void ProjectManager::validateTaskServiceRelations(
     }
 }
 
+// Заменяет данные существующего проекта с сохранением необходимых связей.
 void ProjectManager::replaceProject(Project replacement)
 {
     const int projectId = replacement.getId();
@@ -145,6 +153,7 @@ void ProjectManager::replaceProject(Project replacement)
     logger.log(LogLevel::Info, std::format("Project updated transactionally: ID = {}", projectId));
 }
 
+// Удаляет проект после проверки связанных задач и других зависимых данных.
 void ProjectManager::removeProject(int projectId)
 {
     if (projects.findById(projectId) == nullptr)
@@ -159,16 +168,19 @@ void ProjectManager::removeProject(int projectId)
     logger.log(LogLevel::Info, std::format("Project removed: ID = {}", projectId));
 }
 
+// Находит проект по идентификатору.
 const Project* ProjectManager::findProjectById(int projectId) const
 {
     return projects.findById(projectId);
 }
 
+// Возвращает коллекцию проектов.
 const Collection<Project>& ProjectManager::getProjects() const
 {
     return projects;
 }
 
+// Изменяет статус проекта с проверкой допустимого перехода.
 void ProjectManager::setProjectStatus(int projectId, ProjectStatus status)
 {
     Project* project = projects.findById(projectId);
@@ -198,6 +210,7 @@ void ProjectManager::setProjectStatus(int projectId, ProjectStatus status)
     logger.log(LogLevel::Info, std::format("Project status changed: ID = {}", projectId));
 }
 
+// Завершает проект после проверки состояния задач и условий завершения.
 void ProjectManager::completeProject(int projectId, const Date& actualEndDate)
 {
     Project* project = projects.findById(projectId);
@@ -211,6 +224,7 @@ void ProjectManager::completeProject(int projectId, const Date& actualEndDate)
     logger.log(LogLevel::Info, std::format("Project completed: ID = {}", projectId));
 }
 
+// Устанавливает плановый период выполнения проекта и проверяет даты.
 void ProjectManager::setProjectPeriod(int projectId, const Date& startDate, const Date& plannedEndDate)
 {
     Project* project = projects.findById(projectId);
@@ -236,6 +250,7 @@ void ProjectManager::setProjectPeriod(int projectId, const Date& startDate, cons
     logger.log(LogLevel::Info, std::format("Project period changed: ID = {}", projectId));
 }
 
+// Сохраняет или очищает фактическую дату завершения проекта.
 void ProjectManager::setProjectActualEndDate(int projectId, std::optional<Date> actualEndDate)
 {
     Project* project = projects.findById(projectId);
@@ -251,6 +266,7 @@ void ProjectManager::setProjectActualEndDate(int projectId, std::optional<Date> 
     logger.log(LogLevel::Info, std::format("Project actual end date changed: ID = {}", projectId));
 }
 
+// Вычисляет суммарную стоимость услуг выбранного проекта.
 double ProjectManager::calculateProjectCost(int projectId) const
 {
     const Project* project = projects.findById(projectId);
@@ -261,6 +277,7 @@ double ProjectManager::calculateProjectCost(int projectId) const
     return project->calculateTotalCost();
 }
 
+// Находит проекты, находящиеся в указанном статусе.
 std::vector<const Project*> ProjectManager::findProjectsByStatus(ProjectStatus status) const
 {
     return std::as_const(projects).findIf([status](const Project& project)
@@ -269,6 +286,7 @@ std::vector<const Project*> ProjectManager::findProjectsByStatus(ProjectStatus s
     });
 }
 
+// Находит проекты, относящиеся к выбранной рекламной кампании.
 std::vector<const Project*> ProjectManager::findProjectsByCampaign(int campaignId) const
 {
     return std::as_const(projects).findIf([campaignId](const Project& project)
@@ -277,6 +295,7 @@ std::vector<const Project*> ProjectManager::findProjectsByCampaign(int campaignI
     });
 }
 
+// Сортирует проекты по плановой дате завершения.
 void ProjectManager::sortProjectsByDeadline()
 {
     projects.sort([](const Project& first, const Project& second)
@@ -287,6 +306,7 @@ void ProjectManager::sortProjectsByDeadline()
     logger.log(LogLevel::Info, "Projects sorted by planned end date");
 }
 
+// Добавляет услугу в проект после проверки её данных и идентификатора.
 void ProjectManager::addService(int projectId, ServicePtr service)
 {
     Project* project = projects.findById(projectId);
@@ -314,6 +334,7 @@ void ProjectManager::addService(int projectId, ServicePtr service)
     logger.log(LogLevel::Info, std::format("Service added: project ID = {}, service ID = {}", projectId, serviceId));
 }
 
+// Обновляет параметры услуги, сохраняя её тип и связь с проектом.
 void ProjectManager::updateService(int projectId, ServicePtr service)
 {
     Project* project = projects.findById(projectId);
@@ -345,6 +366,7 @@ void ProjectManager::updateService(int projectId, ServicePtr service)
     logger.log(LogLevel::Info, std::format("Service updated: project ID = {}, service ID = {}", projectId, serviceId));
 }
 
+// Удаляет услугу из проекта после проверки связанных задач.
 void ProjectManager::removeService(int projectId, int serviceId)
 {
     Project* project = projects.findById(projectId);
@@ -363,6 +385,7 @@ void ProjectManager::removeService(int projectId, int serviceId)
     logger.log(LogLevel::Info, std::format("Service removed: project ID = {}, service ID = {}", projectId, serviceId));
 }
 
+// Находит услугу внутри проекта по её идентификатору.
 const Service* ProjectManager::findServiceById(int projectId, int serviceId) const
 {
     const Project* project = projects.findById(projectId);
@@ -378,12 +401,14 @@ const Service* ProjectManager::findServiceById(int projectId, int serviceId) con
     return service;
 }
 
+// Вычисляет стоимость выбранной услуги по её типу и параметрам.
 double ProjectManager::calculateServiceCost(int projectId, int serviceId) const
 {
     const Service* service = findServiceById(projectId, serviceId);
     return service->calculateCost();
 }
 
+// Запускает проверку готовности проекта и возвращает список обнаруженных замечаний.
 std::vector<std::string> ProjectManager::checkProjectReadiness(int projectId)
 {
     const Project* project = projects.findById(projectId);
@@ -402,6 +427,7 @@ std::vector<std::string> ProjectManager::checkProjectReadiness(int projectId)
     return issues;
 }
 
+// Возвращает признак готовности проекта на основании результата полной проверки.
 bool ProjectManager::isProjectReady(int projectId)
 {
     return checkProjectReadiness(projectId).empty();

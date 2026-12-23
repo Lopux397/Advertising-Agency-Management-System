@@ -46,11 +46,13 @@ public:
     void save(std::ostream& os) const;
     static void reserveNextId(int minimumNextId) noexcept;
 
+    // Восстанавливает объект из ранее сохранённых данных, повторно создавая его поля и параметры.
     inline static Specialist restore(int idTemp, std::string_view nameTemp, SpecialistType specializationTemp, std::string_view phoneTemp, std::string_view emailTemp)
     {
         return Specialist(idTemp, nameTemp, specializationTemp, phoneTemp, emailTemp, true, 2400);
     }
 
+    // Восстанавливает объект из ранее сохранённых данных, повторно создавая его поля и параметры.
     inline static Specialist restore(int idTemp, std::string_view nameTemp, SpecialistType specializationTemp,
                                      std::string_view phoneTemp, std::string_view emailTemp,
                                      bool activeTemp, int weeklyCapacityMinutesTemp)

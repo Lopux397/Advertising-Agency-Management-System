@@ -59,6 +59,7 @@ private:
     {
         using is_transparent = void;
 
+        // Вычисляет хеш строкового ключа для использования в хеш-таблице.
         std::size_t operator()(std::string_view value) const noexcept
         {
             return std::hash<std::string_view>{}(value);
@@ -122,6 +123,7 @@ public:
     explicit FileManager(const std::filesystem::path& filePathTemp);
 
     void setFilePath(const std::filesystem::path& filePathTemp);
+    // Возвращает путь к файлу, используемому файловым менеджером.
     const std::filesystem::path& getFilePath() const noexcept { return filePath; }
 
     void save(const Collection<Client>& clients, const Collection<Specialist>& specialists,

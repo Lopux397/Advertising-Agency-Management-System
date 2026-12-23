@@ -15,11 +15,13 @@ namespace ProjectIntelligence
 {
 namespace
 {
+// Проверяет, является ли задача незавершённой и неотменённой.
 bool isActiveTask(TaskState status) noexcept
 {
     return status != TaskState::Completed && status != TaskState::Cancelled;
 }
 
+// Складывает целые числа с защитой от переполнения диапазона типа.
 std::int64_t saturatingAdd(std::int64_t value, std::int64_t increment) noexcept
 {
     if (increment > 0 && value > std::numeric_limits<std::int64_t>::max() - increment)
@@ -29,6 +31,7 @@ std::int64_t saturatingAdd(std::int64_t value, std::int64_t increment) noexcept
     return value + increment;
 }
 
+// Вычисляет оставшееся время задачи с учётом уже зарегистрированных трудозатрат.
 std::int64_t remainingTaskMinutes(const TaskData& task) noexcept
 {
     const std::int64_t remaining = static_cast<std::int64_t>(task.estimatedMinutes) -
@@ -36,6 +39,7 @@ std::int64_t remainingTaskMinutes(const TaskData& task) noexcept
     return std::max<std::int64_t>(0, remaining);
 }
 
+// Вычисляет разницу между днями с защитой от переполнения целочисленного диапазона.
 std::int64_t safeDayDifference(std::int64_t laterDay, std::int64_t earlierDay) noexcept
 {
     if (earlierDay < 0 && laterDay > std::numeric_limits<std::int64_t>::max() + earlierDay)
@@ -45,6 +49,7 @@ std::int64_t safeDayDifference(std::int64_t laterDay, std::int64_t earlierDay) n
     return laterDay - earlierDay;
 }
 
+// Ограничивает числовую оценку диапазоном от 0 до 100 и обрабатывает некорректные значения.
 int clampScore(double value) noexcept
 {
     if (!std::isfinite(value))
@@ -52,6 +57,7 @@ int clampScore(double value) noexcept
     return static_cast<int>(std::lround(std::clamp(value, 0.0, 100.0)));
 }
 
+// Преобразует число в неотрицательное целое значение с округлением и проверкой границ типа.
 int roundedNonNegativeInt(double value) noexcept
 {
     if (!std::isfinite(value))
@@ -63,6 +69,7 @@ int roundedNonNegativeInt(double value) noexcept
     return static_cast<int>(std::lround(value));
 }
 
+// Определяет категорию риска по рассчитанному индексу.
 RiskLevel riskLevelFor(int score) noexcept
 {
     using enum RiskLevel;
@@ -72,6 +79,7 @@ RiskLevel riskLevelFor(int score) noexcept
     return Low;
 }
 
+// Рассчитывает риск, связанный с процентом загрузки специалиста.
 double utilizationRisk(double utilization) noexcept
 {
     if (utilization < 80.0)
@@ -83,6 +91,7 @@ double utilizationRisk(double utilization) noexcept
     return 100.0;
 }
 
+// Рассчитывает риск превышения или чрезмерного использования бюджета.
 double budgetRisk(double pressurePercent) noexcept
 {
     if (pressurePercent <= 60.0)
@@ -96,6 +105,7 @@ double budgetRisk(double pressurePercent) noexcept
     return 100.0;
 }
 
+// Добавляет смещение в днях с защитой от целочисленного переполнения.
 std::int64_t safeAddDays(std::int64_t day, int offset)
 {
     if (offset > 0 && day > std::numeric_limits<std::int64_t>::max() - offset)
@@ -105,6 +115,7 @@ std::int64_t safeAddDays(std::int64_t day, int offset)
     return day + offset;
 }
 
+// Определяет продолжительность рабочего окна проекта в неделях.
 int projectWindowWeeks(const ProjectData& project, std::int64_t endDay, std::int64_t currentDay) noexcept
 {
     const std::int64_t effectiveStart = std::max(project.startDay, currentDay);
@@ -116,18 +127,21 @@ int projectWindowWeeks(const ProjectData& project, std::int64_t endDay, std::int
     return static_cast<int>(std::clamp<std::int64_t>(weeks, 1, std::numeric_limits<int>::max()));
 }
 
+// Находит специалиста в данных проекта по идентификатору.
 const SpecialistData* findSpecialist(const ProjectData& project, int specialistId)
 {
     const auto it = std::ranges::find(project.specialists, specialistId, &SpecialistData::id);
     return it == project.specialists.end() ? nullptr : std::to_address(it);
 }
 
+// Находит услугу проекта по идентификатору.
 const ServiceData* findService(const ProjectData& project, int serviceId)
 {
     const auto it = std::ranges::find(project.services, serviceId, &ServiceData::id);
     return it == project.services.end() ? nullptr : std::to_address(it);
 }
 
+// Возвращает имя специалиста по идентификатору или поясняющий текст, если специалист не найден.
 std::string specialistName(const ProjectData& project, const std::optional<int>& specialistId)
 {
     if (!specialistId.has_value())
@@ -138,6 +152,7 @@ std::string specialistName(const ProjectData& project, const std::optional<int>&
     return specialist->name;
 }
 
+// Проверяет активность специалиста, наличие учётной записи, рабочую ёмкость и доступность в сценарии.
 bool isSpecialistAvailable(const SpecialistData& specialist, const Scenario& scenario) noexcept
 {
     return specialist.active && specialist.hasActiveAccount && specialist.weeklyCapacityMinutes > 0 &&
@@ -145,6 +160,7 @@ bool isSpecialistAvailable(const SpecialistData& specialist, const Scenario& sce
             *scenario.unavailableSpecialistId != specialist.id);
 }
 
+// Проверяет, соответствует ли специализация специалиста типу услуги.
 bool isEligibleForService(const SpecialistData& specialist, const ServiceData& service)
 {
     using enum ServiceType;
@@ -163,6 +179,7 @@ bool isEligibleForService(const SpecialistData& specialist, const ServiceData& s
     return legacyAssignment;
 }
 
+// Добавляет непустую рекомендацию в результат, не допуская повторов.
 void addRecommendation(Analysis& result, const std::string& recommendation)
 {
     if (!recommendation.empty() &&
@@ -170,6 +187,7 @@ void addRecommendation(Analysis& result, const std::string& recommendation)
         result.recommendations.emplace_back(recommendation);
 }
 
+// Добавляет в результат фактор риска с категорией, серьёзностью, описанием и рекомендацией.
 void addRisk(Analysis& result, RiskCategory category, int severity,
              std::string title, std::string details, const std::string& recommendation)
 {
@@ -181,6 +199,7 @@ void addRisk(Analysis& result, RiskCategory category, int severity,
     addRecommendation(result, recommendation);
 }
 
+// Рассчитывает текущую и предполагаемую загрузку специалистов по незавершённым задачам.
 std::unordered_map<int, std::int64_t> calculateAgencyLoads(const ProjectData& project,
                                                            std::int64_t endDay,
                                                            const Scenario& scenario)
@@ -210,6 +229,7 @@ struct CurrentAssignment
     double utilizationPercent{};
 };
 
+// Проверяет текущее назначение исполнителя и определяет, требуется ли подобрать замену.
 CurrentAssignment inspectCurrentAssignment(const ProjectData& project, const TaskData& task,
                                            const ServiceData& service,
                                            const std::unordered_map<int, std::int64_t>& loads,
@@ -246,6 +266,7 @@ struct CandidateSelection
     double utilizationPercent{std::numeric_limits<double>::max()};
 };
 
+// Подбирает подходящего специалиста с учётом специализации, доступности и ожидаемой загрузки.
 CandidateSelection findBestCandidate(const ProjectData& project, const TaskData& task,
                                      const ServiceData& service,
                                      const std::unordered_map<int, std::int64_t>& loads,
@@ -279,6 +300,7 @@ CandidateSelection findBestCandidate(const ProjectData& project, const TaskData&
     return result;
 }
 
+// Формирует объяснение, почему для задачи предлагается конкретный исполнитель.
 std::string assignmentSuggestionReason(const TaskData& task, const CurrentAssignment& current,
                                        double recommendedUtilization)
 {
@@ -292,6 +314,7 @@ std::string assignmentSuggestionReason(const TaskData& task, const CurrentAssign
                        roundedNonNegativeInt(recommendedUtilization));
 }
 
+// Обновляет расчётную загрузку специалистов после обработки назначения задачи.
 void updateAssignmentLoads(std::unordered_map<int, std::int64_t>& loads, const TaskData& task,
                            const CurrentAssignment& current, const SpecialistData& recommended)
 {
@@ -306,6 +329,7 @@ void updateAssignmentLoads(std::unordered_map<int, std::int64_t>& loads, const T
     recommendedLoad = saturatingAdd(recommendedLoad, taskMinutes);
 }
 
+// Отбирает задачи, относящиеся к анализируемому проекту.
 std::vector<const TaskData*> collectProjectTasks(const ProjectData& project)
 {
     std::vector<const TaskData*> result;
@@ -327,6 +351,7 @@ std::vector<const TaskData*> collectProjectTasks(const ProjectData& project)
     return result;
 }
 
+// Формирует предложения по назначению или замене исполнителей для задач проекта.
 std::vector<AssignmentSuggestion> buildAssignmentSuggestions(const ProjectData& project,
                                                              std::int64_t currentDay,
                                                              std::int64_t endDay,
@@ -370,6 +395,7 @@ std::vector<AssignmentSuggestion> buildAssignmentSuggestions(const ProjectData& 
     return suggestions;
 }
 
+// Проверяет допустимость параметров сценария моделирования до повторного анализа.
 void validateScenario(const ProjectData& project, const Scenario& scenario)
 {
     if (scenario.deadlineChangeDays < -3650 || scenario.deadlineChangeDays > 3650)
@@ -398,6 +424,7 @@ struct TaskMetrics
     int remainingEstimatedMinutes{};
 };
 
+// Собирает показатели задач, необходимые для расчёта рисков и трудозатрат.
 TaskMetrics collectTaskMetrics(const ProjectData& project, std::int64_t currentDay,
                                std::int64_t effectiveEndDay, const Scenario& scenario)
 {
@@ -437,6 +464,7 @@ TaskMetrics collectTaskMetrics(const ProjectData& project, std::int64_t currentD
     return result;
 }
 
+// Применяет собранные показатели задач к расчётной модели проекта.
 void applyTaskMetrics(Analysis& result, const TaskMetrics& metrics)
 {
     result.activeTaskCount = metrics.activeTaskCount;
@@ -459,6 +487,7 @@ struct WorkloadMetrics
     double maxUtilization{};
 };
 
+// Рассчитывает показатели загрузки команды и отдельных специалистов.
 WorkloadMetrics calculateWorkloadMetrics(const ProjectData& project, std::int64_t effectiveEndDay,
                                          int weeks, const Scenario& scenario)
 {
@@ -487,11 +516,13 @@ WorkloadMetrics calculateWorkloadMetrics(const ProjectData& project, std::int64_
     return result;
 }
 
+// Вычисляет относительное значение показателя задачи для дальнейшего расчёта риска.
 double taskRatio(int count, int total) noexcept
 {
     return total > 0 ? 100.0 * count / total : 0.0;
 }
 
+// Оценивает давление сроков с учётом плановой даты завершения и состояния задач.
 double calculateDeadlinePressure(int activeTaskCount, int daysUntilDeadline) noexcept
 {
     if (activeTaskCount == 0)
@@ -505,6 +536,7 @@ double calculateDeadlinePressure(int activeTaskCount, int daysUntilDeadline) noe
     return 0.0;
 }
 
+// Оценивает использование бюджета по расходам и плановой стоимости проектов кампании.
 double calculateBudgetPressure(const ProjectData& project, const Scenario& scenario) noexcept
 {
     const double adjustedBudget = project.campaignBudget *
@@ -517,6 +549,7 @@ double calculateBudgetPressure(const ProjectData& project, const Scenario& scena
     return std::max(actualBudgetPressure, plannedBudgetPressure);
 }
 
+// Рассчитывает риск, связанный с фактическим ходом выполнения работ.
 double calculateExecutionRisk(const ProjectData& project, const TaskMetrics& metrics) noexcept
 {
     double result = std::min(100.0, static_cast<double>(project.readinessIssues.size()) * 14.0);
@@ -531,6 +564,7 @@ double calculateExecutionRisk(const ProjectData& project, const TaskMetrics& met
     return result;
 }
 
+// Добавляет факторы риска, связанные с просрочками и приближением сроков.
 void appendScheduleRisks(Analysis& result, const TaskMetrics& metrics, double overdueRatio,
                          double blockedRatio, double deadlineMismatchRatio, double deadlinePressure)
 {
@@ -569,6 +603,7 @@ void appendScheduleRisks(Analysis& result, const TaskMetrics& metrics, double ov
     }
 }
 
+// Добавляет замечания о задачах, для которых не назначен исполнитель.
 void appendUnassignedRisk(Analysis& result, const TaskMetrics& metrics, double unassignedRatio)
 {
     using enum RiskCategory;
@@ -582,6 +617,7 @@ void appendUnassignedRisk(Analysis& result, const TaskMetrics& metrics, double u
     }
 }
 
+// Добавляет фактор риска при превышении фактическими трудозатратами плановой оценки.
 void appendTimeOverrunRisk(Analysis& result, const TaskMetrics& metrics, double timeOverrunRatio)
 {
     using enum RiskCategory;
@@ -595,6 +631,7 @@ void appendTimeOverrunRisk(Analysis& result, const TaskMetrics& metrics, double 
     }
 }
 
+// Добавляет факторы риска, связанные с перегрузкой специалистов.
 void appendOverloadRisk(Analysis& result, const WorkloadMetrics& workload)
 {
     using enum RiskCategory;
@@ -609,6 +646,7 @@ void appendOverloadRisk(Analysis& result, const WorkloadMetrics& workload)
     }
 }
 
+// Добавляет факторы риска, связанные с расходами и ограничениями бюджета.
 void appendBudgetRisks(Analysis& result, double financialRisk)
 {
     using enum RiskCategory;
@@ -622,6 +660,7 @@ void appendBudgetRisks(Analysis& result, double financialRisk)
         "Проверить плановые затраты и фактические расходы до принятия новых обязательств.");
 }
 
+// Добавляет факторы риска, связанные со статусами и ходом выполнения задач.
 void appendExecutionRisks(Analysis& result, const ProjectData& project, const TaskMetrics& metrics)
 {
     using enum RiskCategory;
@@ -650,6 +689,7 @@ void appendExecutionRisks(Analysis& result, const ProjectData& project, const Ta
     }
 }
 
+// Переносит замечания проверки готовности в общий результат анализа рисков.
 void appendReadinessRisks(Analysis& result, const std::vector<std::string>& readinessIssues)
 {
     using enum RiskCategory;
@@ -669,6 +709,7 @@ void appendReadinessRisks(Analysis& result, const std::vector<std::string>& read
 }
 } // анонимное пространство имён
 
+// Анализирует показатели проекта, рассчитывает индекс риска и формирует список факторов и рекомендаций.
 Analysis analyze(const ProjectData& project, std::int64_t currentDay, const Scenario& scenario)
 {
     validateScenario(project, scenario);
@@ -745,6 +786,7 @@ Analysis analyze(const ProjectData& project, std::int64_t currentDay, const Scen
     return result;
 }
 
+// Повторяет анализ проекта с изменёнными параметрами и возвращает сравнение с исходным состоянием.
 SimulationResult simulate(const ProjectData& project, std::int64_t currentDay,
                                   const Scenario& scenario)
 {
@@ -755,6 +797,7 @@ SimulationResult simulate(const ProjectData& project, std::int64_t currentDay,
             baseline.riskLevel, simulated.riskLevel, std::move(simulated)};
 }
 
+// Возвращает текстовое название уровня риска.
 const char* riskLevelName(RiskLevel level) noexcept
 {
     using enum RiskLevel;
@@ -768,6 +811,7 @@ const char* riskLevelName(RiskLevel level) noexcept
     return "Неизвестно";
 }
 
+// Возвращает текстовое название категории фактора риска.
 const char* riskCategoryName(RiskCategory category) noexcept
 {
     using enum RiskCategory;

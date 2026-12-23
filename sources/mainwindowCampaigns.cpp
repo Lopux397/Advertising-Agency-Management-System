@@ -24,6 +24,7 @@ using namespace MainWindowUtils;
 
 namespace
 {
+// Заполняет кампания диалог в соответствии с текущими данными и действиями пользователя.
 void populateCampaignDialog(Ui::AddCampaignDialog& form,
                             QDialog& dialog,
                             const Collection<Client>& clients,
@@ -58,6 +59,7 @@ void populateCampaignDialog(Ui::AddCampaignDialog& form,
     form.campaignStatusComboBox->setCurrentIndex(std::to_underlying(existing->getStatus()));
 }
 
+// Проверяет корректность суммы, даты и остальных полей вводимого расхода кампании.
 bool validateCampaignExpenseInput(QDialog& dialog, const Ui::AddCampaignExpenseDialog& form,
                                   const QLineEdit& descriptionEdit)
 {
@@ -76,6 +78,7 @@ bool validateCampaignExpenseInput(QDialog& dialog, const Ui::AddCampaignExpenseD
     return true;
 }
 
+// Проверяет обязательные поля и взаимную корректность данных формы рекламной кампании.
 bool validateCampaignForm(QWidget* parent, const Ui::AddCampaignDialog& form)
 {
     if (form.campaignNameEdit->text().trimmed().isEmpty() || form.clientComboBox->currentData().toInt() <= 0)
@@ -93,6 +96,7 @@ bool validateCampaignForm(QWidget* parent, const Ui::AddCampaignDialog& form)
     return true;
 }
 
+// Подключает сигналы элементов диалога рекламной кампании к соответствующим обработчикам.
 void connectCampaignDialog(QDialog& dialog, Ui::AddCampaignDialog& form)
 {
     QObject::connect(form.startDateEdit, &QDateEdit::dateChanged, &dialog,
@@ -110,6 +114,7 @@ void connectCampaignDialog(QDialog& dialog, Ui::AddCampaignDialog& form)
     });
 }
 
+// Применяет данные заполненной формы: создаёт новую кампанию или обновляет существующую.
 int applyCampaignForm(AgencySystem& agency,
                       bool editing,
                       int campaignId,
@@ -136,6 +141,7 @@ int applyCampaignForm(AgencySystem& agency,
                                                    startDate, endDate, status);
 }
 
+// Проверяет, превышает ли суммарная стоимость проектов кампании доступный бюджет.
 bool campaignCostsExceedBudget(const AgencySystem& agency, int campaignId)
 {
     const auto* campaign = agency.getManagers().campaignManager.findCampaignById(campaignId);
@@ -147,6 +153,7 @@ bool campaignCostsExceedBudget(const AgencySystem& agency, int campaignId)
                                                            campaignId, campaign->getBudget());
 }
 
+// Предупреждает пользователя, если плановые затраты могут превысить бюджет кампании.
 void warnAboutCampaignBudget(QWidget* parent, const AgencySystem& agency, int campaignId)
 {
     if (campaignCostsExceedBudget(agency, campaignId))
@@ -157,6 +164,7 @@ void warnAboutCampaignBudget(QWidget* parent, const AgencySystem& agency, int ca
 }
 } // анонимное пространство имён
 
+// Сохраняет новый фактический расход кампании после проверки введённых данных.
 void MainWindow::saveCampaignExpense(int campaignId, double amount, ExpenseCategory category,
                                      const QDate& expenseDate, const QString& description)
 {
@@ -183,6 +191,7 @@ void MainWindow::saveCampaignExpense(int campaignId, double amount, ExpenseCateg
     });
 }
 
+// Обновляет таблицу кампаний после изменения их данных.
 void MainWindow::refreshCampaigns(const QString& filter)
 {
     auto* table = ui->campaignsTable;
@@ -212,6 +221,7 @@ void MainWindow::refreshCampaigns(const QString& filter)
 }
 
 
+// Открывает диалог кампании и применяет введённые данные для создания или редактирования.
 void MainWindow::addOrEditCampaign(bool edit)
 {
     requireCurrentPermission(Permission::ManageCampaigns);
@@ -251,6 +261,7 @@ void MainWindow::addOrEditCampaign(bool edit)
     });
 }
 
+// Открывает форму регистрации расхода и передаёт проверенные значения менеджеру кампаний.
 void MainWindow::addCampaignExpense()
 {
     const int id = selectedId(ui->campaignsTable);
@@ -309,6 +320,7 @@ void MainWindow::addCampaignExpense()
     saveCampaignExpense(id, amount, category, date, description);
 }
 
+// Удаляет выбранную кампанию после проверки связанных проектов и расходов.
 void MainWindow::removeSelectedCampaign()
 {
     requireCurrentPermission(Permission::ManageCampaigns);

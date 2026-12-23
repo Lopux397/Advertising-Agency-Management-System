@@ -25,6 +25,7 @@
 using namespace MainWindowUtils;
 using namespace MainWindowManagementHelpers;
 
+// Создаёт и настраивает страницу управления задачами.
 QFont MainWindowManagementController::initializeTasksPage()
 {
     tasks.page = std::make_unique<QWidget>(ui->contentStack).release();
@@ -74,6 +75,7 @@ QFont MainWindowManagementController::initializeTasksPage()
     return titleFont;
 }
 
+// Создаёт и настраивает страницу управления учётными записями.
 void MainWindowManagementController::initializeUsersPage(const QFont& titleFont)
 {
     users.page = std::make_unique<QWidget>(ui->contentStack).release();
@@ -109,6 +111,7 @@ void MainWindowManagementController::initializeUsersPage(const QFont& titleFont)
     ui->contentStack->addWidget(users.page);
 }
 
+// Создаёт и настраивает календарь задач, проектов и кампаний.
 void MainWindowManagementController::initializeCalendarPage(const QFont& titleFont)
 {
     calendar.page = std::make_unique<QWidget>(ui->contentStack).release();
@@ -128,6 +131,7 @@ void MainWindowManagementController::initializeCalendarPage(const QFont& titleFo
     ui->contentStack->addWidget(calendar.page);
 }
 
+// Создаёт и настраивает страницу финансовых показателей и расходов.
 void MainWindowManagementController::initializeFinancePage(const QFont& titleFont)
 {
     finance.page = std::make_unique<QWidget>(ui->contentStack).release();
@@ -153,6 +157,7 @@ void MainWindowManagementController::initializeFinancePage(const QFont& titleFon
     ui->contentStack->addWidget(finance.page);
 }
 
+// Создаёт и настраивает страницу формирования и просмотра отчётов.
 void MainWindowManagementController::initializeReportsPage(const QFont& titleFont)
 {
     reports.page = std::make_unique<QWidget>(ui->contentStack).release();
@@ -175,6 +180,7 @@ void MainWindowManagementController::initializeReportsPage(const QFont& titleFon
     ui->contentStack->addWidget(reports.page);
 }
 
+// Создаёт интерфейс анализа рисков, рекомендаций и моделирования сценариев.
 void MainWindowManagementController::initializeProjectIntelligencePage(const QFont& titleFont)
 {
     intelligence.page = std::make_unique<QWidget>(ui->contentStack).release();
@@ -293,6 +299,7 @@ void MainWindowManagementController::initializeProjectIntelligencePage(const QFo
     ui->contentStack->addWidget(intelligence.page);
 }
 
+// Создаёт и настраивает страницу уведомлений пользователя.
 void MainWindowManagementController::initializeNotificationsPage(const QFont& titleFont)
 {
     notifications.page = std::make_unique<QWidget>(ui->contentStack).release();
@@ -311,6 +318,7 @@ void MainWindowManagementController::initializeNotificationsPage(const QFont& ti
     ui->contentStack->addWidget(notifications.page);
 }
 
+// Применяет единый стиль к дополнительным страницам приложения.
 void MainWindowManagementController::applyManagementPageStyle()
 {
     const auto managementPageStyle = QStringLiteral(R"(
@@ -430,6 +438,7 @@ void MainWindowManagementController::applyManagementPageStyle()
         page->setStyleSheet(managementPageStyle);
 }
 
+// Создаёт и настраивает элементы управления учётной записью пользователя.
 void MainWindowManagementController::initializeAccountControls()
 {
     account.statusLabel = new QLabel(&window);

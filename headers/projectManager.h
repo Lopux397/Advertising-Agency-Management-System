@@ -31,6 +31,7 @@ private:
     std::unordered_set<int> validateReplacementServices(const Project& replacement, int projectId) const;
     void validateTaskServiceRelations(int projectId, const std::unordered_set<int>& serviceIds) const;
 public:
+    // Сохраняет ссылки на коллекции и журнал, необходимые для управления проектами.
     ProjectManager(Collection<Project>& projectsTemp, const Collection<AdvertisingCampaign>& campaignsTemp,
                    const Collection<Specialist>& specialistsTemp, const Collection<User>& usersTemp,
                    const Collection<Task>& tasksTemp, Logger& loggerTemp)

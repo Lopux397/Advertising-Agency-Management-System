@@ -15,6 +15,7 @@ private:
     const Collection<Specialist>& specialists;
     Logger& logger;
 public:
+    // Получает необходимые зависимости для проверки учётных данных и создания пользовательской сессии.
     AuthManager(const UserManager& userManagerTemp, const Collection<Specialist>& specialistsTemp, Logger& loggerTemp)
         : userManager(userManagerTemp), specialists(specialistsTemp), logger(loggerTemp) {}
 

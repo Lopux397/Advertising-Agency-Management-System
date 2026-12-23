@@ -6,6 +6,7 @@
 
 #include <format>
 
+// Добавляет комментарий к задаче, проверяя автора и связь с задачей.
 int TaskCommentManager::addComment(int taskId, const User& author, const Date& date, std::string_view text)
 {
     if (tasks.findById(taskId) == nullptr)
@@ -28,4 +29,5 @@ int TaskCommentManager::addComment(int taskId, const User& author, const Date& d
     logger.log(LogLevel::Info, std::format("Comment added to task: task ID = {}, comment ID = {}", taskId, id));
     return id;
 }
+// Возвращает комментарии, связанные с задачами.
 const Collection<TaskComment>& TaskCommentManager::getComments() const { return comments; }

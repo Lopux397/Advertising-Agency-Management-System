@@ -16,6 +16,7 @@ private:
     const Collection<Task>& tasks;
     Logger& logger;
 public:
+    // Сохраняет ссылки на уведомления, пользователей и задачи для управления уведомлениями.
     NotificationManager(Collection<Notification>& notificationsTemp,
                         const Collection<User>& usersTemp, const Collection<Task>& tasksTemp,
                         Logger& loggerTemp)

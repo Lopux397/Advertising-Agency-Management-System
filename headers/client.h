@@ -34,6 +34,7 @@ public:
 
     bool operator== (const Client& client) const;
 
+    // Записывает данные объекта в поток вывода в согласованном формате.
     friend std::ostream& operator<< (std::ostream& os, const Client& client)
     {
         os << client.name << std::endl;
@@ -42,6 +43,7 @@ public:
         os << client.email << std::endl;
         return os;
     }
+    // Считывает данные объекта из входного потока и заполняет его поля.
     friend std::istream& operator>> (std::istream& is, Client& client)
     {
         std::getline(is, client.name);
@@ -51,6 +53,7 @@ public:
         return is;
     }
 
+    // Восстанавливает объект из ранее сохранённых данных, повторно создавая его поля и параметры.
     inline static Client restore(int idTemp, std::string_view nameTemp, std::string_view contactPersonTemp, std::string_view phoneTemp, std::string_view emailTemp)
     {
         return Client(idTemp, nameTemp, contactPersonTemp, phoneTemp, emailTemp);

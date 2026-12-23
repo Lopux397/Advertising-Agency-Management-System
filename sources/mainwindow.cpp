@@ -17,6 +17,7 @@ using namespace MainWindowUtils;
 
 namespace
 {
+// Преобразует файловый путь в строку Qt для отображения или передачи интерфейсу.
 QString filePathToQString(const std::filesystem::path& value)
 {
 #ifdef _WIN32
@@ -28,6 +29,7 @@ QString filePathToQString(const std::filesystem::path& value)
 }
 } // анонимное пространство имён
 
+// Создаёт главное окно, инициализирует интерфейс и подготавливает основные компоненты приложения.
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), ui(std::make_unique<Ui::MainWindow>())
 {
@@ -71,6 +73,7 @@ MainWindow::MainWindow(QWidget *parent)
 }
 
 
+// Освобождает ресурсы объекта и выполняет необходимые завершающие действия.
 MainWindow::~MainWindow()
 {
     if (!managementController || !managementController->isGuestMode())
@@ -78,6 +81,7 @@ MainWindow::~MainWindow()
 }
 
 
+// Обновляет основные данные и страницы приложения.
 void MainWindow::refreshAll()
 {
     if (managementController && managementController->isGuestMode())
@@ -91,12 +95,14 @@ void MainWindow::refreshAll()
 }
 
 
+// Проверяет наличие у текущего пользователя разрешения на выполнение операции.
 void MainWindow::requireCurrentPermission(Permission permission) const
 {
     managementController->requireCurrentPermission(permission);
 }
 
 
+// Сохраняет текущее состояние системы в файл данных.
 void MainWindow::persistData()
 {
     if (managementController && managementController->isGuestMode())
@@ -105,6 +111,7 @@ void MainWindow::persistData()
     agency.saveAll();
 }
 
+// Сохраняет данные.
 bool MainWindow::saveData()
 {
     if (managementController && managementController->isGuestMode())
@@ -127,6 +134,7 @@ bool MainWindow::saveData()
     return saved;
 }
 
+// Включает или отключает действия с данными в зависимости от состояния приложения.
 void MainWindow::setDataActionsEnabled(bool enabled)
 {
     ui->saveButton->setEnabled(enabled);
@@ -152,6 +160,7 @@ void MainWindow::setDataActionsEnabled(bool enabled)
     ui->removeProjectButton->setEnabled(enabled && ui->projectsTable->currentRow() >= 0);
 }
 
+// Обрабатывает закрытие главного окна и выполняет необходимые действия перед завершением приложения.
 void MainWindow::closeEvent(QCloseEvent* event)
 {
     if (managementController && managementController->isGuestMode())
@@ -186,6 +195,7 @@ void MainWindow::closeEvent(QCloseEvent* event)
         event->ignore();
 }
 
+// Формирует и отображает сообщение о перехваченном исключении.
 void MainWindow::reportException(QWidget* parent, const QString& context, const std::exception& error) noexcept
 {
     try
@@ -212,6 +222,7 @@ void MainWindow::reportException(QWidget* parent, const QString& context, const 
     }
 }
 
+// Обрабатывает неизвестное исключение и показывает пользователю общее сообщение об ошибке.
 void MainWindow::reportUnknownException(QWidget* parent, const QString& context) noexcept
 {
     try
@@ -237,6 +248,7 @@ void MainWindow::reportUnknownException(QWidget* parent, const QString& context)
 }
 
 
+// Получает идентификатор объекта, выбранного в элементе интерфейса.
 int MainWindow::selectedId(const QTableWidget* table) const
 {
     if (!table || table->currentRow() < 0)

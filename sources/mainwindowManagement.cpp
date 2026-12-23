@@ -35,6 +35,7 @@ using namespace MainWindowManagementHelpers;
 
 namespace
 {
+// Настраивает кнопки диалогового окна с учётом ограничений гостевого режима.
 template <typename GuestAction>
 void setupDialogButtonsWithGuestAccess(QDialog& dialog, QDialogButtonBox& buttons,
                                        QVBoxLayout& layout, GuestAction&& onGuestSelected)
@@ -54,6 +55,7 @@ void setupDialogButtonsWithGuestAccess(QDialog& dialog, QDialogButtonBox& button
 }
 } // namespace
 
+// Связывает главное окно, систему данных и контроллеры дополнительных страниц интерфейса.
 MainWindowManagementController::MainWindowManagementController(MainWindow& windowTemp)
     : window(windowTemp), agency(window.agency), ui(window.ui),
       currentSession(window.currentSession), dataLoaded(window.dataLoaded)
@@ -65,6 +67,7 @@ MainWindowManagementController::MainWindowManagementController(MainWindow& windo
 
 MainWindowManagementController::~MainWindowManagementController() = default;
 
+// Подготавливает учётные записи и выполняет вход пользователя в систему.
 bool MainWindowManagementController::initializeUsersAndAuthenticate()
 {
     guestMode = false;
@@ -169,6 +172,7 @@ bool MainWindowManagementController::initializeUsersAndAuthenticate()
     }
 }
 
+// Создаёт и настраивает дополнительные страницы приложения.
 void MainWindowManagementController::initializeManagementPages()
 {
     int navigationIndex = std::max(0, ui->verticalLayout->count() - 1);
@@ -203,6 +207,7 @@ void MainWindowManagementController::initializeManagementPages()
         refreshManagementPages();
 }
 
+// Подготавливает страницу гостевого режима с ограниченным доступом к функциям.
 void MainWindowManagementController::initializeGuestPage()
 {
     guestPage = new QWidget(&window);
@@ -304,11 +309,13 @@ void MainWindowManagementController::initializeGuestPage()
     ui->contentStack->addWidget(guestPage);
 }
 
+// Проверяет, работает ли приложение в гостевом режиме.
 bool MainWindowManagementController::isGuestMode() const noexcept
 {
     return guestMode;
 }
 
+// Обновляет содержимое дополнительных страниц после изменения данных.
 void MainWindowManagementController::refreshManagementPages()
 {
     if (guestMode)
@@ -323,6 +330,7 @@ void MainWindowManagementController::refreshManagementPages()
     projectIntelligenceController->refreshProjectIntelligence();
 }
 
+// Проверяет наличие у текущего пользователя разрешения на выполнение операции.
 void MainWindowManagementController::requireCurrentPermission(Permission permission) const
 {
     if (guestMode)
@@ -334,6 +342,7 @@ void MainWindowManagementController::requireCurrentPermission(Permission permiss
     Authorization::requirePermission(*actor, permission);
 }
 
+// Настраивает доступ к разделам и действиям в соответствии с ролью пользователя.
 void MainWindowManagementController::configureRoleAccess()
 {
     if (guestMode)
@@ -437,6 +446,7 @@ void MainWindowManagementController::configureRoleAccess()
     }
 }
 
+// Подключает команды дополнительных разделов к соответствующим функциям контроллеров.
 void MainWindowManagementController::connectManagementActions()
 {
     QObject::connect(tasks.navigationButton, &QPushButton::clicked, &window, [this]

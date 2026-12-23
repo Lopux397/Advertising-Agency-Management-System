@@ -34,6 +34,7 @@ struct ProjectFormData
     ProjectStatus status{ProjectStatus::Planned};
 };
 
+// Заполняет проект диалог в соответствии с текущими данными и действиями пользователя.
 void populateProjectDialog(Ui::AddProjectDialog& form,
                            QDialog& dialog,
                            const Collection<AdvertisingCampaign>& campaigns,
@@ -76,6 +77,7 @@ void populateProjectDialog(Ui::AddProjectDialog& form,
     form.projectStatusComboBox->setCurrentIndex(form.projectStatusComboBox->findData(std::to_underlying(existing->getStatus())));
 }
 
+// Включает или отключает действия с услугами в зависимости от состояния формы и прав пользователя.
 void updateServiceActionAvailability(Ui::AddProjectDialog& form)
 {
     const bool hasSelection = form.projectServicesTable->currentRow() >= 0;
@@ -83,6 +85,7 @@ void updateServiceActionAvailability(Ui::AddProjectDialog& form)
     form.removeServiceButton->setEnabled(hasSelection);
 }
 
+// Настраивает обработчики изменения дат проекта и немедленную проверку их корректности.
 void connectProjectDateAndValidation(QDialog& dialog, Ui::AddProjectDialog& form)
 {
     QObject::connect(form.startDateEdit, &QDateEdit::dateChanged, &dialog,
@@ -113,6 +116,7 @@ void connectProjectDateAndValidation(QDialog& dialog, Ui::AddProjectDialog& form
     });
 }
 
+// Считывает введённые пользователем значения проекта и формирует структуру данных формы.
 ProjectFormData readProjectForm(const Ui::AddProjectDialog& form)
 {
     return ProjectFormData{
@@ -125,6 +129,7 @@ ProjectFormData readProjectForm(const Ui::AddProjectDialog& form)
     };
 }
 
+// Создаёт проект на основе проверенных данных формы и переданного набора услуг.
 int createProject(AgencySystem& agency, const ProjectFormData& data, ServiceList services)
 {
     Project project(data.campaignId, data.name, data.description, data.startDate,
@@ -132,6 +137,7 @@ int createProject(AgencySystem& agency, const ProjectFormData& data, ServiceList
     return agency.getManagers().projectManager.addProject(std::move(project));
 }
 
+// Заменяет данные существующего проекта с сохранением необходимых связей.
 bool replaceProject(QWidget* parent,
                     AgencySystem& agency,
                     int projectId,
@@ -167,6 +173,7 @@ bool replaceProject(QWidget* parent,
     return true;
 }
 
+// Проверяет данные формы проекта и передаёт их менеджеру для создания или обновления проекта.
 std::optional<int> applyProjectForm(QWidget* parent,
                                    AgencySystem& agency,
                                    bool editing,
@@ -184,6 +191,7 @@ std::optional<int> applyProjectForm(QWidget* parent,
     return createProject(agency, data, std::move(services));
 }
 
+// Показывает пользователю список замечаний проверки готовности проекта.
 void showReadinessWarnings(QWidget* parent,
                            bool editing,
                            bool saved,
@@ -210,6 +218,7 @@ void showReadinessWarnings(QWidget* parent,
 }
 } // анонимное пространство имён
 
+// Открывает форму проекта и выполняет создание нового проекта либо редактирование выбранного.
 void MainWindow::addOrEditProject(bool edit)
 {
     requireCurrentPermission(Permission::ManageProjects);

@@ -17,6 +17,7 @@ private:
     const Collection<ClientInteraction>& interactions;
     Logger& logger;
 public:
+    // Сохраняет ссылки на коллекции клиентов и связанных объектов, которыми управляет менеджер.
     ClientManager(Collection<Client>& clientsTemp, const Collection<AdvertisingCampaign>& campaignsTemp,
                   const Collection<ClientInteraction>& interactionsTemp, Logger& loggerTemp)
         : clients(clientsTemp), campaigns(campaignsTemp), interactions(interactionsTemp), logger(loggerTemp) {}

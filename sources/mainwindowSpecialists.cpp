@@ -17,6 +17,7 @@
 #include <memory>
 
 using namespace MainWindowUtils;
+// Обновляет таблицу специалистов актуальными данными.
 void MainWindow::refreshSpecialists(const QString& filter)
 {
     auto* table = ui->specialistsTable;
@@ -49,6 +50,7 @@ void MainWindow::refreshSpecialists(const QString& filter)
 }
 
 
+// Открывает диалог специалиста и сохраняет новый или изменённый профиль.
 void MainWindow::addOrEditSpecialist(bool edit)
 {
     requireCurrentPermission(Permission::ManageSpecialists);
@@ -125,6 +127,7 @@ void MainWindow::addOrEditSpecialist(bool edit)
 }
 
 
+// Деактивирует выбранный профиль специалиста и связанные с ним возможности входа.
 void MainWindow::deactivateSelectedSpecialist()
 {
     requireCurrentPermission(Permission::ManageSpecialists);
@@ -152,6 +155,7 @@ void MainWindow::deactivateSelectedSpecialist()
     });
 }
 
+// Удаляет выбранный профиль специалиста после проверки его связей и истории работы.
 void MainWindow::deleteSelectedSpecialistProfile()
 {
     requireCurrentPermission(Permission::ManageSpecialists);

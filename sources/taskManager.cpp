@@ -10,6 +10,7 @@
 #include <utility>
 #include <ranges>
 
+// Создаёт задачу в проекте после проверки обязательных данных и связанных объектов.
 int TaskManager::addTask(const Task::CreateData& data, const User& actor)
 {
     Authorization::requirePermission(users, actor, Permission::ManageTasks);
@@ -31,6 +32,7 @@ int TaskManager::addTask(const Task::CreateData& data, const User& actor)
     return id;
 }
 
+// Изменяет параметры существующей задачи с проверкой допустимости новых значений.
 void TaskManager::updateTask(int taskId, const Task::UpdateData& data, const User& actor)
 {
     Authorization::requirePermission(users, actor, Permission::ManageTasks);
@@ -54,6 +56,7 @@ void TaskManager::updateTask(int taskId, const Task::UpdateData& data, const Use
     logger.log(LogLevel::Info, std::format("Task updated: ID = {}", taskId));
 }
 
+// Назначает специалиста на услугу или задачу после проверки его существования и специализации.
 void TaskManager::assignSpecialist(int taskId, int specialistId, const User& actor)
 {
     Authorization::requirePermission(users, actor, Permission::ManageTasks);
@@ -90,6 +93,7 @@ void TaskManager::assignSpecialist(int taskId, int specialistId, const User& act
     logger.log(LogLevel::Info, std::format("Specialist assigned to task: task ID = {}, specialist ID = {}", taskId, specialistId));
 }
 
+// Снимает назначение специалиста с задачи.
 void TaskManager::removeAssignee(int taskId, const User& actor)
 {
     Authorization::requirePermission(users, actor, Permission::ManageTasks);
@@ -102,6 +106,7 @@ void TaskManager::removeAssignee(int taskId, const User& actor)
     logger.log(LogLevel::Info, std::format("Task assignee removed: ID = {}", taskId));
 }
 
+// Проверяет, разрешён ли специалисту выбранный переход статуса задачи.
 void TaskManager::validateSpecialistTransition(
     const Task& task, TaskStatus current, TaskStatus target, const User& actor) const
 {
@@ -121,6 +126,7 @@ void TaskManager::validateSpecialistTransition(
         throw ValidationException("A specialist cannot make this task status transition");
 }
 
+// Проверяет, допустим ли выбранный менеджером переход статуса задачи.
 void TaskManager::validateManagerTransition(
     TaskStatus current, TaskStatus target, const User& actor) const
 {
@@ -140,6 +146,7 @@ void TaskManager::validateManagerTransition(
         throw ValidationException("The requested task status transition is not allowed");
 }
 
+// Изменяет статус задачи после проверки прав пользователя и допустимости перехода.
 void TaskManager::changeStatus(int taskId, TaskStatus status, const User& actor)
 {
     const User& authenticatedActor = Authorization::requireStoredUser(users, actor);
@@ -173,6 +180,7 @@ void TaskManager::changeStatus(int taskId, TaskStatus status, const User& actor)
                                            taskId, std::to_underlying(status)));
 }
 
+// Удаляет задачу после проверки связанных комментариев и записей рабочего времени.
 void TaskManager::removeTask(int taskId, const User& actor)
 {
     Authorization::requirePermission(users, actor, Permission::ManageTasks);
@@ -185,14 +193,18 @@ void TaskManager::removeTask(int taskId, const User& actor)
     logger.log(LogLevel::Info, std::format("Task cancelled: ID = {}", taskId));
 }
 
+// Находит задачу по идентификатору.
 const Task* TaskManager::findTaskById(int taskId) const { return tasks.findById(taskId); }
+// Возвращает коллекцию задач.
 const Collection<Task>& TaskManager::getTasks() const { return tasks; }
+// Возвращает задачи, относящиеся к указанному проекту.
 std::vector<const Task*> TaskManager::findTasksByProject(int projectId) const
 {
     if (projects.findById(projectId) == nullptr)
         throw EntityNotFoundException("Project not found");
     return std::as_const(tasks).findIf([projectId](const Task& task) { return task.getProjectId() == projectId; });
 }
+// Возвращает задачи, назначенные указанному специалисту.
 std::vector<const Task*> TaskManager::findTasksBySpecialist(int specialistId) const
 {
     if (specialists.findById(specialistId) == nullptr)
@@ -202,14 +214,17 @@ std::vector<const Task*> TaskManager::findTasksBySpecialist(int specialistId) co
         return task.getAssignedSpecialistId() == specialistId;
     });
 }
+// Возвращает задачи с указанным статусом.
 std::vector<const Task*> TaskManager::findTasksByStatus(TaskStatus status) const
 {
     return std::as_const(tasks).findIf([status](const Task& task) { return task.getStatus() == status; });
 }
+// Возвращает задачи, срок выполнения которых уже истёк и которые ещё не завершены.
 std::vector<const Task*> TaskManager::getOverdueTasks(const Date& currentDate) const
 {
     return std::as_const(tasks).findIf([&currentDate](const Task& task) { return task.isOverdue(currentDate); });
 }
+// Вычисляет процент выполнения проекта по завершённым задачам.
 int TaskManager::getProjectProgressPercent(int projectId) const
 {
     const auto projectTasks = findTasksByProject(projectId);

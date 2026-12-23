@@ -4,16 +4,21 @@
 #include <array>
 #include <cstddef>
 
+// Создаёт календарную дату и проверяет корректность переданных компонентов.
 Date::Date(int dayTemp, int monthTemp, int yearTemp) : year(yearTemp), month(monthTemp), day(dayTemp)
 {
     if (!isValidDate(day, month, year))
         throw ValidationException("Invalid date");
 }
 
+// Возвращает год календарной даты.
 int Date::getYear() const { return year; }
+// Возвращает месяц календарной даты.
 int Date::getMonth() const { return month; }
+// Возвращает день месяца календарной даты.
 int Date::getDay() const{ return day; }
 
+// Устанавливает год календарной даты и проверяет получившееся значение.
 void Date::setYear(int yearTemp)
 {
     if (!isValidDate(day, month, yearTemp))
@@ -21,6 +26,7 @@ void Date::setYear(int yearTemp)
 
     year = yearTemp;
 }
+// Устанавливает месяц календарной даты и проверяет получившееся значение.
 void Date::setMonth(int monthTemp)
 {
     if (!isValidDate(day, monthTemp, year))
@@ -28,6 +34,7 @@ void Date::setMonth(int monthTemp)
 
     month = monthTemp;
 }
+// Устанавливает день месяца и проверяет его допустимость для текущего месяца.
 void Date::setDay(int dayTemp)
 {
     if (!isValidDate(dayTemp, month, year))
@@ -35,6 +42,7 @@ void Date::setDay(int dayTemp)
 
     day = dayTemp;
 }
+// Изменяет календарную дату с проверкой её корректности.
 void Date::setDate(int dayTemp, int monthTemp, int yearTemp)
 {
     if (!isValidDate(dayTemp, monthTemp, yearTemp))
@@ -45,6 +53,7 @@ void Date::setDate(int dayTemp, int monthTemp, int yearTemp)
     year = yearTemp;
 }
 
+// Проверяет существование даты с учётом количества дней в месяце и високосных лет.
 bool Date::isValidDate(int dayTemp, int monthTemp, int yearTemp) const
 {
     if ((monthTemp < 1) || (monthTemp > 12) ||( yearTemp < 1)) return false;
@@ -59,6 +68,7 @@ bool Date::isValidDate(int dayTemp, int monthTemp, int yearTemp) const
     return dayTemp >= 1 && dayTemp <= maxDays;
 }
 
+// Преобразует календарную дату в количество дней, прошедших с 1 января 1970 года.
 std::int64_t Date::daysSinceEpoch() const noexcept
 {
     int adjustedYear = year;
@@ -77,6 +87,7 @@ std::int64_t Date::daysSinceEpoch() const noexcept
     return static_cast<std::int64_t>(era) * 146097 + static_cast<std::int64_t>(dayOfEra) - 719468;
 }
 
+// Сериализует поля объекта в выходной поток в формате, используемом при сохранении данных.
 void Date::save(std::ostream& os) const
 {
     os << day << "#";

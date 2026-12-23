@@ -14,6 +14,7 @@
 
 namespace
 {
+// Показывает критическую ошибку запуска и информирует пользователя о невозможности продолжить работу.
 void showFatalStartupError(const std::exception* error) noexcept
 {
     try
@@ -37,6 +38,7 @@ void showFatalStartupError(const std::exception* error) noexcept
     }
 }
 
+// Определяет каталог, в котором приложение должно хранить рабочие данные.
 void locateDataDirectory()
 {
     std::error_code error;
@@ -55,6 +57,7 @@ void locateDataDirectory()
 }
 } // анонимное пространство имён
 
+// Запускает приложение: создаёт объект Qt, настраивает рабочую директорию и открывает главное окно.
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);

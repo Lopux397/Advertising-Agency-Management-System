@@ -12,6 +12,7 @@
 namespace
 {
 
+// Преобразует статус проекта из модели системы во внутреннее представление модуля анализа.
 ProjectIntelligence::ProjectState convertProjectStatus(ProjectStatus status)
 {
     using enum ProjectStatus;
@@ -26,6 +27,7 @@ ProjectIntelligence::ProjectState convertProjectStatus(ProjectStatus status)
     return ProjectState::Planned;
 }
 
+// Преобразует статус задачи в формат, используемый алгоритмами анализа проекта.
 ProjectIntelligence::TaskState convertTaskStatus(TaskStatus status)
 {
     using enum TaskStatus;
@@ -43,6 +45,7 @@ ProjectIntelligence::TaskState convertTaskStatus(TaskStatus status)
     return TaskState::New;
 }
 
+// Преобразует приоритет задачи во внутреннее перечисление модуля анализа.
 ProjectIntelligence::TaskPriority convertTaskPriority(TaskPriority priority)
 {
     using enum TaskPriority;
@@ -57,6 +60,7 @@ ProjectIntelligence::TaskPriority convertTaskPriority(TaskPriority priority)
     return TaskPriority::Normal;
 }
 
+// Преобразует специализацию специалиста в тип, используемый при подборе исполнителей.
 ProjectIntelligence::SpecialistType convertSpecialistType(::SpecialistType type)
 {
     using enum ::SpecialistType;
@@ -71,6 +75,7 @@ ProjectIntelligence::SpecialistType convertSpecialistType(::SpecialistType type)
     return SpecialistType::Unspecified;
 }
 
+// Определяет внутренний тип услуги по строковому обозначению.
 ProjectIntelligence::ServiceType convertServiceType(std::string_view type)
 {
     using enum ProjectIntelligence::ServiceType;
@@ -80,6 +85,7 @@ ProjectIntelligence::ServiceType convertServiceType(std::string_view type)
     return Unknown;
 }
 
+// Собирает идентификаторы специалистов, связанных с активными учётными записями.
 std::unordered_set<int> getActiveSpecialistAccounts(const Collection<User>& users)
 {
     std::unordered_set<int> specialistIds;
@@ -95,6 +101,7 @@ std::unordered_set<int> getActiveSpecialistAccounts(const Collection<User>& user
     return specialistIds;
 }
 
+// Группирует записи рабочего времени и суммирует минуты отдельно для каждой задачи.
 std::unordered_map<int, std::int64_t> getRecordedMinutesByTask(const Collection<TimeEntry>& timeEntries)
 {
     std::unordered_map<int, std::int64_t> recordedMinutes;
@@ -111,6 +118,7 @@ std::unordered_map<int, std::int64_t> getRecordedMinutesByTask(const Collection<
 }
 } // анонимное пространство имён
 
+// Собирает сведения о проекте, задачах, услугах, специалистах и бюджете в структуру для анализа.
 ProjectIntelligence::ProjectData ProjectIntelligenceService::buildProjectData(int projectId) const
 {
     const Project* project = projects.findById(projectId);
@@ -174,12 +182,14 @@ ProjectIntelligence::ProjectData ProjectIntelligenceService::buildProjectData(in
     return result;
 }
 
+// Получает данные проекта и запускает расчёт факторов и итогового индекса риска.
 ProjectIntelligence::Analysis ProjectIntelligenceService::analyzeProject(int projectId,
                                                                          const Date& currentDate) const
 {
     return ProjectIntelligence::analyze(buildProjectData(projectId), currentDate.daysSinceEpoch());
 }
 
+// Моделирует изменение условий проекта и повторно рассчитывает риск, не изменяя исходные данные.
 ProjectIntelligence::SimulationResult ProjectIntelligenceService::simulateProject(
     int projectId, const Date& currentDate, const ProjectIntelligence::Scenario& scenario) const
 {

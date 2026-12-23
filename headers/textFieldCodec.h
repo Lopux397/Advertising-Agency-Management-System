@@ -7,6 +7,7 @@
 
 namespace TextFieldCodec
 {
+    // Кодирует текстовое поле, экранируя специальные символы, используемые форматом файла.
     inline std::string encode(std::string_view value)
     {
         std::string result;
@@ -37,6 +38,7 @@ namespace TextFieldCodec
         return result;
     }
 
+    // Разделяет строку на поля с учётом правил экранирования формата хранения.
     inline std::vector<std::string> split(const std::string& line)
     {
         std::vector<std::string> fields;

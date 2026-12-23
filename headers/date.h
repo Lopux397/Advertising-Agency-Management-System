@@ -29,6 +29,7 @@ public:
 
     auto operator<=>(const Date& date) const = default;
 
+    // Записывает дату в поток вывода в согласованном текстовом формате.
     friend std::ostream& operator<< (std::ostream& os, const Date& date)
     {
         os << date.day << "." << date.month << "." << date.year << std::endl;

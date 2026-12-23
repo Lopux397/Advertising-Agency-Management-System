@@ -9,6 +9,7 @@
 #include <ranges>
 #include <utility>
 
+// Проверяет данные и создаёт профиль нового специалиста.
 int SpecialistManager::addSpecialist(std::string_view name, SpecialistType specialization, std::string_view phone,
                                      std::string_view email, int weeklyCapacityMinutes, bool active)
 {
@@ -24,6 +25,7 @@ int SpecialistManager::addSpecialist(std::string_view name, SpecialistType speci
     return specialistId;
 }
 
+// Обновляет данные, специализацию и рабочую ёмкость специалиста.
 void SpecialistManager::updateSpecialist(int specialistId, std::string_view name, SpecialistType specialization,
                                          std::string_view phone, std::string_view email,
                                          int weeklyCapacityMinutes, bool active)
@@ -53,6 +55,7 @@ void SpecialistManager::updateSpecialist(int specialistId, std::string_view name
     logger.log(LogLevel::Info, std::format("Specialist updated: ID = {}", specialistId));
 }
 
+// Отключает профиль специалиста, сохраняя его историю и связи.
 void SpecialistManager::deactivateSpecialist(int specialistId)
 {
     Specialist* specialist = specialists.findById(specialistId);
@@ -63,6 +66,7 @@ void SpecialistManager::deactivateSpecialist(int specialistId)
     logger.log(LogLevel::Info, std::format("Specialist deactivated: ID = {}", specialistId));
 }
 
+// Удаляет профиль специалиста, если отсутствуют запрещающие связи и записи истории.
 void SpecialistManager::deleteSpecialist(int specialistId, const User& actor)
 {
     Authorization::requirePermission(history.users, actor, Permission::ManageSpecialists);
@@ -104,16 +108,19 @@ void SpecialistManager::deleteSpecialist(int specialistId, const User& actor)
     logger.log(LogLevel::Info, std::format("Specialist profile permanently deleted: ID = {}", specialistId));
 }
 
+// Находит специалиста по идентификатору.
 const Specialist* SpecialistManager::findSpecialistById(int specialistId) const
 {
     return specialists.findById(specialistId);
 }
 
+// Возвращает коллекцию специалистов агентства.
 const Collection<Specialist>& SpecialistManager::getSpecialists() const
 {
     return specialists;
 }
 
+// Находит специалистов с указанной специализацией.
 std::vector<const Specialist*> SpecialistManager::findSpecialistsByType(SpecialistType specialization) const
 {
     return std::as_const(specialists).findIf([specialization](const Specialist& specialist)

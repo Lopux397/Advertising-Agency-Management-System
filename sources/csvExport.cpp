@@ -7,6 +7,7 @@
 
 namespace
 {
+// Определяет, может ли значение CSV интерпретироваться табличным редактором как формула.
 bool isFormulaLikeValue(std::string_view value)
 {
     std::size_t first = 0;
@@ -31,6 +32,7 @@ bool isFormulaLikeValue(std::string_view value)
     return error != std::errc{} || position != end || !std::isfinite(numericValue);
 }
 
+// Экранирует значение для безопасной записи в CSV с учётом разделителей и кавычек.
 std::string escapeCsv(std::string_view value)
 {
     std::string result = "\"";
@@ -49,6 +51,7 @@ std::string escapeCsv(std::string_view value)
 
 namespace CsvExport
 {
+// Записывает подготовленные строки в CSV-файл по указанному пути.
 void write(const std::filesystem::path& filePath,
                         const std::vector<std::vector<std::string>>& rows)
 {

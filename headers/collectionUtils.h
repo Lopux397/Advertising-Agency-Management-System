@@ -3,6 +3,7 @@
 #include <vector>
 #include <algorithm>
 
+// Создаёт новый список элементов, удовлетворяющих переданному условию.
 template <typename T, typename Predicate>
 std::vector<T> filterCollection(
     const std::vector<T>& items,

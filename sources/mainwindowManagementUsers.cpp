@@ -33,6 +33,7 @@ using namespace MainWindowUtils;
 using namespace MainWindowManagementHelpers;
 
 
+// Связывает интерфейс управления пользователями с основной системой и текущей сессией.
 MainWindowUsersController::MainWindowUsersController(MainWindowManagementController& controllerTemp)
     : controller(controllerTemp), window(controllerTemp.window), agency(controllerTemp.agency),
       currentSession(controllerTemp.currentSession), dataLoaded(controllerTemp.dataLoaded),
@@ -41,6 +42,7 @@ MainWindowUsersController::MainWindowUsersController(MainWindowManagementControl
 }
 
 
+// Обновляет таблицу пользователей и сведения об их ролях и активности.
 void MainWindowUsersController::refreshUsers()
 {
     if (!currentSession.isValid() || currentSession.getRole() != Role::Admin)
@@ -68,6 +70,7 @@ void MainWindowUsersController::refreshUsers()
     widgets.removeButton->setEnabled(false);
 }
 
+// Добавляет пользователь.
 void MainWindowUsersController::addUser()
 {
     QDialog dialog(&window);
@@ -122,6 +125,7 @@ void MainWindowUsersController::addUser()
     refreshUsers();
 }
 
+// Изменяет состояние активности выбранной учётной записи.
 void MainWindowUsersController::toggleSelectedUser()
 {
     const int userId = window.selectedId(widgets.table);
@@ -142,6 +146,7 @@ void MainWindowUsersController::toggleSelectedUser()
     refreshUsers();
 }
 
+// Удаляет выбранную учётную запись с проверкой связанных ограничений.
 void MainWindowUsersController::removeSelectedUser()
 {
     const int userId = window.selectedId(widgets.table);
@@ -196,6 +201,7 @@ void MainWindowUsersController::removeSelectedUser()
         QStringLiteral("Учётная запись «%1» удалена.").arg(username));
 }
 
+// Изменяет роль выбранного пользователя после проверки прав администратора.
 void MainWindowUsersController::changeSelectedUserRole()
 {
     const int userId = window.selectedId(widgets.table);
@@ -255,6 +261,7 @@ void MainWindowUsersController::changeSelectedUserRole()
     window.refreshAll();
 }
 
+// Сбрасывает пароль выбранной учётной записи в соответствии с правилами системы.
 void MainWindowUsersController::resetSelectedUserPassword()
 {
     const int userId = window.selectedId(widgets.table);
@@ -277,6 +284,7 @@ void MainWindowUsersController::resetSelectedUserPassword()
                              QStringLiteral("Пароль пользователя успешно изменён."));
 }
 
+// Открывает журнал аудита и отображает последние действия пользователей.
 void MainWindowUsersController::viewAuditLog()
 {
     const User* actor = agency.getManagers().userManager.findUserById(currentSession.getUserId());
@@ -302,6 +310,7 @@ void MainWindowUsersController::viewAuditLog()
     dialog.exec();
 }
 
+// Изменяет пароль текущего пользователя после проверки введённых значений.
 void MainWindowUsersController::changeOwnPassword()
 {
     QDialog dialog(&window);
@@ -344,6 +353,7 @@ void MainWindowUsersController::changeOwnPassword()
                              QStringLiteral("Пароль успешно изменён."));
 }
 
+// Завершает текущую пользовательскую сессию и возвращает приложение к экрану входа.
 void MainWindowUsersController::logout()
 {
     if (const auto answer = QMessageBox::question(&window, QStringLiteral("Выход из системы"),

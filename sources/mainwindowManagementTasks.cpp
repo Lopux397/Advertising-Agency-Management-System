@@ -39,6 +39,7 @@ using namespace MainWindowUtils;
 using namespace MainWindowManagementHelpers;
 
 
+// Связывает интерфейс задач с основной системой и текущей пользовательской сессией.
 MainWindowTasksController::MainWindowTasksController(MainWindowManagementController& controllerTemp)
     : controller(controllerTemp), window(controllerTemp.window), agency(controllerTemp.agency),
       currentSession(controllerTemp.currentSession), widgets(controllerTemp.tasks)
@@ -46,6 +47,7 @@ MainWindowTasksController::MainWindowTasksController(MainWindowManagementControl
 }
 
 
+// Обновляет список задач с учётом текущих фильтров и прав пользователя.
 void MainWindowTasksController::refreshTasks()
 {
     if (!widgets.table)
@@ -104,6 +106,7 @@ void MainWindowTasksController::refreshTasks()
     controller.refreshCalendar();
 }
 
+// Создаёт задачу в проекте после проверки обязательных данных и связанных объектов.
 void MainWindowTasksController::addTask()
 {
     controller.requireCurrentPermission(Permission::ManageTasks);
@@ -147,6 +150,7 @@ void MainWindowTasksController::addTask()
     refreshTasks();
 }
 
+// Открывает редактирование выбранной задачи и сохраняет внесённые изменения.
 void MainWindowTasksController::editSelectedTask()
 {
     controller.requireCurrentPermission(Permission::ManageTasks);
@@ -224,6 +228,7 @@ void MainWindowTasksController::editSelectedTask()
     controller.refreshReports();
 }
 
+// Отображает подробную информацию о выбранной задаче.
 void MainWindowTasksController::showSelectedTaskDetails()
 {
     const int taskId = window.selectedId(widgets.table);
@@ -295,6 +300,7 @@ void MainWindowTasksController::showSelectedTaskDetails()
     dialog.exec();
 }
 
+// Назначает выбранной задаче исполнителя, выбранного пользователем.
 void MainWindowTasksController::assignSelectedTask()
 {
     controller.requireCurrentPermission(Permission::ManageTasks);
@@ -349,6 +355,7 @@ void MainWindowTasksController::assignSelectedTask()
     refreshTasks();
 }
 
+// Изменяет статус выбранной задачи с учётом прав и допустимых переходов.
 void MainWindowTasksController::changeSelectedTaskStatus(TaskStatus status)
 {
     const int taskId = window.selectedId(widgets.table);
@@ -385,6 +392,7 @@ void MainWindowTasksController::changeSelectedTaskStatus(TaskStatus status)
     refreshTasks();
 }
 
+// Добавляет комментарий к выбранной задаче от имени текущего пользователя.
 void MainWindowTasksController::addCommentToSelectedTask()
 {
     const int taskId = window.selectedId(widgets.table);
@@ -406,6 +414,7 @@ void MainWindowTasksController::addCommentToSelectedTask()
         return;
 }
 
+// Регистрирует время, затраченное текущим специалистом на выбранную задачу.
 void MainWindowTasksController::recordTimeForSelectedTask()
 {
     const int taskId = window.selectedId(widgets.table);

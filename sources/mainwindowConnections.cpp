@@ -7,6 +7,7 @@
 #include <QWidget>
 
 using namespace MainWindowUtils;
+// Подключает сигналы элементов интерфейса к обработчикам действий пользователя.
 void MainWindow::connectActions()
 {
     auto navigateTo = [this](QWidget* page, const QString& title)

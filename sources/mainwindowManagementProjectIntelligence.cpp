@@ -33,6 +33,7 @@ using namespace MainWindowUtils;
 using namespace MainWindowManagementHelpers;
 
 
+// Связывает интерфейс интеллектуального анализа с сервисом анализа проектов.
 MainWindowProjectIntelligenceController::MainWindowProjectIntelligenceController(
     MainWindowManagementController& controllerTemp)
     : controller(controllerTemp), window(controllerTemp.window), agency(controllerTemp.agency),
@@ -41,6 +42,7 @@ MainWindowProjectIntelligenceController::MainWindowProjectIntelligenceController
 }
 
 
+// Обновляет результаты анализа проекта и отображает риски и рекомендации.
 void MainWindowProjectIntelligenceController::refreshProjectIntelligence()
 {
     if (!widgets.projectCombo || !widgets.riskLabel || !widgets.risksTable ||
@@ -171,6 +173,7 @@ void MainWindowProjectIntelligenceController::refreshProjectIntelligence()
             .arg(static_cast<qulonglong>(analysis.assignmentSuggestions.size())));
 }
 
+// Запускает моделирование выбранного сценария и показывает изменение индекса риска.
 void MainWindowProjectIntelligenceController::simulateProjectScenario()
 {
     controller.requireCurrentPermission(Permission::ViewAgencyReports);
@@ -221,6 +224,7 @@ void MainWindowProjectIntelligenceController::simulateProjectScenario()
         "border-radius: 8px; padding: 10px; }").arg(resultColor));
 }
 
+// Применяет выбранную рекомендацию по переназначению задачи после подтверждения пользователя.
 void MainWindowProjectIntelligenceController::applySelectedAssignmentSuggestion()
 {
     controller.requireCurrentPermission(Permission::ManageTasks);

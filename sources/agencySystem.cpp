@@ -3,6 +3,7 @@
 #include <limits>
 #include <utility>
 
+// Сохраняет все коллекции и связанные данные системы.
 void AgencySystem::saveAll() const
 {
     fileManager.save({data.clients, data.specialists, data.campaigns, data.projects, data.users,
@@ -11,6 +12,7 @@ void AgencySystem::saveAll() const
     logger.log(LogLevel::Info, "All agency data saved successfully");
 }
 
+// Загружает данные системы из основного файла при запуске приложения.
 void AgencySystem::loadAll()
 {
     if (fileManager.load({data.clients, data.specialists, data.campaigns, data.projects, data.users,

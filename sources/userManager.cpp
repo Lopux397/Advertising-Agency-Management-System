@@ -10,6 +10,7 @@
 #include <ranges>
 #include <vector>
 
+// Проверяет, что выбранный специалист существует и может быть связан с задачей или услугой.
 void UserManager::validateSpecialistLink(Role role, std::optional<int> specialistId, int excludedUserId) const
 {
     if ((role == Role::Specialist) != specialistId.has_value())
@@ -30,6 +31,7 @@ void UserManager::validateSpecialistLink(Role role, std::optional<int> specialis
     }
 }
 
+// Создаёт учётную запись после проверки логина, роли и связанных данных пользователя.
 int UserManager::createUser(std::string_view username, std::string_view password,
                             Role role, const User& actor, std::optional<int> specialistId)
 {
@@ -46,6 +48,7 @@ int UserManager::createUser(std::string_view username, std::string_view password
     return id;
 }
 
+// Создаёт начальную учётную запись администратора, если она ещё отсутствует.
 int UserManager::createInitialAdmin(std::string_view username, std::string_view password)
 {
     if (!users.empty())
@@ -59,6 +62,7 @@ int UserManager::createInitialAdmin(std::string_view username, std::string_view 
     return id;
 }
 
+// Изменяет пароль пользователя после проверки старых и новых учётных данных.
 void UserManager::changePassword(int userId, std::string_view newPassword, const User& actor)
 {
     if (const User& authenticatedActor = Authorization::requireStoredUser(users, actor);
@@ -72,6 +76,7 @@ void UserManager::changePassword(int userId, std::string_view newPassword, const
     logger.log(LogLevel::Info, std::format("User password changed: ID = {}", userId));
 }
 
+// Изменяет роль пользователя.
 void UserManager::setRole(int userId, Role role, const User& actor, std::optional<int> specialistId)
 {
     Authorization::requirePermission(users, actor, Permission::ManageUsers);
@@ -107,6 +112,7 @@ void UserManager::setRole(int userId, Role role, const User& actor, std::optiona
     logger.log(LogLevel::Info, std::format("User role changed: ID = {}, role = {}", userId, roleToString(role)));
 }
 
+// Изменяет признак активности учётной записи или профиля.
 void UserManager::setActive(int userId, bool active, const User& actor)
 {
     Authorization::requirePermission(users, actor, Permission::ManageUsers);
@@ -128,6 +134,7 @@ void UserManager::setActive(int userId, bool active, const User& actor)
     logger.log(LogLevel::Info, std::format("User activity changed: ID = {}, active = {}", userId, active));
 }
 
+// Проверяет, имеются ли у специалиста связанные задачи или записи рабочего времени.
 bool UserManager::hasSpecialistWorkHistory(int specialistId) const
 {
     for (const auto& project : history.projects)
@@ -150,6 +157,7 @@ bool UserManager::hasSpecialistWorkHistory(int specialistId) const
         { return entry.getSpecialistId() == specialistId; });
 }
 
+// Проверяет наличие истории работы, препятствующей удалению связанного объекта.
 bool UserManager::hasWorkHistory(const User& user) const
 {
     const int userId = user.getId();
@@ -172,6 +180,7 @@ bool UserManager::hasWorkHistory(const User& user) const
     return user.getSpecialistId().has_value() && hasSpecialistWorkHistory(*user.getSpecialistId());
 }
 
+// Удаляет пользователь.
 void UserManager::removeUser(int userId, const User& actor)
 {
     Authorization::requirePermission(users, actor, Permission::ManageUsers);
@@ -222,7 +231,9 @@ void UserManager::removeUser(int userId, const User& actor)
     logger.log(LogLevel::Info, std::format("User account permanently deleted: ID = {}", userId));
 }
 
+// Находит учётную запись по идентификатору.
 const User* UserManager::findUserById(int userId) const { return users.findById(userId); }
+// Находит учётную запись по логину.
 const User* UserManager::findUserByUsername(std::string_view username) const
 {
     for (const auto& user : users)
@@ -232,7 +243,9 @@ const User* UserManager::findUserByUsername(std::string_view username) const
     }
     return nullptr;
 }
+// Возвращает коллекцию учётных записей пользователей.
 const Collection<User>& UserManager::getUsers() const { return users; }
+// Проверяет, существует ли в системе хотя бы одна активная учётная запись администратора.
 bool UserManager::hasActiveAdmin() const
 {
     return !users.findIf([](const User& user) { return user.getRole() == Role::Admin && user.isActive(); }).empty();

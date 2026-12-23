@@ -7,6 +7,7 @@
 #include <format>
 #include <utility>
 
+// Создаёт уведомление для пользователя и сохраняет связь с задачей, если она указана.
 int NotificationManager::addNotification(int userId, NotificationType type, std::string_view message,
                                          const Date& date, int relatedTaskId)
 {
@@ -22,6 +23,7 @@ int NotificationManager::addNotification(int userId, NotificationType type, std:
     logger.log(LogLevel::Info, std::format("Notification created: ID = {}, user ID = {}", id, userId));
     return id;
 }
+// Отмечает уведомление как прочитанное после проверки прав пользователя.
 void NotificationManager::markAsRead(int notificationId, const User& actor)
 {
     Notification* notification = notifications.findById(notificationId);
@@ -33,6 +35,7 @@ void NotificationManager::markAsRead(int notificationId, const User& actor)
         throw AuthorizationException("A user can mark only their own notifications as read");
     notification->markRead();
 }
+// Возвращает непрочитанные уведомления указанного пользователя.
 std::vector<const Notification*> NotificationManager::findUnread(int userId) const
 {
     if (users.findById(userId) == nullptr)
@@ -42,4 +45,5 @@ std::vector<const Notification*> NotificationManager::findUnread(int userId) con
         return item.getRecipientUserId() == userId && !item.isRead();
     });
 }
+// Возвращает коллекцию уведомлений.
 const Collection<Notification>& NotificationManager::getNotifications() const { return notifications; }

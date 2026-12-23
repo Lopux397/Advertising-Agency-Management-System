@@ -7,6 +7,7 @@
 
 namespace ProjectPaths
 {
+// Проверяет, существует ли по указанному пути обычный файл.
 inline bool isRegularFile(const std::filesystem::path& filePath)
 {
     std::error_code error;
@@ -14,18 +15,21 @@ inline bool isRegularFile(const std::filesystem::path& filePath)
     return isRegular && !error;
 }
 
+// Проверяет наличие характерных файлов, позволяющих определить корневую папку проекта.
 inline bool hasProjectFiles(const std::filesystem::path& directory)
 {
     return isRegularFile(directory / "CMakeLists.txt") &&
            isRegularFile(directory / "forms" / "mainwindow.ui");
 }
 
+// Проверяет наличие каталога для хранения данных приложения.
 inline bool hasDataDirectory(const std::filesystem::path& directory)
 {
     std::error_code error;
     return std::filesystem::is_directory(directory / "data", error) && !error;
 }
 
+// Ищет корневую папку проекта относительно текущего и исполняемого каталогов.
 inline std::optional<std::filesystem::path> findProjectRoot(
     const std::filesystem::path& currentDirectory,
     const std::filesystem::path& applicationDirectory)

@@ -27,6 +27,7 @@ private:
     SpecialistHistoryCollections history;
     Logger& logger;
 public:
+    // Сохраняет ссылки на специалистов и историю их связей с другими объектами.
     SpecialistManager(Collection<Specialist>& specialistsTemp,
                       const SpecialistHistoryCollections& historyTemp, Logger& loggerTemp)
         : specialists(specialistsTemp), history(historyTemp), logger(loggerTemp) {}

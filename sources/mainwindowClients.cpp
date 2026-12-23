@@ -9,6 +9,7 @@
 #include <QTableWidget>
 
 using namespace MainWindowUtils;
+// Обновляет таблицу клиентов актуальными данными.
 void MainWindow::refreshClients(const QString& filter)
 {
     auto* table = ui->clientsTable;
@@ -37,6 +38,7 @@ void MainWindow::refreshClients(const QString& filter)
 }
 
 
+// Открывает диалог клиента и выполняет создание или редактирование записи.
 void MainWindow::addOrEditClient(bool edit)
 {
     requireCurrentPermission(Permission::ManageClients);
@@ -96,6 +98,7 @@ void MainWindow::addOrEditClient(bool edit)
 }
 
 
+// Удаляет выбранного клиента при отсутствии запрещающих связанных объектов.
 void MainWindow::removeSelectedClient()
 {
     requireCurrentPermission(Permission::ManageClients);

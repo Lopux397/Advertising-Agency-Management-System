@@ -15,6 +15,7 @@
 
 namespace
 {
+// Обрабатывает ошибку записи аудита и сообщает о невозможности сохранить событие.
 void reportAuditLogFailure(std::string_view message) noexcept
 {
     constexpr std::string_view prefix = "Audit log write failed: ";
@@ -25,6 +26,7 @@ void reportAuditLogFailure(std::string_view message) noexcept
     (void)std::fputc('\n', stderr);
 }
 
+// Возвращает наибольший идентификатор среди удалённых объектов соответствующего типа.
 int getHighestDeletedId(const std::filesystem::path& filePath, std::string_view entityType,
                         std::string_view entityName)
 {
@@ -83,6 +85,7 @@ int getHighestDeletedId(const std::filesystem::path& filePath, std::string_view 
 }
 } // namespace
 
+// Инициализирует менеджер аудита и подготавливает журнал действий пользователей.
 AuditManager::AuditManager(const std::filesystem::path& filePathTemp) : filePath(filePathTemp)
 {
     if (filePath.empty())
@@ -91,6 +94,7 @@ AuditManager::AuditManager(const std::filesystem::path& filePathTemp) : filePath
         std::filesystem::create_directories(filePath.parent_path());
 }
 
+// Проверяет возможность записи события и сохраняет его в журнале аудита.
 void AuditManager::recordChecked(int userId, std::string_view action, std::string_view entityType,
                                 int entityId, std::string_view details) const
 {
@@ -118,6 +122,7 @@ void AuditManager::recordChecked(int userId, std::string_view action, std::strin
         throw AuditLogException("Cannot write the audit record");
 }
 
+// Записывает действие пользователя в журнал аудита.
 void AuditManager::record(int userId, std::string_view action, std::string_view entityType,
                           int entityId, std::string_view details) const noexcept
 {
@@ -135,6 +140,7 @@ void AuditManager::record(int userId, std::string_view action, std::string_view 
     }
 }
 
+// Читает последние записи журнала аудита и подготавливает их для отображения.
 std::vector<std::string> AuditManager::readRecentEntries(std::size_t limit) const
 {
     std::ifstream in(filePath);
@@ -157,14 +163,17 @@ std::vector<std::string> AuditManager::readRecentEntries(std::size_t limit) cons
     return result;
 }
 
+// Возвращает наибольший идентификатор ранее удалённой учётной записи.
 int AuditManager::getHighestDeletedUserId() const
 {
     return getHighestDeletedId(filePath, "USER", "user");
 }
 
+// Возвращает наибольший идентификатор ранее удалённого специалиста.
 int AuditManager::getHighestDeletedSpecialistId() const
 {
     return getHighestDeletedId(filePath, "SPECIALIST", "specialist");
 }
 
+// Возвращает путь к файлу, используемому файловым менеджером.
 const std::filesystem::path& AuditManager::getFilePath() const noexcept { return filePath; }

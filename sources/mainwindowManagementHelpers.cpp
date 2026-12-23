@@ -35,11 +35,13 @@ using namespace MainWindowUtils;
 namespace MainWindowManagementHelpers
 {
 
+// Преобразует из q дата.
 Date fromQDate(const QDate& value)
 {
     return Date(value.day(), value.month(), value.year());
 }
 
+// Выбирает цвет интерфейса в зависимости от уровня риска проекта.
 QString projectRiskColor(ProjectIntelligence::RiskLevel level)
 {
     using enum ProjectIntelligence::RiskLevel;
@@ -53,6 +55,7 @@ QString projectRiskColor(ProjectIntelligence::RiskLevel level)
     return QStringLiteral("#d94464");
 }
 
+// Преобразует статус задачи в текстовое обозначение для интерфейса.
 QString taskStatusText(TaskStatus status)
 {
     using enum TaskStatus;
@@ -69,6 +72,7 @@ QString taskStatusText(TaskStatus status)
     return QStringLiteral("Неизвестно");
 }
 
+// Преобразует приоритет задачи в текстовое обозначение для интерфейса.
 QString taskPriorityText(TaskPriority priority)
 {
     using enum TaskPriority;
@@ -82,6 +86,7 @@ QString taskPriorityText(TaskPriority priority)
     return QStringLiteral("Неизвестно");
 }
 
+// Преобразует роль пользователя в читаемое название для интерфейса.
 QString roleText(Role role)
 {
     using enum Role;
@@ -94,6 +99,7 @@ QString roleText(Role role)
     return QStringLiteral("Неизвестно");
 }
 
+// Преобразует тип взаимодействия с клиентом в текст для отображения.
 QString interactionTypeText(InteractionType type)
 {
     using enum InteractionType;
@@ -108,6 +114,7 @@ QString interactionTypeText(InteractionType type)
     return QStringLiteral("Неизвестно");
 }
 
+// Преобразует тип уведомления в текстовое обозначение.
 QString notificationTypeText(NotificationType type)
 {
     using enum NotificationType;
@@ -124,6 +131,7 @@ QString notificationTypeText(NotificationType type)
     return QStringLiteral("Неизвестно");
 }
 
+// Преобразует категорию расхода в читаемое текстовое значение.
 QString expenseCategoryText(ExpenseCategory category)
 {
     using enum ExpenseCategory;
@@ -138,6 +146,7 @@ QString expenseCategoryText(ExpenseCategory category)
     return QStringLiteral("Неизвестно");
 }
 
+// Преобразует строку Qt в файловый путь std::filesystem::path.
 std::filesystem::path pathFromQString(const QString& value)
 {
 #ifdef _WIN32
@@ -148,11 +157,13 @@ std::filesystem::path pathFromQString(const QString& value)
 #endif
 }
 
+// Преобразует дату предметной области в значение QDate для элементов интерфейса.
 QDate toQDateValue(const Date& date)
 {
     return QDate(date.getYear(), date.getMonth(), date.getDay());
 }
 
+// Проверяет, связана ли учётная запись специалиста с действующим активным пользователем.
 bool hasActiveSpecialistAccount(const AgencySystem& agency, int specialistId)
 {
     return std::ranges::any_of(agency.getData().users, [specialistId](const User& user)
@@ -162,6 +173,7 @@ bool hasActiveSpecialistAccount(const AgencySystem& agency, int specialistId)
     });
 }
 
+// Настраивает таблицу дополнительного раздела интерфейса для отображения данных.
 void prepareManagementTable(QTableWidget* table)
 {
     applyAgencyTableStyle(table);
@@ -174,6 +186,7 @@ void prepareManagementTable(QTableWidget* table)
     table->setSortingEnabled(true);
 }
 
+// Создаёт элемент ячейки таблицы, записывая текст и идентификатор связанного объекта.
 QTableWidgetItem* makeCell(const QString& text, int id)
 {
     auto item = std::make_unique<QTableWidgetItem>(text);
@@ -182,6 +195,7 @@ QTableWidgetItem* makeCell(const QString& text, int id)
     return item.release();
 }
 
+// Проверяет, существует ли уже уведомление, связанное с указанной задачей.
 bool hasNotificationForTask(const AgencySystem& agency, int userId,
                             const DeadlineNotification& notification)
 {
@@ -195,6 +209,7 @@ bool hasNotificationForTask(const AgencySystem& agency, int userId,
         });
 }
 
+// Добавляет уведомление только в том случае, если аналогичное уведомление ещё не создано.
 void addNotificationIfMissing(AgencySystem& agency, int userId,
                               const DeadlineNotification& notification, bool& hasNewNotifications)
 {
@@ -206,6 +221,7 @@ void addNotificationIfMissing(AgencySystem& agency, int userId,
     hasNewNotifications = true;
 }
 
+// Создаёт уведомления менеджерам о приближающихся или нарушенных сроках.
 void notifyManagersAboutDeadline(AgencySystem& agency,
                                  const DeadlineNotification& notification, bool& hasNewNotifications)
 {
@@ -219,6 +235,7 @@ void notifyManagersAboutDeadline(AgencySystem& agency,
     }
 }
 
+// Отправляет уведомление специалисту, назначенному на задачу.
 void notifyAssignedSpecialist(AgencySystem& agency, int specialistId,
                               const DeadlineNotification& notification, bool& hasNewNotifications)
 {
@@ -232,6 +249,7 @@ void notifyAssignedSpecialist(AgencySystem& agency, int specialistId,
     addNotificationIfMissing(agency, user->getId(), notification, hasNewNotifications);
 }
 
+// Уведомляет исполнителя о назначенной ему задаче.
 void notifyAssignedTask(AgencySystem& agency, int specialistId, int taskId)
 {
     const auto user = std::ranges::find_if(agency.getData().users, [specialistId](const User& candidate)
@@ -245,6 +263,7 @@ void notifyAssignedTask(AgencySystem& agency, int specialistId, int taskId)
         "Вам назначена новая задача", fromQDate(QDate::currentDate()), taskId);
 }
 
+// Уведомляет заинтересованных пользователей об изменении статуса задачи.
 void notifyTaskStatusChanged(AgencySystem& agency, const Task& task,
                              TaskStatus status, TaskStatus previousStatus)
 {
@@ -273,6 +292,7 @@ void notifyTaskStatusChanged(AgencySystem& agency, const Task& task,
             notificationMessage, fromQDate(QDate::currentDate()), task.getId());
 }
 
+// Уведомляет менеджеров о передаче задачи на проверку.
 void notifyManagersAboutReview(AgencySystem& agency, int taskId)
 {
     const Date today = fromQDate(QDate::currentDate());
@@ -285,6 +305,7 @@ void notifyManagersAboutReview(AgencySystem& agency, int taskId)
     }
 }
 
+// Добавляет calendar событие.
 void addCalendarEvent(QTableWidget* table, const QString& type, const QString& event,
                       const QString& name, const QString& responsible, const QString& status)
 {
@@ -297,6 +318,7 @@ void addCalendarEvent(QTableWidget* table, const QString& type, const QString& e
     table->setItem(row, 4, makeCell(status));
 }
 
+// Добавляет в календарь события, связанные с задачами на выбранную дату.
 void appendTaskCalendarEvents(const AgencySystem& agency, QTableWidget* table,
                               const QDate& selectedDate, bool specialistView,
                               const std::optional<int>& specialistId)
@@ -318,6 +340,7 @@ void appendTaskCalendarEvents(const AgencySystem& agency, QTableWidget* table,
     }
 }
 
+// Добавляет в календарь события, связанные со сроками проектов.
 void appendProjectCalendarEvents(const AgencySystem& agency, QTableWidget* table,
                                  const QDate& selectedDate)
 {
@@ -339,6 +362,7 @@ void appendProjectCalendarEvents(const AgencySystem& agency, QTableWidget* table
     }
 }
 
+// Добавляет в календарь события, связанные с рекламными кампаниями.
 void appendCampaignCalendarEvents(const AgencySystem& agency, QTableWidget* table,
                                   const QDate& selectedDate)
 {
@@ -356,6 +380,7 @@ void appendCampaignCalendarEvents(const AgencySystem& agency, QTableWidget* tabl
     }
 }
 
+// Заполняет список выбора услугами, с которыми может быть связана задача.
 void populateTaskServiceCombo(const AgencySystem& agency, QComboBox* serviceCombo, int projectId)
 {
     serviceCombo->clear();
@@ -369,6 +394,7 @@ void populateTaskServiceCombo(const AgencySystem& agency, QComboBox* serviceComb
             static_cast<qsizetype>(service->getName().size())), service->getId());
 }
 
+// Заполняет список исполнителей специалистами, подходящими для выбранной задачи.
 void populateTaskAssigneeCombo(const AgencySystem& agency, QComboBox* assigneeCombo)
 {
     assigneeCombo->clear();
@@ -382,6 +408,7 @@ void populateTaskAssigneeCombo(const AgencySystem& agency, QComboBox* assigneeCo
     }
 }
 
+// Открывает диалог создания задачи и обрабатывает результат ввода пользователя.
 std::optional<NewTaskDialogResult> showNewTaskDialog(
     QWidget* parent, AgencySystem& agency, int creatorUserId)
 {

@@ -16,6 +16,7 @@ private:
     const Collection<User>& users;
     Logger& logger;
 public:
+    // Сохраняет ссылки на расходы, кампании и пользователей, связанные с регистрацией затрат.
     CampaignExpenseManager(Collection<CampaignExpense>& expensesTemp,
                            Collection<AdvertisingCampaign>& campaignsTemp, const Collection<User>& usersTemp,
                            Logger& loggerTemp)

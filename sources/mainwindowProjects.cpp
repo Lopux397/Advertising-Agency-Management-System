@@ -5,6 +5,7 @@
 #include <QTableWidget>
 
 using namespace MainWindowUtils;
+// Обновляет список проектов с учётом введённого фильтра.
 void MainWindow::refreshProjects(const QString& filter)
 {
     auto* table = ui->projectsTable;
@@ -34,6 +35,7 @@ void MainWindow::refreshProjects(const QString& filter)
 }
 
 
+// Удаляет выбранный проект после проверки ограничений и связанных задач.
 void MainWindow::removeSelectedProject()
 {
     requireCurrentPermission(Permission::ManageProjects);

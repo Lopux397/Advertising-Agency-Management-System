@@ -11,6 +11,7 @@ namespace LocalTime
 // Преобразует момент времени system_clock с помощью типа Qt, учитывающего часовой пояс.
 // QDateTime владеет преобразованным значением, поэтому общий буфер не используется.
 // Статический буфер tm и платформозависимая функция localtime не требуются.
+// Возвращает текущее локальное время в формате Qt.
 inline QDateTime current()
 {
     const auto now = std::chrono::floor<std::chrono::milliseconds>(

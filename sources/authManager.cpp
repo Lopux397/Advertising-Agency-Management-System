@@ -4,6 +4,7 @@
 
 #include <format>
 
+// Проверяет логин и пароль пользователя и создаёт пользовательскую сессию при успешном входе.
 UserSession AuthManager::authenticate(std::string_view username, std::string_view password) const
 {
     const User* user = userManager.findUserByUsername(username);

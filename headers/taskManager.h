@@ -25,6 +25,7 @@ private:
     void validateManagerTransition(TaskStatus current, TaskStatus target, const User& actor) const;
 
 public:
+    // Сохраняет ссылки на задачи и связанные коллекции, необходимые для проверки и назначения исполнителей.
     TaskManager(Collection<Task>& tasksTemp, const Collection<Project>& projectsTemp,
                 const Collection<Specialist>& specialistsTemp, const Collection<User>& usersTemp, Logger& loggerTemp)
         : tasks(tasksTemp), projects(projectsTemp), specialists(specialistsTemp), users(usersTemp), logger(loggerTemp) {}

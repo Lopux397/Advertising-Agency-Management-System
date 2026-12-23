@@ -20,6 +20,7 @@ private:
     const Collection<User>& users;
     Logger& logger;
 public:
+    // Сохраняет ссылки на записи времени и связанные задачи, проекты, специалистов и пользователей.
     TimeEntryManager(Collection<TimeEntry>& entriesTemp, const Collection<Task>& tasksTemp,
                      const Collection<Project>& projectsTemp, const Collection<Specialist>& specialistsTemp,
                      const Collection<User>& usersTemp, Logger& loggerTemp)

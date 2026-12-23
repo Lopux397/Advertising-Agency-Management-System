@@ -41,6 +41,7 @@ namespace ProjectDialogHelpers
 {
 namespace
 {
+// Преобразует исключение, возникшее в диалоговом окне, в понятное сообщение для пользователя.
 void reportDialogException(QDialog* dialog, const QString& context, const std::exception& error) noexcept
 {
     Logger::logEmergency(LogLevel::Error, error.what());
@@ -57,6 +58,7 @@ void reportDialogException(QDialog* dialog, const QString& context, const std::e
     }
 }
 
+// Вызывает обработчик диалогового окна с перехватом и обработкой возможных исключений.
 template <typename Callback, typename... Arguments>
 void invokeGuardedDialogCallback(QDialog* dialog,
                                  const QString& context,
@@ -85,6 +87,7 @@ void invokeGuardedDialogCallback(QDialog* dialog,
     }
 }
 
+// Создаёт обработчик сигнала диалогового окна, который вызывает переданную функцию с перехватом исключений.
 template <typename Callback>
 auto guardedDialogSlot(QDialog* dialog, QString context, Callback callback)
 {
@@ -94,6 +97,7 @@ auto guardedDialogSlot(QDialog* dialog, QString context, Callback callback)
     };
 }
 
+// Создаёт обработчик сигнала диалогового окна, который вызывает переданную функцию с перехватом исключений.
 template <typename Argument, typename Callback>
 auto guardedDialogSlot(QDialog* dialog, QString context, Callback callback)
 {
@@ -103,6 +107,7 @@ auto guardedDialogSlot(QDialog* dialog, QString context, Callback callback)
     };
 }
 
+// Определяет индекс типа услуги для выбора соответствующего элемента интерфейса.
 int serviceTypeIndex(const Service& service)
 {
     const std::string_view type = service.getType();
@@ -112,6 +117,7 @@ int serviceTypeIndex(const Service& service)
     throw ValidationException("Unsupported service type");
 }
 
+// Заполняет форму параметрами уже существующей услуги перед её редактированием.
 void populateExistingService(Ui::AddServiceDialog& form, const Service* existingService)
 {
     if (!existingService)
@@ -143,6 +149,7 @@ void populateExistingService(Ui::AddServiceDialog& form, const Service* existing
     }
 }
 
+// Пересчитывает и отображает стоимость выбранной услуги и общую стоимость проекта.
 void updateDisplayedServiceCost(Ui::AddServiceDialog& form)
 {
     constexpr std::array<double, 3> designMultipliers{1.0, 1.5, 2.0};
@@ -169,6 +176,7 @@ void updateDisplayedServiceCost(Ui::AddServiceDialog& form)
     form.serviceCostValueLabel->setText(money(value));
 }
 
+// Подключает сигналы полей услуги к обработчикам пересчёта стоимости.
 void connectServiceCostSignals(Ui::AddServiceDialog& form, QDialog& dialog)
 {
     const auto context = QStringLiteral("Расчёт стоимости услуги");
@@ -190,6 +198,7 @@ void connectServiceCostSignals(Ui::AddServiceDialog& form, QDialog& dialog)
                      guardedDialogSlot<int>(&dialog, context, [&form](int) { updateDisplayedServiceCost(form); }));
 }
 
+// Создаёт объект услуги выбранного типа на основе значений формы.
 ServicePtr createServiceFromForm(const Ui::AddServiceDialog& form,
                                  const Service* existingService)
 {
@@ -229,6 +238,7 @@ ServicePtr createServiceFromForm(const Ui::AddServiceDialog& form,
     }
 }
 
+// Проверяет обязательные поля и допустимость параметров новой или редактируемой услуги.
 void validateServiceForm(Ui::AddServiceDialog& form, QDialog& dialog)
 {
     if (form.serviceNameEdit->text().trimmed().isEmpty())
@@ -241,6 +251,7 @@ void validateServiceForm(Ui::AddServiceDialog& form, QDialog& dialog)
     dialog.accept();
 }
 
+// Добавляет созданную услугу в состав проекта и обновляет отображение его стоимости.
 void addServiceToProject(QDialog& dialog,
                          ServiceList& workingServices,
                          const std::function<void()>& refreshServiceTable)
@@ -252,6 +263,7 @@ void addServiceToProject(QDialog& dialog,
     refreshServiceTable();
 }
 
+// Заменяет параметры существующей услуги данными из формы редактирования.
 void editServiceInProject(QDialog& dialog,
                           Ui::AddProjectDialog& form,
                           ServiceList& workingServices,
@@ -280,6 +292,7 @@ void editServiceInProject(QDialog& dialog,
     refreshServiceTable();
 }
 
+// Удаляет выбранную услугу из проекта и обновляет итоговую стоимость.
 void removeServiceFromProject(QDialog& dialog,
                               Ui::AddProjectDialog& form,
                               ServiceList& workingServices,
@@ -308,6 +321,7 @@ void removeServiceFromProject(QDialog& dialog,
 }
 } // анонимное пространство имён
 
+// Создаёт независимую копию услуги с сохранением её типа и параметров.
 ServicePtr cloneService(const Service& service)
 {
     const int id = service.getId();
@@ -326,6 +340,7 @@ ServicePtr cloneService(const Service& service)
     throw ValidationException("Unsupported service type");
 }
 
+// Открывает диалог добавления или редактирования услуги и обрабатывает подтверждение пользователя.
 ServicePtr showServiceDialog(QWidget* parent,
                              const Service* existingService)
 {
@@ -368,6 +383,7 @@ ServicePtr showServiceDialog(QWidget* parent,
     return createServiceFromForm(form, existingService);
 }
 
+// Запрашивает у пользователя фактическую дату завершения проекта.
 std::optional<Date> askForActualEndDate(QWidget* parent, const std::optional<Date>& currentDate, const Date& minimumDate)
 {
     const QDate today = QDate::currentDate();
@@ -419,6 +435,7 @@ std::optional<Date> askForActualEndDate(QWidget* parent, const std::optional<Dat
     return toDate(dateEdit.date());
 }
 
+// Обновляет таблицу услуг проекта и отображает пересчитанную общую стоимость.
 void refreshProjectServiceTable(QTableWidget* table,
                                 QLabel* totalCostLabel,
                                 const ServiceList& services)
@@ -445,6 +462,7 @@ void refreshProjectServiceTable(QTableWidget* table,
     totalCostLabel->setText(money(total));
 }
 
+// Подключает кнопки и действия управления услугами проекта к соответствующим обработчикам.
 void connectProjectServiceActions(QDialog* dialog,
                                   Ui::AddProjectDialog& form,
                                   ServiceList& workingServices,

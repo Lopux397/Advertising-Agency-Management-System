@@ -9,6 +9,7 @@
 #include <limits>
 #include <stdexcept>
 
+// Регистрирует затраченное время по задаче после проверки пользователя и длительности.
 int TimeEntryManager::addEntry(int taskId, const User& actor, const Date& date,
                                int durationMinutes, std::string_view description)
 {
@@ -41,6 +42,7 @@ int TimeEntryManager::addEntry(int taskId, const User& actor, const Date& date,
     logger.log(LogLevel::Info, std::format("Work time recorded: task ID = {}, minutes = {}", taskId, durationMinutes));
     return id;
 }
+// Возвращает суммарное количество фактически зарегистрированных минут по задаче.
 std::int64_t TimeEntryManager::getTaskRecordedMinutes(int taskId) const
 {
     if (tasks.findById(taskId) == nullptr)
@@ -57,6 +59,7 @@ std::int64_t TimeEntryManager::getTaskRecordedMinutes(int taskId) const
     }
     return total;
 }
+// Возвращает суммарное количество рабочего времени, зарегистрированного специалистом.
 std::int64_t TimeEntryManager::getSpecialistRecordedMinutes(int specialistId) const
 {
     if (specialists.findById(specialistId) == nullptr)
@@ -73,4 +76,5 @@ std::int64_t TimeEntryManager::getSpecialistRecordedMinutes(int specialistId) co
     }
     return total;
 }
+// Возвращает записи рабочего времени.
 const Collection<TimeEntry>& TimeEntryManager::getEntries() const { return entries; }

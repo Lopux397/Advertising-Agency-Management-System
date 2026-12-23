@@ -1,5 +1,6 @@
 #include "../headers/reportService.h"
 
+// Формирует сводный отчёт по основным показателям рекламного агентства.
 AgencyReport ReportService::buildAgencyReport(const Date& currentDate) const
 {
     AgencyReport report;

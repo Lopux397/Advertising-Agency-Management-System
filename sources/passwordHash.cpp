@@ -17,6 +17,7 @@ namespace
 constexpr int iterations = 310000;
 constexpr quint64 keyLength = 32;
 
+// Получает криптографический ключ из пароля и соли с использованием PBKDF2-HMAC-SHA256.
 QByteArray deriveKey(std::string_view password, const QByteArray& salt)
 {
     const QByteArray passwordBytes(password.data(), static_cast<qsizetype>(password.size()));
@@ -25,6 +26,7 @@ QByteArray deriveKey(std::string_view password, const QByteArray& salt)
 }
 
 
+// Подсчитывает количество символов в строке UTF-8, учитывая многобайтовую кодировку.
 std::size_t utf8CharacterCount(std::string_view value)
 {
     const QByteArray original(value.data(), static_cast<qsizetype>(value.size()));
@@ -34,6 +36,7 @@ std::size_t utf8CharacterCount(std::string_view value)
     return static_cast<std::size_t>(decoded.toUcs4().size());
 }
 
+// Сравнивает два набора байтов за время, не зависящее от позиции первого различающегося байта.
 bool constantTimeEquals(const QByteArray& first, const QByteArray& second) noexcept
 {
     if (first.size() != second.size())
@@ -56,6 +59,7 @@ bool constantTimeEquals(const QByteArray& first, const QByteArray& second) noexc
 
 namespace PasswordHash
 {
+// Формирует хеш пароля с индивидуальной солью и заданными параметрами PBKDF2.
 std::pair<std::string, std::string> createHash(std::string_view password)
 {
     if (password.size() > 1024)
@@ -74,6 +78,7 @@ std::pair<std::string, std::string> createHash(std::string_view password)
     return {hash.toHex().toStdString(), salt.toHex().toStdString()};
 }
 
+// Проверяет пароль, вычисляя его хеш и сравнивая результат с сохранённым значением.
 bool verify(std::string_view password, std::string_view expectedHash,
                             std::string_view saltHex)
 {
