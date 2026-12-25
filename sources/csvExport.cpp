@@ -64,7 +64,7 @@ void write(const std::filesystem::path& filePath,
     if (!out)
         throw FileOperationException("CSV file could not be opened");
 
-    out << "\xEF\xBB\xBF";
+    out << "\x{EF}\x{BB}\x{BF}";
 
     for (const auto& row : rows)
     {
